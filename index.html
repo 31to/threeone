@@ -4371,7 +4371,7 @@ async function loadDeptPage(gid){
     html+=`<button class="ac-btn end" onclick="openVoteModal(null,'${gid}','end')"><span style="font-size:16px">🌙</span>업무 완료</button>`;
     html+=`</div>`;
   }
-  html+=`<div class="ac-me">${_myStartOpt?`<span style="font-size:13px">✅</span>오늘 출근: <b style="color:var(--accent-d)">${escH(_myStartOpt)}</b>`:`<span style="font-size:13px">🌅</span>오늘 출근 투표에 아직 참여하지 않았어요`}${_myEndDone?`<span style="margin-left:auto;font-size:10px;font-weight:800;color:#4E7FA8;background:#EAF1F8;border-radius:6px;padding:3px 7px">퇴근완료</span>`:''}</div>`;
+  html+=`<div class="ac-me">${_myStartOpt?`<span style="font-size:13px">✅</span>오늘 출근: <b style="color:var(--accent-d)">${escH(_myStartOpt)}</b>`:`<span style="font-size:13px">🌅</span>오늘 출근 투표에 아직 참여하지 않았어요`}${_myEndDone?`<span style="margin-left:auto;font-size:10px;font-weight:800;color:#A87327;background:#FFFBF0;border:1px solid #EDD9B0;border-radius:6px;padding:3px 7px">퇴근완료</span>`:''}</div>`;
   if(_tvAll.length){
     html+=`<div class="ac-foot"><span>출근 <b>${_startCnt}명</b></span><span class="bar"></span><span>퇴근 <b>${_endCnt}명</b></span><span class="bar"></span><span>연차·당직 <b>${_leaveCnt}명</b></span></div>`;
   }
