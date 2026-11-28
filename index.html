@@ -233,6 +233,13 @@ button{cursor:pointer;}
 .tb-txt{flex:1;min-width:0;}
 .tb-name{font-size:15px;font-weight:800;color:var(--text);letter-spacing:-0.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .tb-sub{font-size:10.5px;font-weight:600;color:var(--text3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0;}
+/* 주간 출석 미니 알약 (좋아요 3/7 · 댓글 2/7 · 시크릿 5/7) */
+.tb-att{display:none;gap:5px;margin-top:6px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;}
+.tb-att::-webkit-scrollbar{display:none;}
+.att-chip{display:inline-flex;align-items:center;gap:4px;height:19px;padding:0 7px;border-radius:999px;background:#FFF4EA;border:1px solid #F8E4D3;font-size:9.5px;font-weight:800;color:#B0764F;letter-spacing:-0.2px;white-space:nowrap;flex:0 0 auto;font-family:'Pretendard',sans-serif;}
+.att-chip .ad{width:5px;height:5px;border-radius:50%;background:var(--c,#F2846E);flex-shrink:0;}
+.att-chip b{color:#E8705A;font-weight:900;letter-spacing:0;}
+.att-chip.full{background:linear-gradient(135deg,#FDEBDE,#FFE1D2);border-color:#F6CDBA;color:#C4674A;}
 .icon-btn{width:33px;height:33px;border-radius:50%;background:#FFFCF7;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;transition:background 0.12s;}
 .icon-btn:active{background:#FFEEDF;}
 .icon-btn svg{display:block;}
@@ -415,6 +422,8 @@ document.addEventListener('keydown',e=>{
         <div class="tb-txt">
           <div class="tb-name" id="headerName"></div>
           <div class="tb-sub" id="headerRole"></div>
+          <!-- ▌이번 주 출석 현황 (사원 로그인 시) — loadHeaderWeeklyAtt가 그림 ▌ -->
+          <div class="tb-att" id="headerWeeklyAtt"></div>
         </div>
         <button class="icon-btn" id="reloadBtn" onclick="forceReload()" ondblclick="hardUpdate()" title="탭: 새로고침 · 더블탭/길게: 강제 업데이트" aria-label="새로고침">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#B98A6B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
@@ -4520,23 +4529,25 @@ function goNoticeTab(){ goTab('notice'); }
 
 async function loadHeaderWeeklyAtt(){
   const el = document.getElementById('headerWeeklyAtt');
-  if(!el||!CU||CU.role==='admin') return;
+  if(!el||!CU||CU.role==='admin'){ if(el) el.style.display='none'; return; }
   try{
     const myKey = CU.name||'';
     const mondayStr = getWeekKey(todayStr);
     // 이번 주만 그룹별로 병렬 읽기 (attendance 전체 대신 -> 기록이 몇 달 누적돼도 안 느려짐)
     const gEntries = Object.entries(groups);
     const weeks = await Promise.all(gEntries.map(([gid])=>dbGet(`attendance/${gid}/${mondayStr}`)));
-    el.innerHTML = '';
+    let html = '';
     gEntries.forEach(([gid,g],i)=>{
       const weekData = weeks[i] || {};
       const myDays = Object.keys(weekData[myKey]||{}).filter(d=>weekData[myKey][d]);
       const total = 7;
       const cnt = myDays.length;
       const c = g.color||'var(--accent)';
-      el.innerHTML += `<span style="background:rgba(255,255,255,0.25);color:white;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap">${(g.name||'')[0]} ${cnt}/${total}</span>`;
+      html += `<span class="att-chip${cnt>=total?' full':''}" style="--c:${c}"><i class="ad"></i>${escH(g.name||'')} <b>${cnt}/${total}</b></span>`;
     });
-  }catch(e){}
+    el.innerHTML = html;
+    el.style.display = html ? 'flex' : 'none';
+  }catch(e){ if(el) el.style.display='none'; }
 }
 
 async function toggleVoteDetail(vid){
@@ -8121,6 +8132,9 @@ async function recordAttendance(vid, optIdx, voterKey) {
       finalResult = null;
     }
     if(finalResult) await dbSet(`attendance/${gid}/${mondayStr}/${myKey}/${date}`, finalResult);
+
+    // 내 출석이 바뀌면 헤더의 주간 출석 알약(X/7)도 바로 갱신
+    try{ if(CU && myKey===CU.name && typeof loadHeaderWeeklyAtt==='function') loadHeaderWeeklyAtt(); }catch(e){}
 
     // ※ 연차/투피드 경품 차감은 castVote()에서 단일 처리함.
     //   (예전엔 여기서도 차감해 '중복 차감'·오작동이 있었으므로 제거)
