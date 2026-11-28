@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>📋 인트라넷</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -20,7 +20,8 @@
   --shadow:0 2px 16px rgba(255,127,110,0.1);--shadow2:0 6px 32px rgba(255,127,110,0.15);
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-body{font-family:'Pretendard',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;}
+html,body{overscroll-behavior:none;overscroll-behavior-y:none;}
+body{font-family:'Pretendard',sans-serif;background:var(--bg);color:var(--text);height:100vh;height:100dvh;overflow:hidden;}
 button,input,textarea,select{font-family:'Pretendard',sans-serif;}
 button{cursor:pointer;}
 
@@ -42,11 +43,11 @@ button{cursor:pointer;}
 .login-btn:active{transform:scale(0.97);}
 
 /* ── 앱 레이아웃 ── */
-#app{display:flex;height:100vh;flex-direction:column;}
+#app{display:flex;height:100vh;height:100dvh;flex-direction:column;padding-bottom:env(safe-area-inset-bottom, 0px);}
 
 /* ── 메인 콘텐츠 ── */
-.main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden;background:var(--bg);}
-.main-header{background:#FF85C1;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.main{flex:1;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);}
+.main-header{background:#FF85C1;padding:12px 16px;padding-top:max(12px, env(safe-area-inset-top, 0px));display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
 .main-header-title{font-size:16px;font-weight:800;color:#fff;}
 .main-header-sub{font-size:12px;color:rgba(255,255,255,0.8);margin-top:1px;}
 .main-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
@@ -96,8 +97,8 @@ button{cursor:pointer;}
 .sb-game-icon{font-size:18px;}
 
 /* ── 메인 콘텐츠 ── */
-.main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden;background:var(--bg);}
-.main-header{background:#FF85C1;border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.main{flex:1;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);}
+.main-header{background:#FF85C1;border-bottom:1px solid var(--border);padding:12px 20px;padding-top:max(12px, env(safe-area-inset-top, 0px));display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
 .main-header-title{font-size:16px;font-weight:800;color:#fff;}
 .main-header-sub{font-size:12px;color:rgba(255,255,255,0.8);margin-top:1px;}
 .main-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
@@ -1648,6 +1649,10 @@ async function enterApp(){
   }
   document.getElementById('loginPage').style.display='none';
   document.getElementById('app').style.display='flex';
+
+  // iOS Safari: 로그인 입력(키보드) 후 남은 스크롤 오프셋 초기화 → 상단 헤더 잘림 방지
+  try{ if(document.activeElement && typeof document.activeElement.blur==='function') document.activeElement.blur(); }catch(e){}
+  try{ window.scrollTo(0,0); document.documentElement.scrollTop=0; if(document.body) document.body.scrollTop=0; }catch(e){}
 
   // 진입할 때마다 세션 재저장 (복원된 경우에도 저장소/Firebase 갱신해 다음 새로고침 대비)
   persistSession();
