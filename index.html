@@ -1218,7 +1218,7 @@ function viewHome() {
       <button type="button" class="more" data-act="go" data-tab="links">전체보기 ›</button>
     </div>
     ${links.length ? links.map((l) => `
-      <button type="button" class="mini-notice" style="width:100%;text-align:left" data-act="openLink" data-url="${esc(l.url)}">
+      <button type="button" class="mini-notice" style="width:100%;text-align:left" data-act="openLink" data-url="${esc(visitHref(l.url))}">
         <span class="dot-c" style="background:${l.done ? "#3BC9A0" : "#A064FF"}"></span>
         <span class="grow" style="min-width:0">
           <b>@${esc(l.nick)} ${l.done ? "· 완료 ✅" : ""}</b>
@@ -1630,7 +1630,7 @@ function viewLinks() {
         ${l.note ? `<div class="desc">${linkify(l.note)}</div>` : ""}
         <div class="url">${esc(l.url.replace(/^https?:\/\/(www\.)?/, ""))}</div>
         <div class="acts">
-          <button type="button" class="btn line xs" data-act="openLink" data-url="${esc(l.url)}">인스타 열기 ↗</button>
+          <button type="button" class="btn line xs" data-act="openLink" data-url="${esc(visitHref(l.url))}">인스타 열기 ↗</button>
           ${isAdmin() ? `
             <button type="button" class="btn ${l.done ? "ghost" : "soft"} xs" data-act="toggleDone" data-id="${esc(l.id)}">${l.done ? "↩︎ 완료 취소" : "✅ 완료"}</button>
             <button type="button" class="btn danger xs" data-act="delLink" data-id="${esc(l.id)}">🗑 삭제</button>` : ""}
