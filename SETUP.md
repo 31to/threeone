@@ -40,6 +40,9 @@ GitHub 계정이 없다면 먼저 만들어요. (구글 계정으로 1분이면 
 
 ## 3. 방 사람들과 같이 쓰기 ② 데이터 실시간 공유 (Firebase 무료)
 
+> ✅ **이미 연결되어 있어요.** Firebase 프로젝트 `three-one-34235` 의 설정이 `index.html` 안에 들어 있어서,
+> 주소만 열면 바로 실시간으로 함께 쓸 수 있어요. (아래는 다시 연결하거나 다른 방으로 옮길 때 보는 설명이에요.)
+
 GitHub Pages만으로는 사람마다 데이터가 따로 저장돼요.
 **모두가 같은 투표·링크·공지를 보려면** Firebase(구글) 무료 플랜을 연결해요. 카드 등록은 필요 없어요.
 
@@ -79,6 +82,27 @@ service cloud.firestore {
 
 - 상단에 **초록 점 + "실시간 연결"** 이 보이면 성공이에요.
 - 다른 사람이 공지를 쓰면 새로고침 없이 나타나요.
+
+### 🔐 지금 보안 상태 (한 번만 확인해 주세요)
+
+지금 `three-one-34235` 의 Firestore는 **로그인 없이도 읽고 쓸 수 있는 상태**예요(테스트 모드).
+주소를 아는 사람은 누구나 들어와서 글을 쓸 수 있다는 뜻이라, 우리 방 사람들만 쓰려면 아래 둘을 **같이** 해 주세요.
+
+1. Firebase 콘솔 → **Authentication → Anonymous 사용 설정**
+2. **Firestore → 규칙** 을 아래로 바꾸고 `게시`
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
+```
+
+둘 중 하나만 하면 앱이 데이터를 못 읽어요(상단에 `Firebase 권한 필요` 표시). 앱은 이 상태에서도 열리지만 저장이 안 되니, 바꾼 뒤 새로고침해서 **"실시간 연결"** 인지 꼭 확인해 주세요.
 
 ### 무료 한도 (Spark 요금제, 2026년 기준)
 
