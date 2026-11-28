@@ -176,11 +176,11 @@ img{display:block;max-width:100%;}
 .tabbar{
   position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:620px;
   height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);
-  display:grid;grid-template-columns:repeat(5,1fr);align-items:center;
+  display:flex;align-items:center;
   background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border-top:1px solid var(--line);z-index:30;
 }
-.tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:100%;color:var(--ink3);transition:.15s;}
+.tab{position:relative;display:flex;flex:1 1 0;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:100%;color:var(--ink3);transition:.15s;}
 .tab .ic{font-size:20px;line-height:1;filter:grayscale(1) opacity(.55);transition:.15s;}
 .tab small{font-size:10.5px;font-weight:700;}
 .tab.active{color:var(--pink);}
@@ -460,6 +460,48 @@ img{display:block;max-width:100%;}
 .mt6{margin-top:6px;}.mt10{margin-top:10px;}.mt14{margin-top:14px;}
 .small{font-size:12px;}
 
+/* ───────── 사원관리 · 미참여자 ───────── */
+.login-err{
+  margin-top:10px;font-size:12.5px;font-weight:800;color:#D6336C;background:#FFF0F5;
+  border:1px solid #FFC9DE;border-radius:12px;padding:9px 11px;line-height:1.5;text-align:center;word-break:keep-all;
+}
+.login-gate{
+  margin-top:10px;font-size:11.5px;color:#9A6A00;background:#FFF8E8;border:1px dashed #FFE0A3;
+  border-radius:12px;padding:8px 10px;line-height:1.55;text-align:center;
+}
+.login-gate b{color:#B37600;}
+.member-item{display:flex;align-items:center;gap:7px;padding:9px 2px;border-bottom:1px dashed var(--line);}
+.member-item:last-child{border-bottom:0;}
+.member-item .mav{
+  width:30px;height:30px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:14px;
+  background:linear-gradient(135deg,#F3E8FF,#FFE3F0);
+}
+.member-item b{font-size:13.5px;font-weight:800;}
+.member-item .dept{font-size:10.5px;font-weight:800;color:var(--violet);background:#F5EFFF;padding:2px 7px;border-radius:99px;margin-left:5px;}
+.member-group{font-size:11px;font-weight:900;color:var(--ink3);margin:12px 0 2px;letter-spacing:.2px;}
+.miss-box{margin-top:11px;padding:10px 11px;border-radius:13px;background:#FFF9FB;border:1px dashed #F3D6E3;}
+.miss-box b{font-size:12px;font-weight:900;color:var(--ink2);}
+.miss-box .who-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;}
+.miss-box .who-list .w{font-size:10.5px;background:#FFEFF5;color:#C2255C;padding:2px 7px;border-radius:99px;font-weight:700;}
+.miss-card{margin-top:10px;padding:12px 13px;}
+.miss-card .who-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;}
+.miss-card .who-list .w{font-size:10.5px;background:#FFEFF5;color:#C2255C;padding:2px 7px;border-radius:99px;font-weight:700;}
+.kakao-opt{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--ink2);margin-bottom:9px;}
+.kakao-opt input{width:16px;height:16px;accent-color:var(--pink);flex:0 0 auto;}
+a.lk{color:#1C7ED6;text-decoration:underline;text-underline-offset:2px;word-break:break-all;}
+.ref-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 10px;}
+.ref-row .u{font-size:11px;color:var(--ink3);font-family:ui-monospace,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px;}
+.vote .who-list .w.link{background:#EAF4FF;color:#1C7ED6;cursor:pointer;}
+.link-sub{margin-top:10px;padding:10px 11px;border-radius:13px;background:#F8FBFF;border:1px dashed #CFE2F7;}
+.link-sub>b{font-size:11.5px;font-weight:900;color:#1C7ED6;}
+.link-sub .link-row{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:6px 0;border-top:1px dashed #E3EEFA;}
+.link-sub .link-row:first-of-type{border-top:0;}
+.link-sub .link-row .nick2{font-size:11.5px;font-weight:900;color:var(--violet);flex:0 0 auto;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.link-sub .link-row .u{flex:1;min-width:0;font-size:10.5px;color:var(--ink3);font-family:ui-monospace,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.link-sub .link-row .go{font-size:11px;color:#1C7ED6;font-weight:900;}
+.vote-link-in{margin-top:9px;}
+.miss-box .who-list .w.linkmiss{background:#FFF4E6;color:#B37600;}
+
 </style>
 </head>
 <body>
@@ -493,6 +535,8 @@ img{display:block;max-width:100%;}
     </label>
 
     <button type="button" class="btn primary lg" id="loginBtn">입장하기</button>
+    <p class="login-err" id="loginErr" hidden></p>
+    <p class="login-gate" id="loginGateHint" hidden></p>
     <p class="login-hint">인사팀 기본 비밀번호는 <b>1234</b>예요.<br>입장 후 ⚙️ 설정에서 꼭 바꿔 주세요.</p>
   </div>
 </section>
@@ -525,6 +569,7 @@ img{display:block;max-width:100%;}
     <button type="button" class="tab" data-tab="links"><span class="ic">📎</span><small>링크</small></button>
     <button type="button" class="tab" data-tab="notices"><span class="ic">📢</span><small>공지</small><i class="dot" id="dotNotices"></i></button>
     <button type="button" class="tab" data-tab="chat"><span class="ic">💬</span><small>대화</small></button>
+    <button type="button" class="tab" data-tab="members" id="tabMembers" hidden><span class="ic">👥</span><small>사원관리</small></button>
   </nav>
 </div>
 
@@ -570,7 +615,10 @@ const DEFAULT_CONFIG = { pin: "1234", roomName: "인스타 품앗이방" };
 const MAX_IMG_CHARS = 160000;
 const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
 const NOTICE_COLORS = [["pink", "분홍"], ["peach", "살구"], ["mint", "민트"], ["sky", "하늘"], ["lilac", "라일락"], ["gray", "회색"]];
-const COLLECTIONS = ["votes", "responses", "links", "notices", "chat"];
+const MEMBERS = "members"; // 사원 명단 컬렉션 이름
+const COLLECTIONS = ["votes", "responses", "links", "notices", "chat", MEMBERS];
+/* 컬렉션 → 화면 상태 키 (사원 명단은 항상 data.members 로 읽고 쓴다) */
+function dataKey(coll) { return coll === MEMBERS ? "members" : coll; }
 
 /* ───────────────────────── 상태 ───────────────────────── */
 const S = {
@@ -585,6 +633,7 @@ const S = {
     links: [],
     notices: [],
     chat: [],
+    members: [],
     config: Object.assign({}, DEFAULT_CONFIG)
   },
   adminOk: 0,
@@ -593,6 +642,7 @@ const S = {
   voteFilter: "open",
   linkFilter: "all",
   linkQuery: "",
+  linkMissMode: "today",
   pick: {},
   pickImg: {},
   pickTarget: null,
@@ -601,7 +651,10 @@ const S = {
   noticeColor: "pink",
   noticeEditing: null,
   linkDraft: {},
+  linkResp: {},
   chatAutoScroll: false,
+  kakaoMissing: false,
+  kakaoVoteId: null,
   onPinOk: null
 };
 
@@ -650,6 +703,61 @@ function todayLabel() {
 function byNewest(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }
 function isAdmin() { return !!(S.me && S.me.role === "admin"); }
 
+/* ── 사원 명단 도우미 ── */
+function members() { return Array.isArray(S.data.members) ? S.data.members : []; }
+function normNick(s) { return String(s == null ? "" : s).trim().replace(/\s+/g, " ").toLowerCase(); }
+function rosterActive() { return members().length > 0; }
+
+function membersSorted() {
+  return members().slice().sort((a, b) => {
+    const da = normNick(a.dept) || "~", db = normNick(b.dept) || "~";
+    if (da !== db) return da < db ? -1 : 1;
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  });
+}
+
+function findMember(nick) {
+  const n = normNick(nick);
+  if (!n) return null;
+  return members().filter((m) => normNick(m.nick) === n)[0] || null;
+}
+
+/* 투표 대상 조(部署)에 맞는 사원 — 조 정보가 없으면 전체 사원 */
+function membersForVote(v) {
+  const all = membersSorted();
+  const g = normNick(v && v.group);
+  if (!g || g === "전체") return all;
+  const inGroup = all.filter((m) => normNick(m.dept) === g);
+  return inGroup.length ? inGroup : all;
+}
+
+function missingForVote(v) {
+  if (!v) return [];
+  const done = {};
+  responsesOf(v.id).forEach((r) => { done[normNick(r.nick)] = true; });
+  return membersForVote(v).filter((m) => !done[normNick(m.nick)]);
+}
+
+function shortUrl(u) {
+  const s = String(u || "").replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+  return s.length > 42 ? s.slice(0, 40) + "…" : s;
+}
+
+/* 화면에서 열 주소 — 저장된 값이 예전 형식이어도 열 때 한 번 더 정리 */
+function visitHref(u) {
+  return normalizeVisitUrl(u) || String(u || "");
+}
+
+/* mode: "today" | "all" — 링크를 내지 않은 등록 사원 */
+function linksMissing(mode) {
+  const scoped = mode === "all"
+    ? S.data.links.slice()
+    : S.data.links.filter((l) => dayKey(l.createdAt || 0) === dayKey(Date.now()));
+  const done = {};
+  scoped.forEach((l) => { done[normNick(l.nick)] = true; });
+  return membersSorted().filter((m) => !done[normNick(m.nick)]);
+}
+
 /* ───────────────────────── 투표 상태 ───────────────────────── */
 function deadlineTs(v) {
   if (!v || !v.date) return 0;
@@ -691,6 +799,44 @@ function normalizeInstagram(raw) {
     const host = url.hostname.toLowerCase().replace(/^www\./, "");
     if (host !== "instagram.com" && host !== "instagr.am") return "";
     if (!url.pathname || url.pathname === "/") return "";
+    /* 추적용 쿼리(?igsh=…&utm_source=…)·해시(#)는 떼고, 경로만 깔끔하게 */
+    const path = url.pathname.replace(/\/+$/, "");
+    if (!path) return "";
+    return "https://www.instagram.com" + path;
+  } catch (e) {
+    return "";
+  }
+}
+
+/* 글 속의 인스타·http 주소를 클릭 가능한 <a> 로 바꿔 준다 (XSS 방지를 위해 esc 후 처리) */
+function linkify(text) {
+  const s = esc(text);
+  const re = /(https?:\/\/[^\s<>"']+|(?:www\.)?(?:instagram\.com|instagr\.am)\/[^\s<>"']+)/gi;
+  return s.replace(re, (raw) => {
+    let body = raw;
+    let tail = "";
+    const m = /[).,;:!?」』”’]+$/.exec(body);
+    if (m) { tail = m[0]; body = body.slice(0, -tail.length); }
+    const plain = body.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+    const href = normalizeVisitUrl(plain);
+    if (!href) return raw;
+    return `<a class="lk" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${body}</a>` + tail;
+  });
+}
+
+/* 참고 링크·제출 링크용: 인스타그램이면 정규화, 아니면 https 주소 그대로 */
+function normalizeVisitUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  const ig = normalizeInstagram(s);
+  if (ig) return ig;
+  let u = s.replace(/\s+/g, "");
+  if (!/^https?:\/\//i.test(u)) u = "https://" + u.replace(/^\/+/, "");
+  try {
+    const url = new URL(u);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    const host = String(url.hostname || "");
+    if (host.indexOf(".") < 1) return "";
     return url.href;
   } catch (e) {
     return "";
@@ -725,14 +871,14 @@ const Store = {
       const raw = localStorage.getItem(LS.db);
       if (!raw) return;
       const d = JSON.parse(raw);
-      COLLECTIONS.forEach((k) => { if (Array.isArray(d[k])) S.data[k] = d[k]; });
+      COLLECTIONS.forEach((k) => { if (Array.isArray(d[dataKey(k)])) S.data[dataKey(k)] = d[dataKey(k)]; });
       if (d.config) S.data.config = Object.assign({}, DEFAULT_CONFIG, d.config);
     } catch (e) { console.warn("local load", e); }
   },
   saveLocal() {
     try {
       const out = { config: S.data.config };
-      COLLECTIONS.forEach((k) => { out[k] = S.data[k]; });
+      COLLECTIONS.forEach((k) => { out[dataKey(k)] = S.data[dataKey(k)]; });
       localStorage.setItem(LS.db, JSON.stringify(out));
     } catch (e) {
       console.warn("local save", e);
@@ -774,21 +920,34 @@ const Store = {
     this.fs = fs;
     this.fdb = db;
 
-    try {
-      const auth = authMod.getAuth(app);
-      await authMod.signInAnonymously(auth);
-    } catch (e) {
-      console.warn("anonymous auth", e);
-      S.authWarn = "익명 로그인이 꺼져 있어요. Firestore 규칙이 '공개'면 그대로 잘 동작하고, 잠그고 싶다면 Authentication → Anonymous 를 켜 주세요.";
-    }
-
     const cfgRef = fs.doc(db, "config", "room");
-    try {
+    const seedConfig = async () => {
       const snap = await fs.getDoc(cfgRef);
       if (!snap.exists()) {
         await fs.setDoc(cfgRef, Object.assign({}, DEFAULT_CONFIG, { createdAt: Date.now() }));
       }
-    } catch (e) { console.warn("config seed", e); }
+    };
+
+    /* 1) 인증 없이 한 번 읽어 본다.
+       규칙이 공개인 방은 인증 없이도 잘 동작하므로 익명 로그인을 부를 필요가 없다
+       (익명 로그인이 꺼진 방에서 매번 400 오류가 콘솔에 찍히는 걸 막는다).
+       잠긴 규칙이면 permission-denied 가 나고, 그때만 익명 로그인을 시도한다. */
+    try {
+      await seedConfig();
+    } catch (e) {
+      if (e && e.code === "permission-denied") {
+        try {
+          const auth = authMod.getAuth(app);
+          await authMod.signInAnonymously(auth);
+        } catch (e2) {
+          console.warn("anonymous auth", e2);
+          S.authWarn = "익명 로그인이 꺼져 있어요. Firestore 규칙이 '공개'면 그대로 잘 동작하고, 잠그고 싶다면 Authentication → Anonymous 를 켜 주세요.";
+        }
+        try { await seedConfig(); } catch (e3) { console.warn("config seed", e3); }
+      } else {
+        console.warn("config seed", e);
+      }
+    }
 
     fs.onSnapshot(cfgRef, (snap) => {
       S.data.config = Object.assign({}, DEFAULT_CONFIG, snap.exists() ? snap.data() : {});
@@ -801,7 +960,7 @@ const Store = {
 
     COLLECTIONS.forEach((coll) => {
       fs.onSnapshot(fs.collection(db, coll), (snap) => {
-        S.data[coll] = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+        S.data[dataKey(coll)] = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
         this.emit();
       }, (e) => {
         console.warn(coll, e);
@@ -826,7 +985,7 @@ const Store = {
         return null;
       });
     }
-    S.data[coll].push(item);
+    S.data[dataKey(coll)].push(item);
     this.saveLocal();
     this.emit();
     return item;
@@ -841,7 +1000,7 @@ const Store = {
         return null;
       });
     }
-    const it = S.data[coll].filter((x) => x.id === id)[0];
+    const it = S.data[dataKey(coll)].filter((x) => x.id === id)[0];
     if (it) Object.assign(it, patch);
     this.saveLocal();
     this.emit();
@@ -857,7 +1016,7 @@ const Store = {
         return null;
       });
     }
-    S.data[coll] = S.data[coll].filter((x) => x.id !== id);
+    S.data[dataKey(coll)] = S.data[dataKey(coll)].filter((x) => x.id !== id);
     this.saveLocal();
     this.emit();
     return true;
@@ -926,6 +1085,7 @@ function renderHeader() {
   }
   if ($("whoAvatar")) $("whoAvatar").textContent = isAdmin() ? "🔑" : "👤";
   if ($("gearBtn")) $("gearBtn").hidden = !isAdmin();
+  if ($("tabMembers")) $("tabMembers").hidden = !isAdmin();
 }
 
 function unseenNotices() {
@@ -951,18 +1111,22 @@ function render() {
   const body = $("mainBody");
   if (!body) return;
   const tab = S.tab;
-  if (tab === "home") body.innerHTML = viewHome();
-  else if (tab === "votes") body.innerHTML = viewVotes();
-  else if (tab === "links") body.innerHTML = viewLinks();
-  else if (tab === "notices") body.innerHTML = viewNotices();
-  else if (tab === "chat") { body.innerHTML = viewChatShell(); renderChatList(); }
+  if (tab === "members" && !isAdmin()) S.tab = "home";
+  const cur = S.tab;
+  if (cur === "home") body.innerHTML = viewHome();
+  else if (cur === "votes") body.innerHTML = viewVotes();
+  else if (cur === "links") body.innerHTML = viewLinks();
+  else if (cur === "notices") body.innerHTML = viewNotices();
+  else if (cur === "members") body.innerHTML = viewMembers();
+  else if (cur === "chat") { body.innerHTML = viewChatShell(); renderChatList(); }
 
   document.querySelectorAll(".tab").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === tab);
+    b.classList.toggle("active", b.dataset.tab === S.tab);
   });
 }
 
 function switchTab(tab) {
+  if (tab === "members" && !isAdmin()) return;
   S.tab = tab;
   S.chatAutoScroll = tab === "chat";
   if (tab === "notices") {
@@ -1109,13 +1273,20 @@ function voteCard(v) {
   const open = st === "open";
   const showResults = !open || total > 0;
   const imgRs = rs.filter((r) => r.image);
+  const linkRs = rs.filter((r) => r.link);
+  const miss = rosterActive() ? missingForVote(v) : [];
+  const linkMiss = v.linkVote && rosterActive() ? membersForVote(v).filter((m) => {
+    const done = rs.filter((r) => normNick(r.nick) === normNick(m.nick))[0];
+    return !done || !done.link;
+  }) : [];
+  const myLink = v.linkVote ? (S.linkResp[v.id] != null ? S.linkResp[v.id] : ((mine && mine.link) || "")) : "";
 
   const optHtml = opts.length ? `
     <div class="opts" role="radiogroup">
       ${opts.map((o) => `
         <label class="opt ${pick === o.id ? "sel" : ""}">
           <input type="radio" name="o_${esc(v.id)}" value="${esc(o.id)}" ${pick === o.id ? "checked" : ""} ${open ? "" : "disabled"}>
-          <span>${esc(o.text)}</span>
+          <span>${linkify(o.text)}</span>
         </label>`).join("")}
     </div>` : "";
 
@@ -1125,15 +1296,28 @@ function voteCard(v) {
         const c = countOf(o.id);
         const pct = total ? Math.round((c / total) * 100) : 0;
         return `<div class="res ${mine && mine.optionId === o.id ? "mine" : ""}">
-          <div class="top"><span>${esc(o.text)}</span><span class="pct">${c}명 · ${pct}%</span></div>
+          <div class="top"><span>${linkify(o.text)}</span><span class="pct">${c}명 · ${pct}%</span></div>
           <div class="bar"><i style="width:${c ? Math.max(pct, 6) : 0}%"></i></div>
         </div>`;
       }).join("")}
     </div>` : ""}
     <div class="who-list">
       ${total ? `<span class="w">👥 ${total}명 참여</span>` : ""}
-      ${rs.map((r) => `<span class="w">${esc(r.nick)}</span>`).join("")}
+      ${rs.map((r) => r.link
+        ? `<button type="button" class="w link" data-act="openLink" data-url="${esc(visitHref(r.link))}" title="${esc(visitHref(r.link))}">${esc(r.nick)} ↗</button>`
+        : `<span class="w">${esc(r.nick)}</span>`).join("")}
     </div>
+    ${v.linkVote && total ? `<div class="link-sub">
+      <div class="row between">
+        <b>🔗 제출된 링크 ${linkRs.length}개</b>
+        ${linkRs.length ? `<button type="button" class="btn ghost xs" data-act="copyVoteLinks" data-id="${esc(v.id)}">📋 모아 복사</button>` : ""}
+      </div>
+      ${linkRs.length ? linkRs.map((r) => `<button type="button" class="link-row" data-act="openLink" data-url="${esc(visitHref(r.link))}">
+        <span class="nick2">@${esc(r.nick)}</span>
+        <span class="u">${esc(shortUrl(r.link))}</span>
+        <span class="go">열기 ↗</span>
+      </button>`).join("") : `<p class="muted" style="margin-top:6px">아직 링크를 낸 사람이 없어요.</p>`}
+    </div>` : ""}
     ${imgRs.length ? `<div class="img-strip">
       ${imgRs.map((r, i) => `<button type="button" class="thumb" data-act="viewImg" data-id="${esc(v.id)}" data-at="${i}">
         <img src="${r.image}" alt="${esc(r.nick)} 인증 사진" loading="lazy">
@@ -1153,9 +1337,30 @@ function voteCard(v) {
       ${img ? `<button type="button" class="btn danger xs" data-act="clearImg" data-id="${esc(v.id)}">✕</button>` : ""}
     </div>` : "";
 
+  const missHtml = rosterActive() ? `
+    <div class="miss-box">
+      <div class="row between">
+        <b>🙅 아직 안 한 사람 ${miss.length ? miss.length + "명" : "· 없음"}</b>
+        ${miss.length ? `<button type="button" class="btn ghost xs" data-act="copyMissing" data-id="${esc(v.id)}">📋 명단 복사</button>` : ""}
+      </div>
+      ${miss.length
+        ? `<div class="who-list">${miss.slice(0, 30).map((m) => `<span class="w">${esc(m.nick)}</span>`).join("")}${miss.length > 30 ? `<span class="w">+${miss.length - 30}</span>` : ""}</div>`
+        : `<p class="muted" style="margin-top:5px">등록된 사원 모두 참여했어요 🎉</p>`}
+      ${v.linkVote ? `<div class="row between" style="margin-top:9px">
+        <b>🔗 링크 안 낸 사람 ${linkMiss.length ? linkMiss.length + "명" : "· 없음"}</b>
+      </div>
+      ${linkMiss.length ? `<div class="who-list">${linkMiss.slice(0, 30).map((m) => `<span class="w linkmiss">${esc(m.nick)}</span>`).join("")}${linkMiss.length > 30 ? `<span class="w linkmiss">+${linkMiss.length - 30}</span>` : ""}</div>` : `<p class="muted" style="margin-top:5px">링크도 모두 받았어요 🎉</p>`}` : ""}
+    </div>` : "";
+
+  const linkInputHtml = (v.linkVote && open) ? `
+    <label class="field vote-link-in"><span>🔗 인스타 링크</span>
+      <input id="voteLink_${esc(v.id)}" class="vote-link-input" data-vid="${esc(v.id)}" inputmode="url" maxlength="300" placeholder="https://www.instagram.com/p/..." value="${esc(myLink)}">
+      <span class="hint">링크를 넣으면 결과 목록에 내 링크가 보여요. 선택지·사진과 함께 제출돼요.</span>
+    </label>` : "";
+
   const submitArea = open ? `
     <button type="button" class="btn primary block mt10" data-act="submitVote" data-id="${esc(v.id)}">
-      ${mine ? "선택 변경 저장" : (v.imageVote ? "투표하고 사진 올리기" : "투표하기")}
+      ${mine ? "선택 변경 저장" : (v.linkVote && !opts.length ? "링크 제출하기" : (v.imageVote ? "투표하고 사진 올리기" : "투표하기"))}
     </button>
     ${mine ? `<p class="muted center mt6">✔ ${esc(mine.nick)}님으로 이미 참여했어요 · ${esc(fmtStamp(mine.at))}</p>` : ""}
   ` : `<p class="muted center mt10">🔒 ${v.closed ? "관리자가 마감한 투표예요." : "마감된 투표예요."}</p>`;
@@ -1167,14 +1372,21 @@ function voteCard(v) {
         <span class="chip gray">${esc(v.group || "전체")}</span>
         <span class="badge ${open ? "open" : "closed"}">${open ? "진행 중" : "마감"}</span>
         ${v.imageVote ? `<span class="chip" style="background:#F3E8FF;color:#8B5CF6">📸 사진</span>` : ""}
+        ${v.linkVote ? `<span class="chip" style="background:#EAF4FF;color:#1C7ED6">🔗 링크</span>` : ""}
       </div>
       <span class="deadline">${open ? "⏰ " + esc(deadlineLabel(v)) : esc(fmtDate(deadlineTs(v) || v.createdAt))}</span>
     </div>
-    <h3 class="card-title">${esc(v.title)}</h3>
+    <h3 class="card-title">${linkify(v.title)}</h3>
+    ${v.linkUrl ? `<div class="ref-row">
+      <button type="button" class="btn line xs" data-act="openLink" data-url="${esc(visitHref(v.linkUrl))}">🔗 참고 링크 열기</button>
+      <span class="u">${esc(shortUrl(v.linkUrl))}</span>
+    </div>` : ""}
     ${open && opts.length ? optHtml : ""}
     ${imgPick}
+    ${linkInputHtml}
     ${submitArea}
     ${resultHtml}
+    ${missHtml}
     ${isAdmin() ? `
       <div class="admin-row">
         <button type="button" class="btn ghost xs" data-act="editVote" data-id="${esc(v.id)}">✏️ 수정</button>
@@ -1183,6 +1395,170 @@ function voteCard(v) {
         <button type="button" class="btn danger xs" data-act="delVote" data-id="${esc(v.id)}">🗑 삭제</button>
       </div>` : ""}
   </article>`;
+}
+
+/* ───────── 사원관리 (인사팀) ───────── */
+function viewMembers() {
+  if (!isAdmin()) return `<div class="empty"><span class="big">🔒</span>인사팀만 볼 수 있는 화면이에요.</div>`;
+  const ms = membersSorted();
+  const on = ms.length > 0;
+  const groups = [];
+  ms.forEach((m) => {
+    const g = String(m.dept || "").trim() || "부서 미지정";
+    let row = groups.filter((x) => x.g === g)[0];
+    if (!row) { row = { g, list: [] }; groups.push(row); }
+    row.list.push(m);
+  });
+
+  return `
+  <div class="card">
+    <div class="row between">
+      <h2 style="font-size:15px;font-weight:900">👥 사원 명단</h2>
+      <span class="chip ${on ? "green" : "gold"}">${on ? ms.length + "명 등록" : "아직 없음"}</span>
+    </div>
+    <p class="muted mt6" style="line-height:1.65">${on
+      ? "명단에 있는 닉네임으로만 사원 입장이 가능해요. 앞뒤 공백은 무시하고 비교해요."
+      : "아직 등록된 사원이 없어서 <b>누구나</b> 사원으로 입장할 수 있어요. 한 명이라도 등록하면 그때부터 명단에 있는 닉네임만 입장할 수 있어요."}</p>
+    <form data-form="member" autocomplete="off" class="mt10">
+      <div class="grid2">
+        <label class="field"><span>닉네임 (필수)</span>
+          <input id="mNick" maxlength="12" placeholder="예: 지영">
+        </label>
+        <label class="field"><span>부서/조 (선택)</span>
+          <input id="mDept" maxlength="20" placeholder="예: 1조">
+        </label>
+      </div>
+      <button type="submit" class="btn primary block mt10">＋ 사원 추가</button>
+    </form>
+    <div class="divider"></div>
+    <form data-form="memberBulk" autocomplete="off">
+      <label class="field"><span>여러 명 한꺼번에 등록</span>
+        <textarea id="mBulk" maxlength="2000" placeholder="지영&#10;에이스&#10;수민/2조, 하늘/2조"></textarea>
+        <span class="hint">줄바꿈 또는 쉼표로 구분해요. 부서는 <b>닉네임/부서</b> 처럼 슬래시로 붙여 주세요.</span>
+      </label>
+      <button type="submit" class="btn soft block mt10">📥 붙여넣은 명단 등록</button>
+    </form>
+  </div>
+
+  <div class="card mt14">
+    <div class="row between">
+      <h2 style="font-size:14.5px;font-weight:900">📋 등록된 사원</h2>
+      <span class="muted">${ms.length}명</span>
+    </div>
+    ${ms.length ? groups.map((row) => `
+      <div class="member-group">${esc(row.g)} · ${row.list.length}명</div>
+      ${row.list.map((m) => `
+        <div class="member-item">
+          <span class="mav">👤</span>
+          <span class="grow" style="min-width:0">
+            <b>${esc(m.nick)}</b>${m.dept ? `<span class="dept">${esc(m.dept)}</span>` : ""}
+          </span>
+          <button type="button" class="btn ghost xs" data-act="editMember" data-id="${esc(m.id)}">✏️ 수정</button>
+          <button type="button" class="btn danger xs" data-act="delMember" data-id="${esc(m.id)}">🗑</button>
+        </div>`).join("")}
+    `).join("") : `<div class="empty mt10"><span class="big">👥</span>아직 등록된 사원이 없어요.<br>위에서 닉네임을 추가해 주세요.</div>`}
+  </div>
+
+  <p class="muted center mt10" style="line-height:1.6">사원 명단은 모두에게 실시간으로 반영돼요.<br>닉네임을 바꿔도 이전에 제출한 기록은 그대로 남아요.</p>`;
+}
+
+function addMember(nickRaw, deptRaw) {
+  const nick = String(nickRaw || "").trim().replace(/^@/, "").replace(/\s+/g, " ");
+  const dept = String(deptRaw || "").trim();
+  if (!nick) { toast("닉네임을 입력해 주세요", "bad"); return false; }
+  if (nick.length > 12) { toast("닉네임은 12자까지 가능해요", "bad"); return false; }
+  if (findMember(nick)) { toast("이미 등록된 닉네임이에요: " + nick, "bad"); return false; }
+  Store.add(MEMBERS, { nick, dept, by: S.me ? S.me.nick : "" });
+  toast(`'${nick}' 님을 사원 명단에 추가했어요 👥`, "ok");
+  return true;
+}
+
+function addMemberForm() {
+  const nick = ($("mNick") && $("mNick").value) || "";
+  const dept = ($("mDept") && $("mDept").value) || "";
+  if (!String(nick).trim()) { toast("닉네임을 입력해 주세요", "bad"); return; }
+  const ok = addMember(nick, dept);
+  if (ok) {
+    if ($("mNick")) $("mNick").value = "";
+    if ($("mDept")) $("mDept").value = "";
+  }
+  render();
+}
+
+function parseBulkMembers(raw) {
+  return String(raw || "")
+    .split(/[\n,;、]+/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .map((t) => {
+      const s = t.replace(/^@/, "");
+      const i = s.indexOf("/");
+      if (i > 0) return { nick: s.slice(0, i).trim(), dept: s.slice(i + 1).trim() };
+      return { nick: s, dept: "" };
+    })
+    .filter((m) => m.nick);
+}
+
+function addMembersBulk() {
+  const raw = ($("mBulk") && $("mBulk").value) || "";
+  const rows = parseBulkMembers(raw);
+  if (!rows.length) { toast("등록할 닉네임을 붙여넣어 주세요", "bad"); return; }
+  const added = [];
+  const dup = [];
+  const bad = [];
+  rows.forEach((r) => {
+    const nick = r.nick.replace(/\s+/g, " ").trim();
+    if (!nick) return;
+    if (nick.length > 12) { bad.push(nick); return; }
+    if (findMember(nick) || added.some((a) => normNick(a.nick) === normNick(nick))) { dup.push(nick); return; }
+    added.push({ nick, dept: r.dept });
+  });
+  added.forEach((a) => Store.add(MEMBERS, { nick: a.nick, dept: a.dept, by: S.me ? S.me.nick : "" }));
+
+  const parts = [];
+  if (added.length) parts.push(`${added.length}명 추가`);
+  if (dup.length) parts.push(`중복 ${dup.length}명 제외`);
+  if (bad.length) parts.push(`12자 초과 ${bad.length}명 제외`);
+  toast(added.length ? parts.join(" · ") + " 👥" : "새로 추가된 사원이 없어요 (" + parts.join(" · ") + ")", added.length ? "ok" : "bad");
+  if (added.length && $("mBulk")) $("mBulk").value = "";
+  render();
+}
+
+function openMemberModal(m) {
+  const it = m || { nick: "", dept: "" };
+  openModal(`
+  <div class="modal-head"><h3>${m ? "✏️ 사원 정보 수정" : "👥 사원 추가"}</h3><button type="button" class="modal-close" data-close="1">✕</button></div>
+  <form data-form="memberEdit" autocomplete="off">
+    <label class="field"><span>닉네임 (필수)</span>
+      <input id="meNick" maxlength="12" value="${esc(it.nick)}">
+    </label>
+    <label class="field"><span>부서/조 (선택)</span>
+      <input id="meDept" maxlength="20" placeholder="예: 1조" value="${esc(it.dept || "")}">
+    </label>
+    <input type="hidden" id="meId" value="${esc(m ? m.id : "")}">
+    <div class="modal-foot">
+      <button type="button" class="btn ghost grow" data-close="1">취소</button>
+      <button type="submit" class="btn primary grow">저장</button>
+    </div>
+  </form>`);
+}
+
+function saveMemberForm() {
+  const id = ($("meId") && $("meId").value) || "";
+  const nick = String(($("meNick") && $("meNick").value) || "").trim().replace(/^@/, "").replace(/\s+/g, " ");
+  const dept = String(($("meDept") && $("meDept").value) || "").trim();
+  if (!nick) { toast("닉네임을 입력해 주세요", "bad"); return; }
+  if (nick.length > 12) { toast("닉네임은 12자까지 가능해요", "bad"); return; }
+  const other = findMember(nick);
+  if (other && other.id !== id) { toast("이미 등록된 닉네임이에요: " + nick, "bad"); return; }
+  if (!id) {
+    if (addMember(nick, dept)) { closeModal(); render(); }
+    return;
+  }
+  Store.update(MEMBERS, id, { nick, dept });
+  closeModal();
+  render();
+  toast("사원 정보를 저장했어요", "ok");
 }
 
 /* ───────── 링크 ───────── */
@@ -1197,6 +1573,8 @@ function viewLinks() {
   });
   const doneCount = all.filter((l) => l.done).length;
   const d = S.linkDraft || {};
+  const missScope = S.linkMissMode === "all" ? "all" : "today";
+  const missLinks = rosterActive() ? linksMissing(missScope) : [];
 
   return `
   <form class="card link-form" data-form="link" autocomplete="off">
@@ -1219,6 +1597,20 @@ function viewLinks() {
     <button type="submit" class="btn primary block mt10">링크 제출하기</button>
   </form>
 
+  ${rosterActive() ? `
+  <div class="card miss-card">
+    <div class="row between" style="gap:6px;flex-wrap:wrap">
+      <b style="font-size:13px;font-weight:900">📎 ${missScope === "today" ? "오늘" : "전체"} 링크 미제출 ${missLinks.length}명</b>
+      <div class="seg">
+        <button type="button" class="${missScope === "today" ? "on" : ""}" data-act="linkMissMode" data-v="today">오늘</button>
+        <button type="button" class="${missScope === "all" ? "on" : ""}" data-act="linkMissMode" data-v="all">전체</button>
+      </div>
+    </div>
+    ${missLinks.length
+      ? `<div class="who-list">${missLinks.slice(0, 30).map((m) => `<span class="w">${esc(m.nick)}</span>`).join("")}${missLinks.length > 30 ? `<span class="w">+${missLinks.length - 30}</span>` : ""}</div>`
+      : `<p class="muted" style="margin-top:6px">등록된 사원 모두 제출했어요 🎉</p>`}
+  </div>` : ""}
+
   <div class="mt14">
     <div class="search">
       <span class="em">🔍</span>
@@ -1235,7 +1627,7 @@ function viewLinks() {
           <span class="nick">@${esc(l.nick)}</span>
           <span class="muted">${esc(fmtStamp(l.createdAt))}</span>
         </div>
-        ${l.note ? `<div class="desc">${esc(l.note)}</div>` : ""}
+        ${l.note ? `<div class="desc">${linkify(l.note)}</div>` : ""}
         <div class="url">${esc(l.url.replace(/^https?:\/\/(www\.)?/, ""))}</div>
         <div class="acts">
           <button type="button" class="btn line xs" data-act="openLink" data-url="${esc(l.url)}">인스타 열기 ↗</button>
@@ -1267,8 +1659,8 @@ function viewNotices() {
           <span class="chip">${esc((NOTICE_COLORS.filter((c) => c[0] === (n.color || "pink"))[0] || ["", "공지"])[1])}</span>
           <span class="muted">${esc(fmtStamp(n.createdAt))}</span>
         </div>
-        <h3 class="card-title">${esc(n.title)}</h3>
-        <div class="body">${esc(n.body)}</div>
+        <h3 class="card-title">${linkify(n.title)}</h3>
+        <div class="body">${linkify(n.body)}</div>
         <div class="foot">
           <span class="muted">${esc(n.by || "인사팀")}</span>
           <button type="button" class="btn ghost xs" data-act="kakaoNotice" data-id="${esc(n.id)}">📋 카톡 문구</button>
@@ -1329,7 +1721,7 @@ function renderChatList() {
             <span>${esc(fmtTime(m.createdAt || Date.now()))}</span>
             ${(isAdmin() || mine) ? `<button type="button" class="del" data-act="delChat" data-id="${esc(m.id)}" title="삭제">✕</button>` : ""}
           </div>
-          <div class="bubble">${esc(m.text)}</div>
+          <div class="bubble">${linkify(m.text)}</div>
         </div>
       </div>`;
   }).join("");
@@ -1385,8 +1777,15 @@ function openVoteModal(vote) {
       <label class="field"><span>날짜</span><input type="date" id="vDate" value="${esc(v.date || todayStr())}"></label>
       <label class="field"><span>마감시간</span><input type="time" id="vTime" value="${esc(v.time || "22:00")}"></label>
     </div>
-    <label class="check" style="margin:0 0 14px">
+    <label class="check" style="margin:0 0 10px">
       <input type="checkbox" id="vImg" ${v.imageVote ? "checked" : ""}> 📸 이미지 업로드 투표 (인증 사진 받기)
+    </label>
+    <label class="check" style="margin:0 0 14px">
+      <input type="checkbox" id="vLinkVote" ${v.linkVote ? "checked" : ""}> 🔗 링크 입력 투표 (사원 참여 시 링크 첨부)
+    </label>
+    <label class="field"><span>참고 링크 (선택)</span>
+      <input id="vLink" inputmode="url" maxlength="300" placeholder="https://www.instagram.com/p/..." value="${esc(v.linkUrl || "")}">
+      <span class="hint">투표 카드에 <b>🔗 참고 링크 열기</b> 버튼으로 보여요. 없으면 비워 두세요.</span>
     </label>
     <div class="field" style="margin-bottom:14px">
       <span>선택지</span>
@@ -1418,6 +1817,9 @@ function saveVoteForm() {
   const date = $("vDate") ? $("vDate").value : "";
   const time = $("vTime") ? $("vTime").value : "";
   const imageVote = !!($("vImg") && $("vImg").checked);
+  const linkVote = !!($("vLinkVote") && $("vLinkVote").checked);
+  const linkRaw = ($("vLink") && $("vLink").value || "").trim();
+  const linkUrl = linkRaw ? normalizeVisitUrl(linkRaw) : "";
   const inputs = Array.from(document.querySelectorAll(".opt-input"));
   const texts = inputs.map((i) => i.value.trim()).filter(Boolean);
   const editingVote = S.editing ? S.data.votes.filter((x) => x.id === S.editing)[0] : null;
@@ -1425,14 +1827,15 @@ function saveVoteForm() {
 
   if (!title) { toast("제목을 입력해 주세요", "bad"); return; }
   if (!date) { toast("날짜를 골라 주세요", "bad"); return; }
-  if (!texts.length && !imageVote) { toast("선택지를 하나 이상 넣거나, 이미지 투표를 체크해 주세요", "bad"); return; }
+  if (!texts.length && !imageVote && !linkVote) { toast("선택지를 하나 이상 넣거나, 이미지·링크 투표를 체크해 주세요", "bad"); return; }
   if (texts.length > 10) { toast("선택지는 10개까지 넣을 수 있어요", "bad"); return; }
+  if (linkRaw && !linkUrl) { toast("참고 링크 주소를 확인해 주세요 (예: https://...)", "bad"); return; }
 
   const options = texts.map((t, i) => ({
     id: (oldOpts[i] && oldOpts[i].id) || ("o" + newId().slice(0, 6)),
     text: t
   }));
-  const payload = { title, group, date, time: time || "22:00", imageVote, options };
+  const payload = { title, group, date, time: time || "22:00", imageVote, linkVote, linkUrl, options };
 
   if (editingVote) {
     Store.update("votes", editingVote.id, payload);
@@ -1502,7 +1905,8 @@ function saveNoticeForm() {
 }
 
 /* ───────── 카톡 알림 ───────── */
-function kakaoVoteText(v) {
+function kakaoVoteText(v, opts) {
+  const o = opts || {};
   const room = (S.data.config && S.data.config.roomName) || DEFAULT_CONFIG.roomName;
   const lines = [];
   lines.push(`📋 [${room}] 투표 안내`);
@@ -1513,11 +1917,25 @@ function kakaoVoteText(v) {
   lines.push("");
   if (v.options && v.options.length) {
     lines.push("▪ 선택지");
-    v.options.forEach((o, i) => lines.push(`  ${i + 1}) ${o.text}`));
+    v.options.forEach((o2, i) => lines.push(`  ${i + 1}) ${o2.text}`));
     lines.push("");
   }
   if (v.imageVote) {
     lines.push("📸 인증 사진도 함께 올려 주세요!");
+    lines.push("");
+  }
+  if (v.linkVote) {
+    lines.push("🔗 인스타 링크도 함께 제출해 주세요!");
+    lines.push("");
+  }
+  if (v.linkUrl) {
+    lines.push("▪ 참고 링크: " + v.linkUrl);
+    lines.push("");
+  }
+  if (o.includeMissing && rosterActive()) {
+    const miss = missingForVote(v);
+    lines.push("▪ 아직 안 한 사람 (" + miss.length + "명)");
+    if (miss.length) lines.push("  " + miss.map((m) => m.nick).join(", "));
     lines.push("");
   }
   lines.push("👉 아래 링크에서 참여해 주세요");
@@ -1545,23 +1963,35 @@ function pageUrl() {
 function openKakaoModal(kind, id) {
   let text = "";
   let title = "카톡 알림 문구";
+  let vote = null;
   if (kind === "vote") {
-    const v = S.data.votes.filter((x) => x.id === id)[0];
-    if (!v) return;
-    text = kakaoVoteText(v);
+    vote = S.data.votes.filter((x) => x.id === id)[0];
+    if (!vote) return;
+    text = kakaoVoteText(vote);
   } else {
     const n = S.data.notices.filter((x) => x.id === id)[0];
     if (!n) return;
     text = kakaoNoticeText(n);
   }
+  S.kakaoVoteId = vote ? id : null;
+  S.kakaoMissing = false;
+  const showMiss = !!vote && rosterActive();
   openModal(`
   <div class="modal-head"><h3>📨 ${title}</h3><button type="button" class="modal-close" data-close="1">✕</button></div>
   <p class="muted" style="margin-bottom:9px">아래 문구를 복사해서 단톡방에 붙여넣으면 돼요.</p>
   <textarea class="kakao-box" id="kakaoText" readonly>${esc(text)}</textarea>
+  ${showMiss ? `<label class="kakao-opt"><input type="checkbox" id="kakaoMissing"> 🙅 미참여자 명단도 넣기 (${missingForVote(vote).length}명)</label>` : ""}
   <div class="modal-foot">
     <button type="button" class="btn ghost grow" data-close="1">닫기</button>
     <button type="button" class="btn gold grow" data-act="copyKakao">📋 복사하기</button>
   </div>`);
+}
+
+function toggleKakaoMissing(on) {
+  S.kakaoMissing = !!on;
+  const v = S.data.votes.filter((x) => x.id === S.kakaoVoteId)[0];
+  const ta = $("kakaoText");
+  if (v && ta) ta.value = kakaoVoteText(v, { includeMissing: !!on });
 }
 
 async function copyText(text) {
@@ -1644,6 +2074,8 @@ function openSettings() {
     </label>
     <button type="submit" class="btn primary block">저장하기</button>
   </form>
+  <div class="divider"></div>
+  <button type="button" class="btn soft block" data-act="openMembers">👥 사원관리 열기</button>
   <div class="divider"></div>
   <div class="row wrap" style="gap:6px">
     <button type="button" class="btn danger sm" data-act="clearChat">💬 대화 모두 지우기</button>
@@ -1779,6 +2211,49 @@ function handleAct(act, el) {
     case "kakaoNotice":
       openKakaoModal("notice", id);
       break;
+    case "copyMissing": {
+      const v = S.data.votes.filter((x) => x.id === id)[0];
+      if (!v) break;
+      const miss = missingForVote(v);
+      if (!miss.length) { toast("미참여자가 없어요 🎉", "ok"); break; }
+      const room = (S.data.config && S.data.config.roomName) || DEFAULT_CONFIG.roomName;
+      const txt = `🙅 [${room}] ${v.title}\n아직 안 한 사람 (${miss.length}명)\n${miss.map((m) => m.nick).join(", ")}`;
+      copyText(txt).then((ok) => toast(ok ? "미참여자 명단을 복사했어요 📋" : "복사가 안 됐어요", ok ? "ok" : "bad"));
+      break;
+    }
+    case "copyVoteLinks": {
+      const v = S.data.votes.filter((x) => x.id === id)[0];
+      if (!v) break;
+      const lrs = responsesOf(id).filter((r) => r.link);
+      if (!lrs.length) { toast("아직 제출된 링크가 없어요", "bad"); break; }
+      const txt = `🔗 [${(S.data.config && S.data.config.roomName) || DEFAULT_CONFIG.roomName}] ${v.title}\n제출된 링크 (${lrs.length})\n` +
+        lrs.map((r) => `${r.nick} - ${r.link}`).join("\n");
+      copyText(txt).then((ok) => toast(ok ? "제출 링크를 복사했어요 📋" : "복사가 안 됐어요", ok ? "ok" : "bad"));
+      break;
+    }
+    case "openMembers":
+      closeModal();
+      switchTab("members");
+      break;
+    case "editMember": {
+      const mm = members().filter((x) => x.id === id)[0];
+      if (mm) openMemberModal(mm);
+      break;
+    }
+    case "delMember": {
+      const mm = members().filter((x) => x.id === id)[0];
+      if (!mm) break;
+      requirePin(() => {
+        if (!confirm(`'${mm.nick}' 님을 사원 명단에서 뺄까요?\n뺀 뒤에는 이 닉네임으로 입장할 수 없어요.`)) return;
+        Store.remove(MEMBERS, id);
+        toast("사원 명단에서 뺐어요", "ok");
+      }, "사원을 삭제하려면 인사팀 비밀번호가 필요해요.", true);
+      break;
+    }
+    case "linkMissMode":
+      S.linkMissMode = el.dataset.v === "all" ? "all" : "today";
+      render();
+      break;
     case "copyKakao": {
       const ta = $("kakaoText");
       if (!ta) break;
@@ -1862,7 +2337,7 @@ function handleAct(act, el) {
         if (Store.mode === "firebase") { toast("실시간 모드에서는 데모 데이터가 없어요", "bad"); return; }
         if (!confirm("이 브라우저의 데모 데이터를 모두 지울까요?")) return;
         try { localStorage.removeItem(LS.db); } catch (e) {}
-        COLLECTIONS.forEach((k) => { S.data[k] = []; });
+        COLLECTIONS.forEach((k) => { S.data[dataKey(k)] = []; });
         S.data.config = Object.assign({}, DEFAULT_CONFIG);
         render();
         toast("데모 데이터를 비웠어요", "ok");
@@ -1904,14 +2379,20 @@ function submitVote(vid) {
   const pick = S.pick[vid] || (mine && mine.optionId) || "";
   const img = currentImg(vid, mine);
   const opts = v.options || [];
+  const linkEl = $("voteLink_" + vid);
+  const linkRaw = v.linkVote ? String((linkEl ? linkEl.value : (S.linkResp[vid] || "")) || "").trim() : "";
+  const linkUrl = linkRaw ? normalizeVisitUrl(linkRaw) : "";
 
   if (opts.length && !pick) { toast("선택지를 골라 주세요", "bad"); return; }
   if (v.imageVote && !opts.length && !img) { toast("인증 사진을 올려 주세요", "bad"); return; }
+  if (v.linkVote && !opts.length && !img && !linkUrl) { toast("링크 주소를 넣어 주세요 (예: https://instagram.com/p/...)", "bad"); return; }
+  if (v.linkVote && linkRaw && !linkUrl) { toast("링크 주소를 확인해 주세요 (예: https://instagram.com/p/...)", "bad"); return; }
 
-  const payload = { voteId: vid, uid: S.uid, nick: S.me.nick, optionId: pick || null, image: img || null, at: Date.now() };
+  const payload = { voteId: vid, uid: S.uid, nick: S.me.nick, optionId: pick || null, image: img || null, link: linkUrl || null, at: Date.now() };
   if (mine) Store.update("responses", mine.id, payload);
   else Store.add("responses", payload);
 
+  if (v.linkVote) S.linkResp[vid] = linkUrl;
   delete S.pickImg[vid];
   toast(mine ? "선택을 저장했어요 ✅" : "투표 완료! 고마워요 🙌", "ok");
   render();
@@ -1971,6 +2452,11 @@ function saveNick() {
   const el = $("whoNick");
   const nick = ((el && el.value) || "").trim();
   if (!nick) { toast("닉네임을 입력해 주세요", "bad"); return; }
+  if (nick.length > 12) { toast("닉네임은 12자까지 가능해요", "bad"); return; }
+  if (!isAdmin() && rosterActive() && !findMember(nick)) {
+    toast("사원 명단에 있는 닉네임으로만 바꿀 수 있어요", "bad");
+    return;
+  }
   S.me.nick = nick;
   try { localStorage.setItem(LS.user, JSON.stringify(S.me)); } catch (e) {}
   closeModal();
@@ -1997,6 +2483,27 @@ function shakeLogin() {
   card.classList.add("shake");
 }
 
+function showLoginErr(msg) {
+  const el = $("loginErr");
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+}
+
+function hideLoginErr() {
+  const el = $("loginErr");
+  if (el) { el.hidden = true; el.textContent = ""; }
+}
+
+function setLoginRole(r) {
+  loginRole = r === "admin" ? "admin" : "member";
+  updateRoleUI();
+  hideLoginErr();
+  return loginRole;
+}
+
+function getLoginRole() { return loginRole; }
+
 function doLogin() {
   const nickEl = $("loginName");
   const nick = ((nickEl && nickEl.value) || "").trim();
@@ -2016,9 +2523,20 @@ function doLogin() {
     S.adminOk = Date.now() + 5 * 60 * 1000;
   }
 
+  /* 사원 입장: 명단이 1명 이상이면 등록된 닉네임만 허용 (인사팀은 제외) */
+  if (loginRole === "member" && rosterActive() && !findMember(nick)) {
+    const msg = "등록되지 않은 닉네임이에요. 인사팀에 문의해 주세요.";
+    showLoginErr(msg);
+    toast(msg, "bad");
+    shakeLogin();
+    return;
+  }
+  hideLoginErr();
+
   S.me = { uid: S.uid, nick, role: loginRole };
   S.pick = {};
   S.pickImg = {};
+  S.linkResp = {};
   S.voteFilter = "open";
   S.linkFilter = "all";
   S.linkQuery = "";
@@ -2141,6 +2659,7 @@ function bindEvents() {
       if (t.id === "lkUrl") S.linkDraft.url = t.value;
       if (t.id === "lkNick") S.linkDraft.nick = t.value;
       if (t.id === "lkNote") S.linkDraft.note = t.value;
+      if (t.classList && t.classList.contains("vote-link-input")) S.linkResp[t.dataset.vid] = t.value;
       if (t.id === "linkSearch") {
         S.linkQuery = t.value;
         clearTimeout(S._linkTimer);
@@ -2156,6 +2675,8 @@ function bindEvents() {
       e.preventDefault();
       const kind = form.dataset.form;
       if (kind === "link") submitLinkForm();
+      if (kind === "member") addMemberForm();
+      if (kind === "memberBulk") addMembersBulk();
       if (kind === "chat") {
         const inp = $("chatInput");
         if (inp && sendChat(inp.value)) { inp.value = ""; inp.focus(); }
@@ -2193,6 +2714,11 @@ function bindEvents() {
       if (kind === "vote") saveVoteForm();
       else if (kind === "notice") saveNoticeForm();
       else if (kind === "settings") saveSettingsForm();
+      else if (kind === "memberEdit") saveMemberForm();
+    });
+    modal.addEventListener("change", (e) => {
+      const t = e.target;
+      if (t && t.id === "kakaoMissing") toggleKakaoMissing(t.checked);
     });
     modal.addEventListener("input", (e) => {
       const t = e.target;
@@ -2243,6 +2769,7 @@ function bindEvents() {
       const b = e.target.closest(".role-btn");
       if (!b) return;
       loginRole = b.dataset.role;
+      hideLoginErr();
       updateRoleUI();
       const pin = $("loginPin");
       if (loginRole === "admin" && pin) setTimeout(() => pin.focus(), 80);
@@ -2251,6 +2778,7 @@ function bindEvents() {
 
   ["loginName", "loginPin"].forEach((id) => {
     const el = $(id);
+    if (el) el.addEventListener("input", hideLoginErr);
     if (el) el.addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
   });
 
@@ -2287,6 +2815,12 @@ function applyConfigToLogin() {
   const cfg = S.data.config || DEFAULT_CONFIG;
   const el = $("loginRoomName");
   if (el) el.textContent = cfg.roomName || DEFAULT_CONFIG.roomName;
+  const hint = $("loginGateHint");
+  if (hint) {
+    const n = members().length;
+    hint.hidden = n > 0;
+    hint.innerHTML = n > 0 ? "" : "아직 등록된 사원이 없어서 <b>누구나</b> 입장할 수 있어요.<br>인사팀은 입장 후 <b>👥 사원관리</b>에서 명단을 등록해 주세요.";
+  }
 }
 
 async function init() {
@@ -2355,9 +2889,16 @@ window.__INTRANET__ = {
   doLogin, enterApp, doLogout, switchTab,
   submitVote, submitLinkForm, sendChat,
   normalizeInstagram, voteStateOf, deadlineTs,
+  normalizeVisitUrl, shortUrl,
+  linkify,
   kakaoVoteText, kakaoNoticeText,
   saveVoteForm, saveNoticeForm, openVoteModal, openNoticeModal,
-  openKakaoModal, closeModal, render
+  openKakaoModal, closeModal, render,
+  viewMembers, addMember, addMemberForm, addMembersBulk, parseBulkMembers,
+  openMemberModal, saveMemberForm,
+  membersSorted, findMember, rosterActive, missingForVote, linksMissing,
+  toggleKakaoMissing, showLoginErr, hideLoginErr, saveNick,
+  setLoginRole, getLoginRole
 };
 
 if (typeof document !== "undefined" && document.addEventListener) {
