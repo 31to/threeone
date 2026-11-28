@@ -447,12 +447,14 @@ document.addEventListener('keydown',e=>{
       <div class="loading"><div class="spinner"></div></div>
     </div>
 
-    <!-- ▌하단 고정 5탭 바 ▌ -->
+    <!-- ▌하단 고정 4탭 바 ▌ -->
     <nav class="bnav" id="bottomNav">
       <button class="bn-item" data-bn="home" onclick="bnGo('home')"><span class="bn-ic">🗳️</span><span class="bn-lb">투표</span></button>
       <button class="bn-item" data-bn="calendar" onclick="bnGo('calendar')"><span class="bn-ic">📅</span><span class="bn-lb">달력·연차</span></button>
       <button class="bn-item" data-bn="members" onclick="bnGo('members')"><span class="bn-ic">👥</span><span class="bn-lb">멤버</span></button>
-      <button class="bn-item" data-bn="notice" onclick="bnGo('notice')"><span class="bn-newdot" id="noticeDot"></span><span class="bn-ic">📢</span><span class="bn-lb">공지</span></button>
+      <!-- [숨김 2026-11-29] 사용하지 않는 공지 탭 제거(하단 4탭). 공지 화면·기능은 그대로 살아 있고,
+           알림에서 공지를 누르면 열립니다. 다시 켜려면 아래 주석 해제. -->
+      <!-- <button class="bn-item" data-bn="notice" onclick="bnGo('notice')"><span class="bn-newdot" id="noticeDot"></span><span class="bn-ic">📢</span><span class="bn-lb">공지</span></button> -->
       <button class="bn-item" data-bn="more" onclick="bnGo('more')"><span class="bn-newbadge" id="moreNotiBadge"></span><span class="bn-ic" id="moreIc">⚙️</span><span class="bn-lb" id="moreLb">관리</span></button>
     </nav>
   </div>
@@ -744,7 +746,7 @@ const todayStr=new Date().toISOString().slice(0,10);
 let CU=null,groups={},members={},calY,calM,calSel;
 let _optimisticVotes={};
 let _cachedData={};
-let _currentTab='notice';
+let _currentTab='home'; // 2026-11-29 하단 공지 탭 제거 → 첫 화면은 투표
 let _currentDept=null; // 현재 선택된 부서 gid
 let _expandedFeedGroup=null;
 let _expandedNotice=null;
@@ -1091,10 +1093,10 @@ function forceReload(silent){
   try{ navigator.serviceWorker?.getRegistration().then(r=>r&&r.update().catch(()=>{})).catch(()=>{}); }catch(e){}
   loadGroups().then(()=>{
     renderGroupSelectBar();
-    const tab = _currentTab||'notice';
+    const tab = _currentTab||'home';
     if(tab==='dept' || tab==='home'){
       if(_currentDept) loadDeptPage(_currentDept);
-      else goTab('notice');
+      else goTab('home');
     } else {
       goTab(tab);
     }
@@ -1809,17 +1811,20 @@ async function enterApp(){
 
   calY=new Date().getFullYear();calM=new Date().getMonth();calSel=todayStr;
   try{await loadGroups();}catch(e){console.error('loadGroups error',e);}
-  let lastTab = sessionStorage.getItem('lastTab') || 'notice';
+  let lastTab = sessionStorage.getItem('lastTab') || 'home';
   const savedGroup = localStorage.getItem('lastGroup');
-  let savedTab = localStorage.getItem('lastTab')||'notice';
+  let savedTab = localStorage.getItem('lastTab')||'home';
   // 사원은 관리자 전용 탭(설정/현황)으로 복원 금지
   if(CU.role!=='admin'){
-    if(['settings','status'].includes(lastTab)) lastTab='notice';
-    if(['settings','status'].includes(savedTab)) savedTab='notice';
+    if(['settings','status'].includes(lastTab)) lastTab='home';
+    if(['settings','status'].includes(savedTab)) savedTab='home';
   }
   // [숨김 2026-11-28] 영업 탭 숨김에 맞춰, 마지막으로 보던 탭이 영업이어도 그 화면으로 복원되지 않게
-  if(lastTab==='sales') lastTab='notice';
-  if(savedTab==='sales') savedTab='notice';
+  if(lastTab==='sales') lastTab='home';
+  if(savedTab==='sales') savedTab='home';
+  // [숨김 2026-11-29] 하단 공지 탭 제거 → 저장된 탭이 공지여도 빈 화면 대신 투표(home)로 연다
+  if(lastTab==='notice') lastTab='home';
+  if(savedTab==='notice') savedTab='home';
   const _standaloneTabs=['calendar','leave','status','warn','settings','noti','sales','more'];
   let savedGroup2 = (savedGroup==='all') ? null : savedGroup; // 전체 탭 제거 → 그룹으로 진입
   if(savedGroup2 && groups[savedGroup2]){
@@ -1976,11 +1981,11 @@ function renderGroupSelectBar(){
   const mainTabBar = document.getElementById('mainTabBar');
   if(mainTabBar) mainTabBar.style.display = _currentDept ? 'flex' : 'none';
 
-  // 그룹 선택됐는데 현재 탭이 group-only가 아니면 공지로
+  // 그룹 선택됐는데 현재 탭이 group-only가 아니면 투표(home)로 (2026-11-29 공지 탭 제거)
   if(!_currentDept && ['home','chat','members'].includes(_currentTab)){
-    _currentTab = 'notice';
-    document.querySelectorAll('.tab-item').forEach(b=>b.classList.toggle('active', b.dataset&&b.dataset.tab==='notice'));
-    loadNoticePage();
+    _currentTab = 'home';
+    document.querySelectorAll('.tab-item').forEach(b=>b.classList.toggle('active', b.dataset&&b.dataset.tab==='home'));
+    loadHome();
   }
 
   const groupColor = _currentDept ? (groups[_currentDept]?.color||'#F2846E') : '#F2846E';
@@ -2014,10 +2019,10 @@ function selectGroup(gid){
     clearInterval(window._chatPoll);
     document.querySelectorAll('.tab-item').forEach(b=>{b.classList.remove('active');b.style.background='';b.style.color='';});
     _currentDept = null;
-    _currentTab='notice';
-    document.querySelectorAll('[data-tab="notice"]').forEach(b=>b.classList.add('active'));
+    _currentTab='home';
+    document.querySelectorAll('[data-tab="home"]').forEach(b=>b.classList.add('active'));
     renderGroupSelectBar();
-    loadNoticePage();
+    loadHome();
     try{ syncBottomNav(); }catch(e){}
     return;
   }
