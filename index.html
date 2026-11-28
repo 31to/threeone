@@ -284,7 +284,7 @@ document.addEventListener('keydown',e=>{
       <button onclick="copyIntranetUrl()" style="width:100%;padding:11px;background:#FF7043;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer">🔗 주소 복사하기</button>
     </div>
     <!-- 오락실 바로가기 -->
-    <a href="https://5sq224fdw5-eng.github.io/game31/game.html" onclick="event.preventDefault(); _openGame('https://5sq224fdw5-eng.github.io/game31/game.html');"
+    <a href="https://31to.github.io/threeone/game.html" onclick="event.preventDefault(); _openGame('https://31to.github.io/threeone/game.html');"
       style="margin-top:16px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.85);border:1.5px solid rgba(255,133,193,0.4);color:#FF85C1;padding:9px 22px;border-radius:22px;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer">
       🎡 오락실 바로가기
     </a>
@@ -1492,12 +1492,12 @@ function _openGame(url){
   }
 }
 async function goToGame(){
-  if(!CU?.name){ _openGame('https://5sq224fdw5-eng.github.io/game31/game.html'); return; }
+  if(!CU?.name){ _openGame('https://31to.github.io/threeone/game.html'); return; }
 
   // 오락실 멤버에서 현재 닉네임이 포함된 그룹 찾기
   showToast('⏳ 그룹 확인 중...');
   const gameMembers = await gameGet('members');
-  if(!gameMembers){ _openGame('https://5sq224fdw5-eng.github.io/game31/game.html'); return; }
+  if(!gameMembers){ _openGame('https://31to.github.io/threeone/game.html'); return; }
 
   // 내 닉네임이 포함된 그룹 찾기 (예: 좋아요불주먹, 댓글불주먹)
   const myNick = CU?.name || '';
@@ -1513,12 +1513,12 @@ async function goToGame(){
   });
 
   if(myGroups.length === 0){
-    _openGame('https://5sq224fdw5-eng.github.io/game31/game.html');
+    _openGame('https://31to.github.io/threeone/game.html');
     return;
   }
 
   if(myGroups.length === 1){
-    const url = `https://5sq224fdw5-eng.github.io/game31/game.html?autoLogin=${encodeURIComponent(myGroups[0].fullName)}`;
+    const url = `https://31to.github.io/threeone/game.html?autoLogin=${encodeURIComponent(myGroups[0].fullName)}`;
     _openGame(url);
     return;
   }
@@ -1547,7 +1547,7 @@ async function goToGame(){
 }
 
 function enterGameAs(encodedName){
-  const url = `https://5sq224fdw5-eng.github.io/game31/game.html?autoLogin=${encodedName}`;
+  const url = `https://31to.github.io/threeone/game.html?autoLogin=${encodedName}`;
   _openGame(url);
   document.getElementById('gameGroupModal')?.remove();
 }
