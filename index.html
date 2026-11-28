@@ -284,6 +284,9 @@ button{cursor:pointer;}
 .v-cnt{font-size:10.5px;font-weight:500;color:var(--text3);}
 .v-cnt b{color:var(--text2);font-weight:800;}
 .v-chev{font-size:16px;color:#DCC9B8;font-weight:700;flex-shrink:0;}
+/* 참여 완료 도장 (출근완료 · 퇴근완료) */
+.v-stamp{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;border:2.5px solid var(--accent-d);color:var(--accent-d);font-size:10px;font-weight:900;line-height:1.1;text-align:center;letter-spacing:-0.5px;transform:rotate(-12deg);margin-left:6px;background:#FFF7F2;box-shadow:0 2px 8px rgba(226,112,90,0.14);}
+.v-stamp.end{border-color:#C79A4B;color:#A87327;background:#FFFBF0;box-shadow:0 2px 8px rgba(199,154,75,0.16);}
 /* 펼침 상세: 카드 안에 바로 붙게 (renderVoteCard의 바깥 여백·테두리 중화) */
 div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;background:transparent !important;}
 /* 하단 고정 탭바 */
@@ -307,7 +310,17 @@ div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-ra
 .mn-chev{font-size:15px;color:#DCC9B8;font-weight:700;}
 .mn-badge{background:#E8664F;color:#fff;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;}
 .mn-sec{font-size:11px;font-weight:800;color:var(--text3);padding:2px 22px 7px;letter-spacing:0.2px;}
-#heartFab .hfBadge{position:absolute;top:-2px;right:-2px;background:#FF5C5C;color:#fff;font-size:8px;font-weight:800;padding:1px 4px;border-radius:8px;min-width:14px;text-align:center;z-index:2;display:none;line-height:1.4;}
+/* ── 하트 플로팅 버튼(FAB) — 하단 탭바 위 · 버터크림·피치코랄 ── */
+#heartFab{position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom, 0px));display:flex;flex-direction:column-reverse;align-items:center;gap:10px;z-index:70;}
+#heartFab .hfHeart{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;box-sizing:border-box;filter:drop-shadow(0 6px 12px rgba(226,112,90,0.26));}
+#heartFab .hfHeart svg{position:absolute;inset:0;width:100%;height:100%;display:block;}
+#heartFab .hfLbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Pretendard',sans-serif;font-weight:800;letter-spacing:-0.4px;padding-bottom:6px;pointer-events:none;}
+#heartFab .hfTrig{width:62px;height:57px;}
+#heartFab .hfTrig .hfLbl{font-size:10.5px;color:#fff;text-shadow:0 1px 2px rgba(190,70,40,0.35);}
+#heartFab .hfAct{width:56px;height:52px;opacity:0;transform:translateY(14px) scale(.7);pointer-events:none;transition:all .24s cubic-bezier(.34,1.56,.64,1);}
+#heartFab .hfAct .hfLbl{font-size:11px;color:#B4614A;padding-bottom:4px;}
+#heartFab.open .hfAct{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}
+#heartFab .hfBadge{position:absolute;top:-2px;right:-2px;background:#E8664F;color:#fff;font-size:8px;font-weight:800;padding:1px 4px;border-radius:8px;min-width:14px;text-align:center;z-index:2;display:none;line-height:1.4;border:1.5px solid #FFFBF2;}
 /* 토스트: 하단 탭바 위로 */
 .toast{bottom:96px;}
 
@@ -435,25 +448,29 @@ document.addEventListener('keydown',e=>{
     </nav>
   </div>
 
-  <!-- ▌하트 FAB 자리: 기능은 하단 '관리/더보기' 메뉴로 통합. 기존 스크립트 호환을 위해 요소만 숨김 유지 ▌ -->
-  <div id="heartFab" style="display:none">
+  <!-- ▌하트 FAB (우하단 · 탭바 위로 펼침) — 알림·오락실·전달사항·관리자 전환. 맞팔은 숨김 ▌ -->
+  <div id="heartFab">
     <div class="hfHeart hfTrig" onclick="hfTrigTap()">
-      <svg viewBox="0 0 24 24"><path fill="rgba(214,104,80,0.9)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <svg viewBox="0 0 24 24"><defs><linearGradient id="hfGrad" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#FBB89F"/><stop offset=".55" stop-color="#F2846E"/><stop offset="1" stop-color="#E8705A"/></linearGradient></defs><path fill="url(#hfGrad)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
       <span class="hfBadge" id="notiBadgeTrig"></span>
       <span class="hfLbl">바로가기</span>
     </div>
-    <div class="hfHeart hfAct" onclick="goTab('noti')">
-      <svg viewBox="0 0 24 24"><path fill="rgba(242,132,110,0.6)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+    <div class="hfHeart hfAct" onclick="document.getElementById('heartFab').classList.remove('open');goTab('noti')">
+      <svg viewBox="0 0 24 24"><path fill="rgba(249,180,159,0.95)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
       <span class="hfBadge" id="notiBadge"></span>
       <span class="hfLbl">알림</span>
     </div>
-    <div class="hfHeart hfAct" id="dutyHeart" style="display:none" onclick="openDutyHandoverManual()">
-      <svg viewBox="0 0 24 24"><path fill="rgba(255,220,150,0.7)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-      <span class="hfLbl">전달사항</span>
+    <div class="hfHeart hfAct" onclick="document.getElementById('heartFab').classList.remove('open');goToGame()">
+      <svg viewBox="0 0 24 24"><path fill="rgba(247,203,150,0.95)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <span class="hfLbl" style="color:#96602A">오락실</span>
+    </div>
+    <div class="hfHeart hfAct" id="dutyHeart" style="display:none" onclick="document.getElementById('heartFab').classList.remove('open');openDutyHandoverManual()">
+      <svg viewBox="0 0 24 24"><path fill="rgba(255,224,186,0.98)" stroke="#F2CFA9" stroke-width="0.8" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <span class="hfLbl" style="color:#9A6229">전달사항</span>
     </div>
     <div class="hfHeart hfAct" id="adminHeart" style="display:none">
-      <svg viewBox="0 0 24 24"><path fill="rgba(255,246,236,0.8)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-      <span class="hfLbl" id="adminSwitchLbl">관리자</span>
+      <svg viewBox="0 0 24 24"><path fill="rgba(232,112,90,0.95)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <span class="hfLbl" id="adminSwitchLbl" style="color:#fff;text-shadow:0 1px 2px rgba(190,70,40,0.35)">관리자</span>
     </div>
   </div>
 
@@ -2009,11 +2026,15 @@ function selectGroup(gid){
   _currentChatRoom = null;
   clearInterval(window._chatPoll);
   document.querySelectorAll('.tab-item').forEach(b=>{b.classList.remove('active');b.style.background='';b.style.color='';});
+  // 부서 알약을 눌러도 지금 보고 있는 그룹 탭(투표·멤버·공지)은 그대로 유지하고 부서만 바꾼다
+  const _keepTab = (_currentTab && ['home','members','notice'].includes(_currentTab)) ? _currentTab : 'home';
   _currentDept = gid;
-  _currentTab='home';
-  document.querySelectorAll('[data-tab="home"]').forEach(b=>b.classList.add('active'));
+  _currentTab=_keepTab;
+  document.querySelectorAll(`[data-tab="${_keepTab}"]`).forEach(b=>b.classList.add('active'));
   renderGroupSelectBar();
-  loadHome();
+  if(_keepTab==='members') loadMembersPage();
+  else if(_keepTab==='notice') loadNoticePage();
+  else loadHome();
   try{ syncBottomNav(); }catch(e){}
 }
 
@@ -2109,24 +2130,14 @@ async function loadMorePage(){
   const row=(icon,title,sub,onclick,extra='')=>`<button class="mn-row" onclick="${onclick}"><div class="mn-ico">${icon}</div><div class="mn-tx"><div class="mn-t">${title}</div>${sub?`<div class="mn-s">${sub}</div>`:''}</div>${extra}<div class="mn-chev">›</div></button>`;
 
   let html=`<div style="padding:12px 0 20px">`;
-  html+=`<div class="mn-sec">${isAdmin?'관리자 메뉴':'부가 메뉴'}</div>`;
+  html+=`<div class="mn-sec">${isAdmin?'관리자 메뉴':'관리 메뉴'}</div>`;
   html+=`<div class="mn-card">`;
-  html+=row('🔔','알림','공지·투표 알림 내역',"goTab('noti')", unread>0?`<span class="mn-badge">${unread>9?'9+':unread}</span>`:'');
-  html+=row('🎡','사내 오락실','game.html 바로가기',"goToGame()");
-  if(canDuty) html+=row('📌','당직 전달사항','관리자·인사팀 전달 내용',"openDutyHandoverManual()");
   html+=row('⚠️','경고', isAdmin?'그룹별 경고 관리':'내 경고 기록 확인',"goTab('warn')");
   if(isAdmin){
     html+=row('📋','현황','주차별 출근·제출 현황',"goTab('status')");
     html+=row('⚙️','설정','그룹·투표·연차 설정',"goTab('settings')");
   }
   html+=`</div>`;
-
-  if(canSwitchToAdmin || canSwitchToMember){
-    html+=`<div class="mn-sec">계정</div><div class="mn-card">`;
-    if(canSwitchToAdmin) html+=row('🔑','관리자 모드로 전환','인사팀 권한으로 보기',"switchToAdmin()");
-    if(canSwitchToMember) html+=row('↩️','사원 모드로 복귀',(window._origMember?.name||'')+'님으로 돌아가기',"switchToMember()");
-    html+=`</div>`;
-  }
 
   html+=`<div class="mn-sec">앱</div><div class="mn-card">`;
   html+=row('🔄','새로고침','최신 데이터로 다시 불러오기',"forceReload()");
@@ -4463,17 +4474,16 @@ async function loadDeptPage(gid){
     let stampHtml = '';
     if(iJoined){
       const stampText = isEnd2 ? '퇴근완료' : '출근완료';
-      stampHtml = isEnd2
-        ? `<span style="font-size:9px;font-weight:800;color:#4E7FA8;background:#EAF1F8;border-radius:6px;padding:3px 7px;flex-shrink:0">${stampText}</span>`
-        : `<span style="font-size:9px;font-weight:800;color:#D9534F;background:#FDECEA;border-radius:6px;padding:3px 7px;flex-shrink:0">${stampText}</span>`;
+      stampHtml = `<span class="v-stamp${isEnd2?' end':''}">${stampText}</span>`;
     }
     html+=`<div class="v-card${isClosed2?'':' live'}">`;
     html+=`<div class="v-hit" onclick="toggleVoteDetail('${vid2}')">`;
     html+=`<div class="v-ico">${badge}</div>`;
     html+=`<div class="v-body">`;
     html+=`<div class="v-title">${escH(v2.title||'')}</div>`;
-    html+=`<div class="v-meta"><span class="tag ${isClosed2?'close':'live'}">${isClosed2?'마감':'진행중'}</span><span class="v-cnt"><b>${resCount}명</b> 참여</span>${stampHtml}</div>`;
+    html+=`<div class="v-meta"><span class="tag ${isClosed2?'close':'live'}">${isClosed2?'마감':'진행중'}</span><span class="v-cnt"><b>${resCount}명</b> 참여</span></div>`;
     html+=`</div>`;
+    html+=stampHtml;
     html+=`<div class="v-chev">›</div>`;
     html+=`</div>`;
     html+=`<div id="voteDetail_${vid2}" style="display:none;border-top:1px solid var(--hair)"></div>`;
@@ -9832,8 +9842,11 @@ function hfTrigTap(){
     // 저장된 위치 복원
     try{
       var saved=JSON.parse(localStorage.getItem('heartFabPos')||'null');
-      if(saved && typeof saved.left==='number' && typeof saved.bottom==='number'){
+      // 하단 탭바를 가리는 예전 저장 위치는 무시
+      if(saved && typeof saved.left==='number' && typeof saved.bottom==='number' && saved.bottom>=88){
         fab.style.left=saved.left+'px'; fab.style.bottom=saved.bottom+'px'; fab.style.right='auto';
+      }else if(saved){
+        try{ localStorage.removeItem('heartFabPos'); }catch(_){}
       }
     }catch(e){}
     trig.style.touchAction='none'; // 드래그 중 화면 스크롤 방지
@@ -9851,7 +9864,7 @@ function hfTrigTap(){
       if(e.cancelable) e.preventDefault();
       var vw=window.innerWidth, vh=window.innerHeight;
       var left=clamp(e.clientX - TW/2, 6, vw - TW - 6);
-      var bottom=clamp(vh - e.clientY - TH/2, 8, vh - 90);
+      var bottom=clamp(vh - e.clientY - TH/2, 96, vh - 90);
       fab.style.left=left+'px'; fab.style.bottom=bottom+'px'; fab.style.right='auto';
     });
     function end(e){
