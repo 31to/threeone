@@ -288,10 +288,13 @@ document.addEventListener('keydown',e=>{
       style="margin-top:16px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.85);border:1.5px solid rgba(255,133,193,0.4);color:#FF85C1;padding:9px 22px;border-radius:22px;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer">
       🎡 오락실 바로가기
     </a>
-    <a href="https://5sq224fdw5-eng.github.io/crew31/follow31.html"
+    <!-- [숨김 2026-11-28] 맞팔앱 바로가기: 아직 쓰지 않는 기능이라 화면에서 숨김.
+         앱은 https://31to.github.io/threeone/follow.html 로 이식 완료. 다시 켜려면 아래 주석 해제.
+    <a href="https://31to.github.io/threeone/follow.html"
       style="margin-top:10px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.85);border:1.5px solid rgba(167,139,250,0.4);color:#A78BFA;padding:9px 22px;border-radius:22px;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer">
       🤝 맞팔앱 바로가기
     </a>
+    -->
   </div>
 </div>
 
@@ -348,11 +351,13 @@ document.addEventListener('keydown',e=>{
         <svg viewBox="0 0 24 24"><path fill="rgba(255,180,213,0.6)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
         <span class="hfLbl" style="color:#D6457E">오락실</span>
       </div>
-      <!-- 맞팔 -->
-      <div class="hfHeart hfAct" style="transition-delay:.08s" onclick="document.getElementById('heartFab').classList.remove('open');location.href='https://5sq224fdw5-eng.github.io/crew31/follow31.html'">
+      <!-- [숨김 2026-11-28] 맞팔앱: 아직 쓰지 않는 기능이라 하트 메뉴에서 숨김.
+           앱은 https://31to.github.io/threeone/follow.html 로 이식 완료. 다시 켜려면 아래 주석 해제.
+      <div class="hfHeart hfAct" style="transition-delay:.08s" onclick="document.getElementById('heartFab').classList.remove('open');location.href='https://31to.github.io/threeone/follow.html'">
         <svg viewBox="0 0 24 24"><path fill="rgba(255,210,228,0.6)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
         <span class="hfLbl" style="color:#D6457E">맞팔</span>
       </div>
+      -->
       <!-- 당직 전달사항 (관리자·인사팀 전용, enterApp에서 표시 여부 결정) -->
       <div class="hfHeart hfAct" id="dutyHeart" style="transition-delay:.12s;display:none" onclick="document.getElementById('heartFab').classList.remove('open');openDutyHandoverManual()">
         <svg viewBox="0 0 24 24"><path fill="rgba(255,220,150,0.7)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
@@ -372,7 +377,9 @@ document.addEventListener('keydown',e=>{
         <button class="tab-item" data-tab="calendar" onclick="goTab('calendar')" style="padding:6px 12px;font-size:11px">달력</button>
         <button class="tab-item" data-tab="leave" onclick="goTab('leave')" style="padding:6px 12px;font-size:11px">연차</button>
         <button class="tab-item" data-tab="warn" onclick="goTab('warn')" style="padding:6px 12px;font-size:11px">경고</button>
+        <!-- [숨김 2026-11-28] 📋 영업 탭: 사원·관리자 화면 모두에서 숨김(기능 코드·데이터는 그대로 보존). 다시 켜려면 주석 해제.
         <button class="tab-item" data-tab="sales" onclick="goTab('sales')" style="padding:6px 12px;font-size:11px">📋 영업</button>
+        -->
         <button class="tab-item admin-tab" data-tab="status" onclick="goTab('status')" style="padding:6px 12px;font-size:11px;display:none">현황</button>
         <button class="tab-item admin-tab" data-tab="settings" onclick="goTab('settings')" style="padding:6px 12px;font-size:11px;display:none">설정</button>
       </div>
@@ -668,7 +675,7 @@ function isInAppBrowser(){
   return /kakaotalk|instagram|fban|fbav|fb_iab|line\/|naver|daum|band|everytimeapp|snapchat|wechat|whale|trill|musical_ly|tiktok/.test(ua);
 }
 function copyIntranetUrl(){
-  const url='https://5sq224fdw5-eng.github.io/crew31/crew31.html';
+  const url='https://31to.github.io/threeone/';
   const done=()=>showToast('🔗 주소 복사됨! 브라우저 주소창에 붙여넣어 주세요');
   try{
     navigator.clipboard.writeText(url).then(done).catch(()=>{
@@ -1720,6 +1727,9 @@ async function enterApp(){
     if(['settings','status'].includes(lastTab)) lastTab='notice';
     if(['settings','status'].includes(savedTab)) savedTab='notice';
   }
+  // [숨김 2026-11-28] 영업 탭 숨김에 맞춰, 마지막으로 보던 탭이 영업이어도 그 화면으로 복원되지 않게
+  if(lastTab==='sales') lastTab='notice';
+  if(savedTab==='sales') savedTab='notice';
   const _standaloneTabs=['calendar','leave','status','warn','settings','noti','sales'];
   let savedGroup2 = (savedGroup==='all') ? null : savedGroup; // 전체 탭 제거 → 그룹으로 진입
   if(savedGroup2 && groups[savedGroup2]){
