@@ -744,6 +744,9 @@ async function pollFCMQueue(){}
 const todayStr=new Date().toISOString().slice(0,10);
 
 let CU=null,groups={},members={},calY,calM,calSel;
+// 인사팀 계정(관리자 전환 가능 명단). 이 블록보다 뒤 스크립트 블록에 있으면 자동 로그인(새로고침 복원) 때
+// 'not defined' 콘솔 에러가 나므로 전역 선언을 맨 앞으로 옮김(2026-11-29).
+const _ADMIN_SWITCH_NAMES=['고인물','에이스','경력직','불주먹','김월루','퇴사각','알잘딱','네니오','멘탈갑'];
 let _optimisticVotes={};
 let _cachedData={};
 let _currentTab='home'; // 2026-11-29 하단 공지 탭 제거 → 첫 화면은 투표
@@ -5357,7 +5360,7 @@ async function pasteInto(id){
   }
 }
 // 인사팀 계정(ADMIN_NAMES) → 로그아웃 없이 관리자 모드 전환
-const _ADMIN_SWITCH_NAMES=['고인물','에이스','경력직','불주먹','김월루','퇴사각','알잘딱','네니오','멘탈갑'];
+// (_ADMIN_SWITCH_NAMES 는 상단 전역 선언으로 이동)
 async function switchToAdmin(){
   if(!CU || !_ADMIN_SWITCH_NAMES.includes(CU.name)){ showToast('권한이 없어요'); return; }
   window._origMember={...CU};
