@@ -15,13 +15,13 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
 :root{
-  --bg:#FFF9FC;--surface:#FFFFFF;--surface2:#FFF0E0;--border:#FFD6EA;
-  --text:#2D1414;--text2:#A0566B;--text3:#C4A0B0;
-  --accent:#FF85C1;--accent2:#FFB3D9;--peach:#FFE8F3;--cream:#FFF9FC;
-  --green:#f87286;--red:#FF5C5C;--gold:#FFB347;--blue:#5B9BD5;
-  --mint:#fde8eb;--minttext:#f87286;--brown:#C97A40;--beigebg:#FFF0E0;
+  --bg:#FFFBF2;--surface:#FFFFFF;--surface2:#FFF1E4;--border:#F3DFCE;
+  --text:#3A2620;--text2:#8C6759;--text3:#BFA397;
+  --accent:#F2846E;--accent-d:#E8705A;--accent2:#F9B49F;--peach:#FFF1E4;--cream:#FFFBF2;
+  --green:#5DB88A;--red:#E8664F;--gold:#E3A24A;--blue:#6E93BF;
+  --mint:#FCEEE3;--minttext:#D9694F;--brown:#B0764F;--beigebg:#FFF1E4;
   --sidebar:#2D1B14;--sidebar2:#3D2820;--sidebar3:#4D3830;
-  --shadow:0 2px 16px rgba(255,127,110,0.1);--shadow2:0 6px 32px rgba(255,127,110,0.15);
+  --shadow:0 2px 16px rgba(226,112,90,0.1);--shadow2:0 6px 32px rgba(226,112,90,0.15);
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{overscroll-behavior:none;overscroll-behavior-y:none;}
@@ -30,20 +30,28 @@ button,input,textarea,select{font-family:'Pretendard',sans-serif;}
 button{cursor:pointer;}
 
 /* ── 로그인 ── */
-#loginPage{position:fixed;inset:0;z-index:999;background:url("https://res.cloudinary.com/dcmohbbyi/image/upload/q_auto/f_auto/v1779529932/IMG_2100_pgoqa5.png") center/cover no-repeat;display:none;flex-direction:column;align-items:center;justify-content:center;padding-bottom:60px;overflow-y:auto;}
+#loginPage{position:fixed;inset:0;z-index:999;background:radial-gradient(120% 70% at 50% 0%,#FFFDF7 0%,rgba(255,253,247,0) 62%),linear-gradient(160deg,#FFF8EC 0%,#FFE8D9 55%,#FFD7C8 100%);display:none;flex-direction:column;align-items:center;justify-content:center;padding:26px 18px 50px;overflow-y:auto;}
 .login-profile-area{width:100%;display:flex;flex-direction:column;align-items:center;padding:24px 24px 12px;}
-.login-logo{width:80px;height:80px;background:linear-gradient(135deg,#FF85C1,#FFB3D9);border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:40px;margin-bottom:14px;box-shadow:0 8px 24px rgba(255,133,193,0.3);}
-.login-title{font-family:'Nunito',sans-serif;font-size:28px;font-weight:900;background:linear-gradient(135deg,#FF85C1,#f87286);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px;text-shadow:none;filter:drop-shadow(0 2px 4px rgba(255,133,193,0.3));}
+.login-logo{width:80px;height:80px;background:linear-gradient(135deg,#F2846E,#F9B49F);border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:40px;margin-bottom:14px;box-shadow:0 8px 24px rgba(226,112,90,0.3);}
+.login-title{font-family:'Nunito',sans-serif;font-size:28px;font-weight:900;background:linear-gradient(135deg,#F2846E,#E8705A);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px;text-shadow:none;filter:drop-shadow(0 2px 4px rgba(226,112,90,0.3));}
 .login-sub{font-size:13px;color:#333;font-weight:600;}
-.login-card{width:100%;max-width:400px;background:white;border-top:1px solid var(--border);}
+.login-card{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--border);border-radius:24px;box-shadow:0 12px 32px rgba(180,115,85,0.12);overflow:hidden;}
+/* ── 로그인 (버터크림·피치 히어로) ── */
+.peach-hero{display:flex;flex-direction:column;align-items:center;margin-bottom:22px;}
+.peach-badge{width:118px;height:118px;border-radius:50%;background:#fff;padding:6px;box-shadow:0 14px 30px rgba(180,115,85,0.2),0 0 0 1px rgba(243,223,206,0.9),0 0 0 8px rgba(255,255,255,0.45);overflow:hidden;}
+.peach-badge img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;}
+.peach-brand{font-family:'Nunito','Noto Sans KR',sans-serif;font-size:25px;font-weight:900;color:var(--text);letter-spacing:-0.6px;margin-top:14px;}
+.peach-brand-sub{font-size:11px;font-weight:700;color:var(--text2);letter-spacing:2px;margin-top:4px;}
+.login-tabs{display:flex;gap:4px;padding:4px;margin:12px 12px 0;background:#FFF9F1;border:1px solid var(--border);border-radius:999px;}
+.login-tab{flex:1;padding:11px;border:none;border-radius:999px;font-size:13.5px;font-weight:800;cursor:pointer;font-family:'Pretendard',sans-serif;transition:background 0.15s,color 0.15s;}
 .login-sec{padding:22px 22px 16px;background:rgba(255,255,255,0.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
 .login-sec+.login-sec{border-top:1px solid rgba(255,255,255,0.2);}
 .login-label{font-size:14px;font-weight:800;color:var(--text);margin-bottom:10px;}
 .fi{width:100%;padding:12px 16px;background:var(--cream);border:1.5px solid var(--border);border-radius:14px;font-size:15px;color:var(--text);outline:none;transition:all 0.2s;box-sizing:border-box;}
-.fi:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,127,110,0.1);}
+.fi:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(226,112,90,0.1);}
 .login-btn{width:100%;padding:15px;border:none;border-radius:14px;font-size:16px;font-weight:800;margin-top:10px;transition:all 0.15s;}
-.login-btn.member{background:linear-gradient(135deg,#FF85C1,#f87286);color:white;box-shadow:0 4px 16px rgba(255,133,193,0.3);}
-.login-btn.admin{background:linear-gradient(135deg,#FF85C1,#f87286);color:white;}
+.login-btn.member{background:linear-gradient(135deg,#F2846E,#E8705A);color:white;box-shadow:0 4px 16px rgba(226,112,90,0.3);}
+.login-btn.admin{background:linear-gradient(135deg,#F2846E,#E8705A);color:white;}
 .login-btn:active{transform:scale(0.97);}
 
 /* ── 앱 레이아웃 ── */
@@ -51,7 +59,7 @@ button{cursor:pointer;}
 
 /* ── 메인 콘텐츠 ── */
 .main{flex:1;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);}
-.main-header{background:#FF85C1;padding:12px 16px;padding-top:max(12px, env(safe-area-inset-top, 0px));display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.main-header{background:#F2846E;padding:12px 16px;padding-top:max(12px, env(safe-area-inset-top, 0px));display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
 .main-header-title{font-size:16px;font-weight:800;color:#fff;}
 .main-header-sub{font-size:12px;color:rgba(255,255,255,0.8);margin-top:1px;}
 .main-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
@@ -59,9 +67,9 @@ button{cursor:pointer;}
 /* ── 탭바 ── */
 .tab-bar{display:flex;overflow-x:auto;scrollbar-width:none;background:white;border-bottom:1px solid var(--border);padding:8px 10px;gap:6px;flex-shrink:0;}
 .tab-bar::-webkit-scrollbar{display:none;}
-.tab-item{flex:0 0 auto;padding:7px 14px;border:none;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;background:#FFF0E0;color:#C97A40;font-family:'Pretendard',sans-serif;white-space:nowrap;transition:all 0.15s;}
-.tab-item.active{background:var(--group-color,#FF85C1);color:white;font-weight:700;}
-.tab-item:hover:not(.active){background:#FFE8F3;color:#FF85C1;}
+.tab-item{flex:0 0 auto;padding:7px 14px;border:none;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;background:#FFF1E4;color:#C97A40;font-family:'Pretendard',sans-serif;white-space:nowrap;transition:all 0.15s;}
+.tab-item.active{background:var(--group-color,#F2846E);color:white;font-weight:700;}
+.tab-item:hover:not(.active){background:#FFF1E4;color:#F2846E;}
 .sb-logo-text{display:none;}
 .sb-user{display:flex;align-items:center;justify-content:center;}
 .sb-avatar{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#FF9F7A,#FF7F6E);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:white;position:relative;}
@@ -84,7 +92,7 @@ button{cursor:pointer;}
 .sb-section-label{display:none;}
 .sb-item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;width:60px;border-radius:0;cursor:pointer;transition:all 0.12s;color:rgba(255,255,255,0.55);font-size:10px;font-weight:600;border:none;background:none;position:relative;overflow:hidden;}
 .sb-item:hover{background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.9);}
-.sb-item.active{background:rgba(255,127,110,0.2);color:#FF9F7A;font-weight:700;}
+.sb-item.active{background:rgba(226,112,90,0.2);color:#FF9F7A;font-weight:700;}
 .sb-item.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);border-radius:0 2px 2px 0;}
 .sb-item-icon{font-size:18px;}
 .sb-badge{background:#FF5C5C;color:white;font-size:9px;font-weight:800;padding:1px 5px;border-radius:8px;min-width:16px;text-align:center;}
@@ -102,7 +110,7 @@ button{cursor:pointer;}
 
 /* ── 메인 콘텐츠 ── */
 .main{flex:1;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);}
-.main-header{background:#FF85C1;border-bottom:1px solid var(--border);padding:12px 20px;padding-top:max(12px, env(safe-area-inset-top, 0px));display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.main-header{background:#F2846E;border-bottom:1px solid var(--border);padding:12px 20px;padding-top:max(12px, env(safe-area-inset-top, 0px));display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
 .main-header-title{font-size:16px;font-weight:800;color:#fff;}
 .main-header-sub{font-size:12px;color:rgba(255,255,255,0.8);margin-top:1px;}
 .main-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
@@ -133,9 +141,9 @@ button{cursor:pointer;}
 /* ── 투표 카드 ── */
 .vopt{position:relative;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;border:1.5px solid var(--border);background:white;margin-bottom:6px;transition:all 0.15s;cursor:pointer;overflow:hidden;-webkit-user-select:none;min-height:46px;box-sizing:border-box;}
 .vopt.closed{cursor:default;}
-.vopt.selected{border-color:var(--accent);background:rgba(255,127,110,0.06);}
+.vopt.selected{border-color:var(--accent);background:rgba(226,112,90,0.06);}
 .vopt:not(.closed):not(.selected):active{background:var(--cream);}
-.vbar{position:absolute;left:0;top:0;bottom:0;background:rgba(255,127,110,0.08);transition:width 0.4s;z-index:0;border-radius:12px;pointer-events:none;}
+.vbar{position:absolute;left:0;top:0;bottom:0;background:rgba(226,112,90,0.08);transition:width 0.4s;z-index:0;border-radius:12px;pointer-events:none;}
 .vopt-chk{width:20px;height:20px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:white;flex-shrink:0;z-index:1;transition:all 0.15s;}
 .vopt.selected .vopt-chk{background:var(--accent);border-color:var(--accent);}
 .vopt-label{flex:1;font-size:14px;font-weight:600;color:var(--text);z-index:1;}
@@ -165,7 +173,7 @@ button{cursor:pointer;}
 .cal-cell:hover{background:var(--cream);}
 .cal-cell.today .cal-dn{background:var(--accent);color:white;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;}
 .cal-cell.selected{background:var(--peach);border-radius:8px;}
-.cal-cell.selected .cal-dn{color:#FF85C1;font-weight:800;}
+.cal-cell.selected .cal-dn{color:#F2846E;font-weight:800;}
 .cal-cell.today.selected .cal-dn{background:var(--accent);color:white;font-weight:800;}
 .cal-dn{font-size:12px;font-weight:600;color:var(--text);width:22px;height:22px;display:flex;align-items:center;justify-content:center;}
 .cal-dn.sun{color:var(--red);}
@@ -180,28 +188,28 @@ button{cursor:pointer;}
 .msg-row.me .msg-content{align-items:flex-end;}
 .msg-name{font-size:11px;font-weight:700;color:var(--text3);padding:0 4px;}
 .msg-bubble{padding:9px 13px;border-radius:18px;font-size:14px;line-height:1.5;word-break:break-word;white-space:pre-wrap;}
-.msg-bubble.other{background:white;border:1px solid var(--border);color:var(--text);border-bottom-left-radius:4px;box-shadow:0 1px 4px rgba(255,127,110,0.08);}
+.msg-bubble.other{background:white;border:1px solid var(--border);color:var(--text);border-bottom-left-radius:4px;box-shadow:0 1px 4px rgba(226,112,90,0.08);}
 .msg-bubble.me{background:linear-gradient(135deg,#FF9F7A,#FF7F6E);color:white;border-bottom-right-radius:4px;}
 .msg-time{font-size:10px;color:var(--text3);padding:0 4px;}
 .msg-date-sep{text-align:center;font-size:11px;color:var(--text3);padding:10px 0 4px;font-weight:600;}
 .chat-room-item{display:flex;align-items:center;gap:10px;padding:11px 16px;cursor:pointer;border-bottom:1px solid var(--border);transition:background 0.1s;}
 .chat-room-item:hover{background:var(--cream);}
-.chat-room-item.active{background:rgba(255,127,110,0.07);}
+.chat-room-item.active{background:rgba(226,112,90,0.07);}
 .chat-room-avatar{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:white;flex-shrink:0;}
 
 /* ── 멤버 리스트 ── */
-.member-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;border-bottom:1px solid rgba(255,220,210,0.3);transition:background 0.1s;}
+.member-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;border-bottom:1px solid rgba(238,220,204,0.3);transition:background 0.1s;}
 .member-item:hover{background:var(--cream);}
 .member-avatar{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:white;flex-shrink:0;position:relative;}
 .member-online-dot{position:absolute;bottom:-1px;right:-1px;width:9px;height:9px;border-radius:50%;background:#5DB88A;border:2px solid white;}
 
 /* ── 피드 카드 ── */
-.feed-card{background:white;border-radius:16px;margin:0 14px 12px;box-shadow:0 2px 12px rgba(255,127,110,0.08);border:1px solid rgba(255,210,200,0.5);overflow:hidden;}
-.feed-card-header{padding:14px 14px 10px;display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid rgba(255,220,210,0.4);}
+.feed-card{background:white;border-radius:16px;margin:0 14px 12px;box-shadow:0 2px 12px rgba(226,112,90,0.08);border:1px solid rgba(243,223,206,0.5);overflow:hidden;}
+.feed-card-header{padding:14px 14px 10px;display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid rgba(238,220,204,0.4);}
 .feed-card-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
-.feed-card-footer{display:flex;border-top:1px solid rgba(255,220,210,0.4);}
+.feed-card-footer{display:flex;border-top:1px solid rgba(238,220,204,0.4);}
 .feed-footer-btn{flex:1;padding:11px;text-align:center;font-size:12px;font-weight:700;background:none;border:none;cursor:pointer;}
-.feed-footer-btn:not(:last-child){border-right:1px solid rgba(255,220,210,0.4);}
+.feed-footer-btn:not(:last-child){border-right:1px solid rgba(238,220,204,0.4);}
 
 /* ── 설정 ── */
 .setting-section{padding:16px;}
@@ -215,6 +223,94 @@ button{cursor:pointer;}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
 .linkfield::placeholder{color:#9C8090;opacity:1}
 .linkfield::-webkit-input-placeholder{color:#9C8090}
+/* ══════════ 레이아웃 1 · 하단 탭바 모바일 앱 (버터크림·피치코랄) ══════════ */
+#app{display:flex;height:100vh;height:100dvh;flex-direction:column;padding-bottom:0;}
+.main{flex:1;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);}
+/* 상단 미니멀 헤더 */
+.topbar{background:#fff;padding:11px 16px 0;padding-top:max(11px, env(safe-area-inset-top, 0px));flex-shrink:0;border-bottom:1px solid var(--hair);}
+.tb-row{display:flex;align-items:center;gap:9px;}
+.logo{width:36px;height:36px;border-radius:12px;flex-shrink:0;background:linear-gradient(140deg,#F9B49F,#F2846E 65%,#E8705A);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff;letter-spacing:-0.6px;box-shadow:0 3px 10px rgba(242,132,110,0.32);font-family:'Nunito',sans-serif;}
+.tb-txt{flex:1;min-width:0;}
+.tb-name{font-size:15px;font-weight:800;color:var(--text);letter-spacing:-0.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tb-sub{font-size:10.5px;font-weight:600;color:var(--text3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0;}
+.icon-btn{width:33px;height:33px;border-radius:50%;background:#FFFCF7;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;transition:background 0.12s;}
+.icon-btn:active{background:#FFEEDF;}
+.icon-btn svg{display:block;}
+/* 부서 선택 알약 */
+.pills{display:flex;gap:7px;padding:10px 0 12px;background:#fff;overflow-x:auto;scrollbar-width:none;}
+.pills::-webkit-scrollbar{display:none;}
+.pill{display:inline-flex;align-items:center;gap:6px;height:33px;padding:0 14px;border-radius:999px;background:#FFF1E4;border:1px solid #F8E6D5;font-size:12.5px;font-weight:700;color:#C08862;letter-spacing:-0.3px;white-space:nowrap;flex-shrink:0;transition:all 0.15s;font-family:'Pretendard',sans-serif;}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:var(--c,#F2846E);flex-shrink:0;}
+.pill.on{background:linear-gradient(135deg,#F59879,#ED7259);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(237,114,89,0.3);}
+.pill.on .dot{background:rgba(255,255,255,0.92);}
+/* 달력·연차 세그먼트 */
+.seg{display:flex;gap:6px;padding:9px 16px;background:#FFFCF6;border-bottom:1px solid var(--hair);flex-shrink:0;}
+.seg-btn{flex:1;padding:8px 10px;border-radius:12px;border:1px solid var(--border);background:#fff;font-size:12.5px;font-weight:700;color:#B0764F;font-family:'Pretendard',sans-serif;transition:all 0.15s;}
+.seg-btn.on{background:linear-gradient(135deg,#F59879,#ED7259);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(237,114,89,0.24);}
+/* 본문 */
+.main-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(circle at 1px 1px, rgba(226,182,152,0.13) 1px, transparent 0) 0 0/18px 18px, var(--bg);}
+.home-pad{padding:14px 16px 0;}
+/* 오늘 액션 카드 */
+.ac-card{background:#fff;border:1px solid var(--hair);border-radius:20px;padding:14px 14px 13px;box-shadow:0 4px 18px rgba(180,115,85,0.07);}
+.ac-head{display:flex;align-items:center;justify-content:space-between;padding:0 2px 11px;gap:8px;}
+.ac-date{font-size:12.5px;font-weight:800;color:var(--text);letter-spacing:-0.3px;}
+.ac-live{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:#E0674C;background:#FFEDE7;border-radius:999px;padding:4px 9px;white-space:nowrap;}
+.ac-live i{width:5px;height:5px;border-radius:50%;background:#F0705A;display:block;}
+.ac-btns{display:flex;gap:9px;}
+.ac-btn{flex:1;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13.5px;font-weight:800;letter-spacing:-0.3px;font-family:'Pretendard',sans-serif;}
+.ac-btn.start{background:linear-gradient(135deg,#F59879,#E8705A);color:#fff;border:none;box-shadow:0 6px 16px rgba(232,112,90,0.3);}
+.ac-btn.end{background:var(--surface2);color:#C4744A;border:1px solid #F7E1CE;}
+.ac-me{margin-top:9px;padding:9px 12px;border-radius:12px;background:#FFF8F1;border:1px solid var(--hair);font-size:11.5px;font-weight:700;color:var(--text2);display:flex;align-items:center;gap:6px;}
+.ac-foot{display:flex;align-items:center;gap:8px;padding:11px 2px 0;font-size:10.5px;font-weight:600;color:var(--text3);flex-wrap:wrap;}
+.ac-foot b{color:var(--text2);font-weight:800;}
+.ac-foot .bar{width:1px;height:9px;background:#EBD8C8;display:inline-block;}
+/* 섹션 헤더 */
+.sec-h{display:flex;align-items:center;justify-content:space-between;padding:18px 2px 10px;}
+.sec-h .l{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--text);letter-spacing:-0.3px;}
+.sec-h .l span{font-size:10px;font-weight:800;color:#fff;background:#E9CDB9;border-radius:999px;padding:2px 7px;}
+.sec-h .r{font-size:10.5px;font-weight:600;color:var(--text3);}
+/* 투표 카드 */
+.v-card{display:block;background:#fff;border:1px solid var(--hair);border-radius:17px;margin:0 0 9px;box-shadow:0 3px 12px rgba(180,115,85,0.05);overflow:hidden;}
+.v-card.live{border-color:#FAD9CC;}
+.v-hit{display:flex;align-items:center;gap:11px;padding:11px 13px;cursor:pointer;}
+.v-ico{width:39px;height:39px;border-radius:13px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;}
+.v-card.live .v-ico{background:#FFEDE7;}
+.v-body{flex:1;min-width:0;}
+.v-title{font-size:13px;font-weight:700;color:var(--text);letter-spacing:-0.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.v-meta{display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap;}
+.tag{font-size:9px;font-weight:800;padding:3px 7px;border-radius:6px;letter-spacing:-0.1px;}
+.tag.close{background:#F6ECE2;color:#A98B7C;}
+.tag.live{background:#FFEDE7;color:#E0674C;}
+.v-cnt{font-size:10.5px;font-weight:500;color:var(--text3);}
+.v-cnt b{color:var(--text2);font-weight:800;}
+.v-chev{font-size:16px;color:#DCC9B8;font-weight:700;flex-shrink:0;}
+/* 펼침 상세: 카드 안에 바로 붙게 (renderVoteCard의 바깥 여백·테두리 중화) */
+div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;background:transparent !important;}
+/* 하단 고정 탭바 */
+.bnav{flex-shrink:0;display:flex;align-items:flex-start;background:rgba(255,255,255,0.98);border-top:1px solid var(--border);padding:7px 4px 0;padding-bottom:calc(6px + env(safe-area-inset-bottom, 0px));box-shadow:0 -6px 20px rgba(180,115,85,0.06);z-index:60;}
+.bn-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;padding:0 0 2px;position:relative;font-family:'Pretendard',sans-serif;}
+.bn-ic{width:38px;height:26px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:17px;filter:grayscale(0.35) saturate(0.75);opacity:0.72;transition:all 0.15s;}
+.bn-lb{font-size:9px;font-weight:700;color:#B0947F;letter-spacing:-0.2px;white-space:nowrap;}
+.bn-item.on .bn-ic{background:#FFEDE6;filter:none;opacity:1;}
+.bn-item.on .bn-lb{color:var(--accent-d);font-weight:800;}
+.bn-newdot{position:absolute;top:3px;left:calc(50% + 8px);width:6px;height:6px;border-radius:50%;background:#FF5C5C;box-shadow:0 0 0 2px #fff;display:none;}
+.bn-newbadge{position:absolute;top:1px;left:calc(50% + 9px);background:#FF5C5C;color:#fff;font-size:8px;font-weight:800;padding:1px 4px;border-radius:8px;min-width:14px;text-align:center;display:none;line-height:1.4;z-index:2;}
+/* 더보기/관리 카드 메뉴 */
+.mn-card{background:#fff;border:1px solid var(--hair);border-radius:18px;overflow:hidden;margin:0 16px 12px;box-shadow:0 3px 14px rgba(180,115,85,0.05);}
+.mn-row{display:flex;align-items:center;gap:11px;padding:13px 14px;border-bottom:1px solid var(--hair);background:none;border-left:none;border-right:none;border-top:none;width:100%;text-align:left;font-family:'Pretendard',sans-serif;}
+.mn-row:last-child{border-bottom:none;}
+.mn-row:active{background:#FFF8F1;}
+.mn-ico{width:34px;height:34px;border-radius:11px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.mn-tx{flex:1;min-width:0;}
+.mn-t{font-size:13px;font-weight:800;color:var(--text);}
+.mn-s{font-size:10.5px;font-weight:600;color:var(--text3);margin-top:2px;}
+.mn-chev{font-size:15px;color:#DCC9B8;font-weight:700;}
+.mn-badge{background:#E8664F;color:#fff;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;}
+.mn-sec{font-size:11px;font-weight:800;color:var(--text3);padding:2px 22px 7px;letter-spacing:0.2px;}
+#heartFab .hfBadge{position:absolute;top:-2px;right:-2px;background:#FF5C5C;color:#fff;font-size:8px;font-weight:800;padding:1px 4px;border-radius:8px;min-width:14px;text-align:center;z-index:2;display:none;line-height:1.4;}
+/* 토스트: 하단 탭바 위로 */
+.toast{bottom:96px;}
+
 </style>
 
 <!-- Firebase SDK -->
@@ -237,38 +333,29 @@ document.addEventListener('keydown',e=>{
 </head>
 <body>
 <div class="toast" id="toast"></div>
-<div id="updateBanner" style="display:none;position:sticky;top:0;left:0;right:0;z-index:9999;background:#FF85C1;color:white;padding:10px 14px;align-items:center;justify-content:space-between;font-size:13px;font-weight:700">
+<div id="updateBanner" style="display:none;position:sticky;top:0;left:0;right:0;z-index:9999;background:#F2846E;color:white;padding:10px 14px;align-items:center;justify-content:space-between;font-size:13px;font-weight:700">
   <span>🔔 새 버전이 있어요</span>
   <button onclick="hardUpdate()" style="background:white;color:#FF5C9D;border:none;border-radius:14px;padding:6px 16px;font-size:12px;font-weight:800;cursor:pointer">업데이트</button>
 </div>
 
 <!-- ══ LOGIN ══ -->
-<div id="initLoader" style="position:fixed;inset:0;background:#fff5f9;display:flex;align-items:center;justify-content:center;z-index:9999">
-  <div style="font-size:40px;animation:spin 1s linear infinite">🌸</div>
+<div id="initLoader" style="position:fixed;inset:0;background:#FFFBF2;display:flex;align-items:center;justify-content:center;z-index:9999">
+  <div style="font-size:40px;animation:spin 1s linear infinite">🍑</div>
 </div>
 <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
 <div id="loginPage">
-  <div style="width:100%;max-width:400px;margin:0 auto;display:flex;flex-direction:column;align-items:center;padding:10px 20px 20px;position:relative;z-index:1">
-    <!-- 상단 로고/타이틀 -->
-    <div style="margin-bottom:28px">
-      <div style="width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,0.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1.5px solid rgba(255,133,193,0.4);display:flex;align-items:center;justify-content:center;">
-          <svg width="160" height="120" viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg">
-            <text x="80" y="68" text-anchor="middle"
-              font-family="'Noto Sans KR','Pretendard',sans-serif"
-              font-size="38" font-weight="900"
-              fill="#FF85C1">떠리원</text>
-            <text x="80" y="96" text-anchor="middle"
-              font-family="'Noto Sans KR','Pretendard',sans-serif"
-              font-size="16" font-weight="900"
-              fill="#FF85C1">인트라넷</text>
-          </svg>
-      </div>
+  <div style="width:100%;max-width:400px;margin:0 auto;display:flex;flex-direction:column;align-items:center;padding:6px 4px 0;position:relative;z-index:1">
+    <!-- 상단 31 아이스크림 배지 -->
+    <div class="peach-hero">
+      <div class="peach-badge"><img src="apple-touch-icon.png" alt="떠리원 31 아이스크림 로고"></div>
+      <div class="peach-brand">떠리원</div>
+      <div class="peach-brand-sub">31 · 인트라넷</div>
     </div>
     <!-- 로그인 카드 -->
-    <div style="width:100%;border-radius:24px;overflow:hidden;box-shadow:0 8px 32px rgba(255,133,193,0.2)">
-      <div style="display:flex">
-        <button id="tabMember" onclick="switchLoginTab('member')" style="flex:1;padding:14px;border:none;background:#FF85C1;color:white;font-size:14px;font-weight:800;cursor:pointer;font-family:'Pretendard',sans-serif">👤 사원</button>
-        <button id="tabAdmin" onclick="switchLoginTab('admin')" style="flex:1;padding:14px;border:none;background:#FFF0E0;color:#C97A40;font-size:14px;font-weight:800;cursor:pointer;font-family:'Pretendard',sans-serif">🔑 인사팀</button>
+    <div class="login-card">
+      <div class="login-tabs">
+        <button id="tabMember" class="login-tab" onclick="switchLoginTab('member')" style="background:#F2846E;color:#fff">👤 사원</button>
+        <button id="tabAdmin" class="login-tab" onclick="switchLoginTab('admin')" style="background:#FFF1E4;color:#C97A40">🔑 인사팀</button>
       </div>
       <div id="loginSectionMember" class="login-sec">
         <div class="login-label">닉네임을 입력하세요</div>
@@ -281,7 +368,7 @@ document.addEventListener('keydown',e=>{
         <button class="login-btn admin" onclick="doLogin('admin')">입장하기</button>
       </div>
     </div>
-    <!-- 인앱 브라우저 안내 (카드 아래, 간결하게) -->
+    <!-- 인앱 브라우저 안내 -->
     <div id="inappWarn" style="display:none;width:100%;max-width:400px;margin-top:14px;background:#fff;border:2px solid #FF7043;border-radius:14px;padding:13px 16px;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,0.12)">
       <div style="font-size:13px;font-weight:800;color:#E64A19;margin-bottom:4px">⚠️ 카톡에서 바로 열면 로그인이 섞여요</div>
       <div style="font-size:12px;color:#5a5a5a;line-height:1.5;margin-bottom:9px">아래 버튼으로 주소를 복사해<br><b style="color:#333">Safari·Chrome 브라우저에 붙여넣어</b> 열어주세요</div>
@@ -289,13 +376,13 @@ document.addEventListener('keydown',e=>{
     </div>
     <!-- 오락실 바로가기 -->
     <a href="https://31to.github.io/threeone/game.html" onclick="event.preventDefault(); _openGame('https://31to.github.io/threeone/game.html');"
-      style="margin-top:16px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.85);border:1.5px solid rgba(255,133,193,0.4);color:#FF85C1;padding:9px 22px;border-radius:22px;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer">
+      style="margin-top:16px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.88);border:1.5px solid rgba(242,132,110,0.4);color:#E8705A;padding:9px 22px;border-radius:22px;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer;box-shadow:0 4px 14px rgba(180,115,85,0.1)">
       🎡 오락실 바로가기
     </a>
     <!-- [숨김 2026-11-28] 맞팔앱 바로가기: 아직 쓰지 않는 기능이라 화면에서 숨김.
          앱은 https://31to.github.io/threeone/follow.html 로 이식 완료. 다시 켜려면 아래 주석 해제.
     <a href="https://31to.github.io/threeone/follow.html"
-      style="margin-top:10px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.85);border:1.5px solid rgba(167,139,250,0.4);color:#A78BFA;padding:9px 22px;border-radius:22px;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer">
+      style="margin-top:10px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.85);border:1.5px solid rgba(226,156,124,0.4);color:#E29C7C;padding:9px 22px;border-radius:22px;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer">
       🤝 맞팔앱 바로가기
     </a>
     -->
@@ -306,101 +393,67 @@ document.addEventListener('keydown',e=>{
 
 <div id="app" style="display:none">
 
-  <!-- ▌새 레이아웃: 상단 헤더 + 탭바 + 콘텐츠 ▌ -->
   <div class="main">
 
-    <!-- 상단 헤더 -->
-    <div class="main-header">
-      <div id="headerUserInfo" style="display:flex;align-items:center;gap:8px">
-        <div id="headerAvatar" style="width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0"></div>
-        <div>
-          <div id="headerName" style="font-size:15px;font-weight:700;color:#fff"></div>
-          <div id="headerRole" style="font-size:10px;color:rgba(255,255,255,0.85)"></div>
-          <div id="headerWeeklyAtt" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px"></div>
+    <!-- ▌상단 미니멀 헤더 ▌ -->
+    <div class="topbar">
+      <div class="tb-row">
+        <div class="logo">31</div>
+        <div class="tb-txt">
+          <div class="tb-name" id="headerName"></div>
+          <div class="tb-sub" id="headerRole"></div>
         </div>
+        <button class="icon-btn" id="reloadBtn" onclick="forceReload()" ondblclick="hardUpdate()" title="탭: 새로고침 · 더블탭/길게: 강제 업데이트" aria-label="새로고침">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#B98A6B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+        </button>
+        <button class="icon-btn" onclick="logout()" title="나가기" aria-label="나가기">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C99C8C" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></svg>
+        </button>
       </div>
-      <div style="display:flex;gap:6px;align-items:center">
-        <button id="reloadBtn" onclick="forceReload()" ondblclick="hardUpdate()" title="탭: 새로고침 · 길게/더블탭: 강제 업데이트" style="height:26px;padding:0 11px;border-radius:14px;background:rgba(255,255,255,0.92);border:none;font-size:10.5px;font-weight:600;cursor:pointer;color:#C77BA0;white-space:nowrap">🔄 새로고침</button>
-        <button onclick="logout()" style="height:26px;padding:0 11px;border-radius:14px;background:#FFE2DC;border:none;font-size:10.5px;font-weight:600;cursor:pointer;color:#D2674E;white-space:nowrap">나가기</button>
-      </div>
+      <!-- ▌부서 선택 알약 (renderGroupSelectBar가 그림) ▌ -->
+      <div class="pills" id="groupSelectInner"></div>
     </div>
 
-    <!-- ▌하트 FAB (우하단, 위로 펼침 · 반투명) ▌ -->
-    <style>
-      #heartFab .hfHeart{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
-      #heartFab .hfHeart svg{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:60px;max-height:54px}
-      #heartFab .hfLbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:400;padding-bottom:4px;pointer-events:none}
-      #heartFab .hfTrig{width:60px;height:54px;max-width:60px;max-height:54px;filter:drop-shadow(0 4px 8px rgba(244,114,182,.45))}
-      #heartFab .hfTrig .hfLbl{font-size:10.5px;white-space:nowrap}
-      #heartFab .hfAct{width:56px;height:50px;max-width:56px;max-height:50px;opacity:0;transform:translateY(14px) scale(.7);pointer-events:none;transition:all .24s cubic-bezier(.34,1.56,.64,1);filter:drop-shadow(0 3px 6px rgba(0,0,0,.16))}
-      #heartFab .hfAct .hfLbl{font-size:11px;padding-bottom:3px}
-      #heartFab.open .hfAct{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
-      #heartFab .hfBadge{position:absolute;top:-2px;right:-2px;background:#FF5C5C;color:#fff;font-size:8px;font-weight:800;padding:1px 4px;border-radius:8px;min-width:14px;text-align:center;z-index:2;display:none;line-height:1.4}
-    </style>
-    <div id="heartFab" style="position:fixed;right:20px;bottom:86px;display:flex;flex-direction:column-reverse;align-items:center;gap:10px;z-index:800">
-      <!-- 트리거 -->
-      <div class="hfHeart hfTrig" onclick="hfTrigTap()">
-        <svg viewBox="0 0 24 24"><path fill="rgba(214,69,126,0.6)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-        <span class="hfBadge" id="notiBadgeTrig"></span>
-        <span class="hfLbl">바로가기</span>
-      </div>
-      <!-- 알림 -->
-      <div class="hfHeart hfAct" style="transition-delay:0s" onclick="document.getElementById('heartFab').classList.remove('open');goTab('noti')">
-        <svg viewBox="0 0 24 24"><path fill="rgba(255,133,193,0.6)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-        <span class="hfBadge" id="notiBadge"></span>
-        <span class="hfLbl" style="color:#D6457E">알림</span>
-      </div>
-      <!-- 오락실 -->
-      <div class="hfHeart hfAct" style="transition-delay:.04s" onclick="document.getElementById('heartFab').classList.remove('open');goToGame()">
-        <svg viewBox="0 0 24 24"><path fill="rgba(255,180,213,0.6)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-        <span class="hfLbl" style="color:#D6457E">오락실</span>
-      </div>
-      <!-- [숨김 2026-11-28] 맞팔앱: 아직 쓰지 않는 기능이라 하트 메뉴에서 숨김.
-           앱은 https://31to.github.io/threeone/follow.html 로 이식 완료. 다시 켜려면 아래 주석 해제.
-      <div class="hfHeart hfAct" style="transition-delay:.08s" onclick="document.getElementById('heartFab').classList.remove('open');location.href='https://31to.github.io/threeone/follow.html'">
-        <svg viewBox="0 0 24 24"><path fill="rgba(255,210,228,0.6)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-        <span class="hfLbl" style="color:#D6457E">맞팔</span>
-      </div>
-      -->
-      <!-- 당직 전달사항 (관리자·인사팀 전용, enterApp에서 표시 여부 결정) -->
-      <div class="hfHeart hfAct" id="dutyHeart" style="transition-delay:.12s;display:none" onclick="document.getElementById('heartFab').classList.remove('open');openDutyHandoverManual()">
-        <svg viewBox="0 0 24 24"><path fill="rgba(255,220,150,0.7)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-        <span class="hfLbl" style="color:#D6457E">전달사항</span>
-      </div>
-      <!-- 관리자 (자격 있을 때만 enterApp에서 표시) -->
-      <div class="hfHeart hfAct" id="adminHeart" style="transition-delay:.16s;display:none">
-        <svg viewBox="0 0 24 24"><path fill="rgba(255,245,249,0.6)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-        <span class="hfLbl" id="adminSwitchLbl" style="color:#D6457E">관리자</span>
-      </div>
+    <!-- ▌달력 / 연차·경품 세그먼트 ▌ -->
+    <div class="seg" id="calSeg" style="display:none">
+      <button class="seg-btn" data-seg="calendar" onclick="segGo('calendar')">🗓 달력</button>
+      <button class="seg-btn" data-seg="leave" onclick="segGo('leave')">🏖️ 연차·경품</button>
     </div>
 
-    <!-- 통합 네비게이션 바 -->
-    <div style="background:white;border-bottom:1px solid var(--border);padding:6px 14px;overflow-x:auto;scrollbar-width:none;">
-      <div style="display:flex;gap:6px;min-width:max-content">
-        <div id="groupSelectInner" style="display:contents"></div>
-        <button class="tab-item" data-tab="calendar" onclick="goTab('calendar')" style="padding:6px 12px;font-size:11px">달력</button>
-        <button class="tab-item" data-tab="leave" onclick="goTab('leave')" style="padding:6px 12px;font-size:11px">연차</button>
-        <button class="tab-item" data-tab="warn" onclick="goTab('warn')" style="padding:6px 12px;font-size:11px">경고</button>
-        <!-- [숨김 2026-11-28] 📋 영업 탭: 사원·관리자 화면 모두에서 숨김(기능 코드·데이터는 그대로 보존). 다시 켜려면 주석 해제.
-        <button class="tab-item" data-tab="sales" onclick="goTab('sales')" style="padding:6px 12px;font-size:11px">📋 영업</button>
-        -->
-        <button class="tab-item admin-tab" data-tab="status" onclick="goTab('status')" style="padding:6px 12px;font-size:11px;display:none">현황</button>
-        <button class="tab-item admin-tab" data-tab="settings" onclick="goTab('settings')" style="padding:6px 12px;font-size:11px;display:none">설정</button>
-      </div>
-    </div>
-
-    <!-- 그룹 내 탭바 (그룹 선택시) -->
-    <div class="tab-bar" id="mainTabBar" style="display:flex;align-items:center">
-      <button class="tab-item active group-only" data-tab="home" onclick="goTab('home')" style="display:none">🗳️ 투표</button>
-      <button class="tab-item group-only" data-tab="members" onclick="goTab('members')" style="display:none">👥 멤버</button>
-      <button class="tab-item group-only" data-tab="notice" onclick="goTab('notice')" style="display:none;margin-left:auto;position:relative">📢 공지<span id="noticeDot" style="display:none;position:absolute;top:0px;right:-2px;width:8px;height:8px;background:#FF3B30;border-radius:50%"></span></button>
-    </div>
-
-
-
-    <!-- 콘텐츠 -->
+    <!-- ▌콘텐츠 ▌ -->
     <div class="main-body" id="mainBody">
       <div class="loading"><div class="spinner"></div></div>
+    </div>
+
+    <!-- ▌하단 고정 5탭 바 ▌ -->
+    <nav class="bnav" id="bottomNav">
+      <button class="bn-item" data-bn="home" onclick="bnGo('home')"><span class="bn-ic">🗳️</span><span class="bn-lb">투표</span></button>
+      <button class="bn-item" data-bn="calendar" onclick="bnGo('calendar')"><span class="bn-ic">📅</span><span class="bn-lb">달력·연차</span></button>
+      <button class="bn-item" data-bn="members" onclick="bnGo('members')"><span class="bn-ic">👥</span><span class="bn-lb">멤버</span></button>
+      <button class="bn-item" data-bn="notice" onclick="bnGo('notice')"><span class="bn-newdot" id="noticeDot"></span><span class="bn-ic">📢</span><span class="bn-lb">공지</span></button>
+      <button class="bn-item" data-bn="more" onclick="bnGo('more')"><span class="bn-newbadge" id="moreNotiBadge"></span><span class="bn-ic" id="moreIc">⚙️</span><span class="bn-lb" id="moreLb">관리</span></button>
+    </nav>
+  </div>
+
+  <!-- ▌하트 FAB 자리: 기능은 하단 '관리/더보기' 메뉴로 통합. 기존 스크립트 호환을 위해 요소만 숨김 유지 ▌ -->
+  <div id="heartFab" style="display:none">
+    <div class="hfHeart hfTrig" onclick="hfTrigTap()">
+      <svg viewBox="0 0 24 24"><path fill="rgba(214,104,80,0.9)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <span class="hfBadge" id="notiBadgeTrig"></span>
+      <span class="hfLbl">바로가기</span>
+    </div>
+    <div class="hfHeart hfAct" onclick="goTab('noti')">
+      <svg viewBox="0 0 24 24"><path fill="rgba(242,132,110,0.6)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <span class="hfBadge" id="notiBadge"></span>
+      <span class="hfLbl">알림</span>
+    </div>
+    <div class="hfHeart hfAct" id="dutyHeart" style="display:none" onclick="openDutyHandoverManual()">
+      <svg viewBox="0 0 24 24"><path fill="rgba(255,220,150,0.7)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <span class="hfLbl">전달사항</span>
+    </div>
+    <div class="hfHeart hfAct" id="adminHeart" style="display:none">
+      <svg viewBox="0 0 24 24"><path fill="rgba(255,246,236,0.8)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <span class="hfLbl" id="adminSwitchLbl">관리자</span>
     </div>
   </div>
 
@@ -426,7 +479,7 @@ document.addEventListener('keydown',e=>{
       <div class="fl" style="flex:1"><label>마감시간</label><input class="fi" id="voteTime" type="time" value="22:00"></div>
     </div>
     <div class="fl" style="display:flex;align-items:center;gap:10px;padding:10px 0">
-      <input type="checkbox" id="voteImageUpload" style="width:18px;height:18px;accent-color:#FF85C1">
+      <input type="checkbox" id="voteImageUpload" style="width:18px;height:18px;accent-color:#F2846E">
       <label for="voteImageUpload" style="font-size:14px;font-weight:600;cursor:pointer">📸 이미지 업로드 투표 (선택지와 함께 사용 가능)</label>
     </div>
     <div class="fl" id="optListWrap">
@@ -768,6 +821,13 @@ async function dbGetRecent(p, limit=15){
 // 다운로드 절감(핵심): loadDeptPage가 votes 전체를 받지 않고
 // 해당 그룹 + 'all' 투표만 인덱스 쿼리로 받게 한다.
 // votes/group 인덱스가 없거나 쿼리 오류면 자동으로 기존 전체읽기로 폴백 -> 절대 안 깨짐.
+// 푸시키(시간순) 앞 8자리 → createdAt 인덱스 없이도 기간 조회 가능 (400 Bad Request 방지)
+const _PUSH_CHARS='-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+function _pushIdFromTs(ts){
+  let t=Math.floor(ts), out='';
+  for(let i=0;i<8;i++){ out=_PUSH_CHARS.charAt(t%64)+out; t=Math.floor(t/64); }
+  return out;
+}
 async function dbGetVotesForGroup(gid){
   // ★ 다운로드 비용 핵심 ★ 화면은 최근 5일치만 보여주므로(아래 _render 필터), 받을 때도 그만큼만 받는다.
   //   네비게이션 중 같은 데이터를 반복 다운로드하지 않도록 10초 캐시(쓰기 발생 시 _dbCacheClear로 즉시 비움).
@@ -792,8 +852,8 @@ async function dbGetVotesForGroup(gid){
   //   화면은 최근 5일만 보여주므로 투표도 그만큼만 받음. createdAt 인덱스 → 없으면 $key → 최후 전체.
   let out=null;
   try{
-    const cutoff = Date.now() - 5*24*60*60*1000;
-    const url = `${DB}/votes.json?orderBy=${encodeURIComponent('"createdAt"')}&startAt=${cutoff}`;
+    const cutoff = Date.now() - 5*24*60*60*1000 - 3600000;
+    const url = `${DB}/votes.json?orderBy=${encodeURIComponent('"$key"')}&startAt=${encodeURIComponent('"'+_pushIdFromTs(cutoff)+'"')}`;
     const controller=new AbortController(); const t=setTimeout(()=>controller.abort(),8000);
     const r=await fetch(url,{signal:controller.signal}); clearTimeout(t);
     if(r.ok){ out = (await r.json())||{}; }
@@ -871,8 +931,8 @@ async function _migrateSummaries(votesObj){
 async function dbGetVotesRecentDays(days){
   let out=null;
   try{
-    const cutoff=Date.now()-days*24*60*60*1000;
-    const r=await fetch(`${DB}/votes.json?orderBy=${encodeURIComponent('"createdAt"')}&startAt=${cutoff}`);
+    const cutoff=Date.now()-days*24*60*60*1000-3600000;
+    const r=await fetch(`${DB}/votes.json?orderBy=${encodeURIComponent('"$key"')}&startAt=${encodeURIComponent('"'+_pushIdFromTs(cutoff)+'"')}`);
     if(r.ok) out=(await r.json())||{};
   }catch{}
   if(out===null){
@@ -993,9 +1053,9 @@ function switchLoginTab(tab){
   const isMember = tab==='member';
   document.getElementById('loginSectionMember').style.display = isMember?'':'none';
   document.getElementById('loginSectionAdmin').style.display = isMember?'none':'';
-  document.getElementById('tabMember').style.background = isMember?'#FF85C1':'#FFF0E0';
+  document.getElementById('tabMember').style.background = isMember?'#F2846E':'#FFF1E4';
   document.getElementById('tabMember').style.color = isMember?'white':'#C97A40';
-  document.getElementById('tabAdmin').style.background = isMember?'#FFF0E0':'#f87286';
+  document.getElementById('tabAdmin').style.background = isMember?'#FFF1E4':'#E8705A';
   document.getElementById('tabAdmin').style.color = isMember?'#C97A40':'white';
 }
 
@@ -1132,7 +1192,7 @@ function showScheduledPopup(p){
     <div style="font-size:46px;margin-bottom:10px">📢</div>
     <div style="font-size:17px;font-weight:900;margin-bottom:14px;color:var(--text)">공지사항</div>
     <div style="font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:22px;white-space:pre-wrap;text-align:left">${escH(p.content)}</div>
-    <button onclick="ackScheduledPopup('${p.id}')" style="width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(135deg,#FF85C1,#A78BFA);color:white;font-size:15px;font-weight:800;cursor:pointer">확인했어요</button>
+    <button onclick="ackScheduledPopup('${p.id}')" style="width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(135deg,#F2846E,#A78BFA);color:white;font-size:15px;font-weight:800;cursor:pointer">확인했어요</button>
   </div>`;
   m.style.display='flex';
 }
@@ -1209,14 +1269,14 @@ function showDutyHandoverPopup(d, editMode){
       <textarea id="dutyHandoverEditInput" placeholder="예: 오늘 시크릿 그룹 000님 연차 처리 부탁드려요" style="width:100%;box-sizing:border-box;min-height:110px;padding:12px;border-radius:14px;border:1px solid var(--border);font-size:14px;background:rgba(255,255,255,0.6);color:var(--text);resize:vertical;margin-bottom:14px">${escH(d.content||'')}</textarea>
       <div style="display:flex;gap:8px">
         <button onclick="showDutyHandoverPopup(window._dutyHandoverCache,false)" style="flex:1;padding:13px;border:none;border-radius:16px;background:rgba(0,0,0,0.06);color:var(--text2);font-size:15px;font-weight:700;cursor:pointer">취소</button>
-        <button onclick="saveDutyHandover()" style="flex:1;padding:13px;border:none;border-radius:16px;background:linear-gradient(135deg,#FF85C1,#A78BFA);color:white;font-size:15px;font-weight:800;cursor:pointer">저장</button>
+        <button onclick="saveDutyHandover()" style="flex:1;padding:13px;border:none;border-radius:16px;background:linear-gradient(135deg,#F2846E,#A78BFA);color:white;font-size:15px;font-weight:800;cursor:pointer">저장</button>
       </div>`;
   } else if(!d.content || !d.content.trim()){
     body = `
       <div style="font-size:13px;color:var(--text3);margin-bottom:18px">아직 등록된 전달사항이 없어요.</div>
       <div style="display:flex;gap:8px">
         <button onclick="document.getElementById('dutyHandoverModal').style.display='none'" style="flex:1;padding:13px;border:none;border-radius:16px;background:rgba(0,0,0,0.06);color:var(--text2);font-size:15px;font-weight:700;cursor:pointer">닫기</button>
-        ${canEdit?`<button onclick="showDutyHandoverPopup(window._dutyHandoverCache,true)" style="flex:1;padding:13px;border:none;border-radius:16px;background:linear-gradient(135deg,#FF85C1,#A78BFA);color:white;font-size:15px;font-weight:800;cursor:pointer">✏️ 작성하기</button>`:''}
+        ${canEdit?`<button onclick="showDutyHandoverPopup(window._dutyHandoverCache,true)" style="flex:1;padding:13px;border:none;border-radius:16px;background:linear-gradient(135deg,#F2846E,#A78BFA);color:white;font-size:15px;font-weight:800;cursor:pointer">✏️ 작성하기</button>`:''}
       </div>`;
   } else {
     body = `
@@ -1224,11 +1284,11 @@ function showDutyHandoverPopup(d, editMode){
       ${updated?`<div style="font-size:11px;color:var(--text3);margin-bottom:18px">${escH(d.updatedBy||'')} · ${updated}</div>`:''}
       <div style="display:flex;gap:8px">
         ${canEdit?`<button onclick="showDutyHandoverPopup(window._dutyHandoverCache,true)" style="flex:1;padding:13px;border:none;border-radius:16px;background:rgba(0,0,0,0.06);color:var(--text2);font-size:15px;font-weight:700;cursor:pointer">✏️ 수정</button>`:''}
-        <button onclick="document.getElementById('dutyHandoverModal').style.display='none'" style="flex:${canEdit?'1':'1'};padding:13px;border:none;border-radius:16px;background:linear-gradient(135deg,#FF85C1,#A78BFA);color:white;font-size:15px;font-weight:800;cursor:pointer">확인했어요</button>
+        <button onclick="document.getElementById('dutyHandoverModal').style.display='none'" style="flex:${canEdit?'1':'1'};padding:13px;border:none;border-radius:16px;background:linear-gradient(135deg,#F2846E,#A78BFA);color:white;font-size:15px;font-weight:800;cursor:pointer">확인했어요</button>
       </div>`;
   }
 
-  m.innerHTML = `<div style="background:rgba(255,255,255,0.85);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:26px;padding:28px 24px;max-width:340px;width:100%;box-shadow:0 16px 44px rgba(255,133,193,0.28);border:1px solid rgba(255,255,255,0.6)">${header}${body}</div>`;
+  m.innerHTML = `<div style="background:rgba(255,255,255,0.85);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:26px;padding:28px 24px;max-width:340px;width:100%;box-shadow:0 16px 44px rgba(226,112,90,0.28);border:1px solid rgba(255,255,255,0.6)">${header}${body}</div>`;
   m.style.display='flex';
 }
 // 관리자·인사팀: 하트 팝업 안에서 바로 저장 (내용 바뀌면 세션 기록 초기화 → 다음 진입 때 다시 뜸)
@@ -1547,7 +1607,7 @@ async function goToGame(){
       <div style="font-size:13px;color:var(--text3);text-align:center;margin-bottom:16px">어떤 그룹으로 입장할까요?</div>
       <div style="display:flex;flex-direction:column;gap:8px">
         ${myGroups.map(g=>`
-          <button onclick="enterGameAs('${encodeURIComponent(g.fullName)}')" style="padding:13px;background:#FF85C1;color:white;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer">${g.gName} 그룹으로 입장</button>
+          <button onclick="enterGameAs('${encodeURIComponent(g.fullName)}')" style="padding:13px;background:#F2846E;color:white;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer">${g.gName} 그룹으로 입장</button>
         `).join('')}
       </div>
       <button onclick="document.getElementById('gameGroupModal').remove()" style="width:100%;margin-top:8px;padding:10px;background:var(--surface2);color:var(--text3);border:none;border-radius:12px;font-size:13px;cursor:pointer">취소</button>
@@ -1675,7 +1735,7 @@ async function enterApp(){
   const nameEl = document.getElementById('headerName');
   const roleEl = document.getElementById('headerRole');
   if(avatarEl) avatarEl.textContent = initial;
-  if(nameEl) nameEl.textContent = CU.name+'님';
+  if(nameEl) nameEl.textContent = CU.name+'님, 안녕하세요';
   // 주간 참여 현황 헤더 표시 (정의가 뒤쪽 스크립트 블록 → 발화 시점에 평가하도록 화살표+가드)
   setTimeout(()=>{ if(typeof loadHeaderWeeklyAtt==='function') loadHeaderWeeklyAtt(); }, 1000);
   if(roleEl) roleEl.textContent = userRole;
@@ -1734,7 +1794,7 @@ async function enterApp(){
   // [숨김 2026-11-28] 영업 탭 숨김에 맞춰, 마지막으로 보던 탭이 영업이어도 그 화면으로 복원되지 않게
   if(lastTab==='sales') lastTab='notice';
   if(savedTab==='sales') savedTab='notice';
-  const _standaloneTabs=['calendar','leave','status','warn','settings','noti','sales'];
+  const _standaloneTabs=['calendar','leave','status','warn','settings','noti','sales','more'];
   let savedGroup2 = (savedGroup==='all') ? null : savedGroup; // 전체 탭 제거 → 그룹으로 진입
   if(savedGroup2 && groups[savedGroup2]){
     _currentDept = savedGroup2;
@@ -1759,6 +1819,7 @@ async function enterApp(){
   setTimeout(()=>checkWarnPopup(),1800);
   setTimeout(()=>startAutoVoteScheduler(),3000);
   setTimeout(()=>checkExistingPushSub(),3000);
+  try{ syncBottomNav(); }catch(e){}
 }
 
 // Safari bfcache 대응
@@ -1896,7 +1957,7 @@ function renderGroupSelectBar(){
     loadNoticePage();
   }
 
-  const groupColor = _currentDept ? (groups[_currentDept]?.color||'#FF85C1') : '#FF85C1';
+  const groupColor = _currentDept ? (groups[_currentDept]?.color||'#F2846E') : '#F2846E';
 
   // CSS 변수만 변경 - 인라인 스타일 건드리지 않음
   document.documentElement.style.setProperty('--group-color', groupColor);
@@ -1909,11 +1970,11 @@ function renderGroupSelectBar(){
     return oa - ob;
   });
   const standalone = ['calendar','leave','status','warn','settings','noti','sales'];
-  const isStandalone = standalone.includes(_currentTab);
+  const isStandalone = standalone.includes(_currentTab) || _currentTab==='more';
   sortedGroups.forEach(([gid,g])=>{
     const active = !isStandalone && _currentDept===gid;
     const locked = (g.groupLock && CU?.role!=='admin' && !localStorage.getItem('groupUnlocked_'+gid));
-    html += `<button onclick="selectGroup('${gid}')" style="flex-shrink:0;padding:6px 14px;border-radius:20px;border:none;font-size:12px;font-weight:700;cursor:pointer;background:${active?(g.color||'#FF85C1'):'#f8f0f5'};color:${active?'white':'#999'}">${locked?'🔒 ':''}${escH(g.name)}</button>`;
+    html += `<button class="pill${active?' on':''}" style="--c:${g.color||'#F2846E'}" onclick="selectGroup('${gid}')"><span class="dot"></span>${locked?'🔒 ':''}${escH(g.name)}</button>`;
   });
   bar.innerHTML = html;
 }
@@ -1931,6 +1992,7 @@ function selectGroup(gid){
     document.querySelectorAll('[data-tab="notice"]').forEach(b=>b.classList.add('active'));
     renderGroupSelectBar();
     loadNoticePage();
+    try{ syncBottomNav(); }catch(e){}
     return;
   }
   // 그룹 진입 잠금 체크
@@ -1952,6 +2014,7 @@ function selectGroup(gid){
   document.querySelectorAll('[data-tab="home"]').forEach(b=>b.classList.add('active'));
   renderGroupSelectBar();
   loadHome();
+  try{ syncBottomNav(); }catch(e){}
 }
 
 function renderDeptSubMenu(){ /* 그룹 선택 바로 대체됨 */ renderGroupSelectBar(); }
@@ -1979,6 +2042,102 @@ function setMainHeader(title,sub='',actionsHtml=''){
 // ══════════════════════════════════════════════
 // ── TAB NAVIGATION ──
 // ══════════════════════════════════════════════
+// ══════════════════════════════════════════════
+// ── 하단 탭바(layout 1) 네비게이션 ──
+// ══════════════════════════════════════════════
+function _bnKeyOf(tab){
+  if(tab==='calendar'||tab==='leave') return 'calendar';
+  if(tab==='warn'||tab==='status'||tab==='settings'||tab==='noti'||tab==='sales'||tab==='more') return 'more';
+  if(tab==='home'||tab==='members'||tab==='notice') return tab;
+  return 'home';
+}
+function _todayLabelK(){
+  const _d=new Date(); const _dn=['일','월','화','수','목','금','토'];
+  return `${_d.getMonth()+1}월 ${_d.getDate()}일 ${_dn[_d.getDay()]}요일`;
+}
+function refreshTopbarSub(){
+  const el=document.getElementById('headerRole'); if(!el) return;
+  const roleTxt = (CU && CU.role==='admin') ? '인사팀 관리자' : '사원';
+  const gName = _currentDept ? ((groups[_currentDept]&&groups[_currentDept].name)||'') : '';
+  el.textContent = gName ? `${_todayLabelK()} · ${gName} 그룹 · ${roleTxt}` : `${_todayLabelK()} · ${roleTxt}`;
+}
+function syncBottomNav(){
+  const k=_bnKeyOf(_currentTab);
+  document.querySelectorAll('#bottomNav .bn-item').forEach(b=>{
+    if(b.dataset) b.classList.toggle('on', b.dataset.bn===k);
+  });
+  const seg=document.getElementById('calSeg');
+  if(seg) seg.style.display = (_currentTab==='calendar'||_currentTab==='leave') ? 'flex' : 'none';
+  document.querySelectorAll('#calSeg .seg-btn').forEach(b=>{
+    if(b.dataset) b.classList.toggle('on', b.dataset.seg===_currentTab);
+  });
+  const isAdmin = !!(CU && CU.role==='admin');
+  const moreLb=document.getElementById('moreLb'), moreIc=document.getElementById('moreIc');
+  if(moreLb) moreLb.textContent = isAdmin ? '관리' : '더보기';
+  if(moreIc) moreIc.textContent = isAdmin ? '⚙️' : '⋯';
+  refreshTopbarSub();
+}
+function bnGo(k){
+  if(k==='home'){
+    if(!_currentDept){
+      const f=Object.keys(groups||{})[0];
+      if(f){ selectGroup(f); return; }
+    }
+    goTab('home'); return;
+  }
+  if(k==='calendar'){ goTab('calendar'); return; }
+  if(k==='members'||k==='notice'||k==='more'){ goTab(k); return; }
+  goTab(k);
+}
+function segGo(t){ if(_currentTab===t){ syncBottomNav(); return; } goTab(t); }
+
+// ══════════════════════════════════════════════
+// ── 더보기 / 관리 페이지 (하단 5번째 탭) ──
+// ══════════════════════════════════════════════
+async function loadMorePage(){
+  const mb=document.getElementById('mainBody'); if(!mb) return;
+  const isAdmin = CU?.role==='admin';
+  const canDuty = (typeof _canEditDutyHandover==='function') ? _canEditDutyHandover() : isAdmin;
+  let unread=0;
+  try{
+    if(typeof getNotiList==='function' && typeof getLastRead==='function'){
+      const lr=getLastRead(); unread=getNotiList().filter(n=>n.ts>lr).length;
+    }
+  }catch(e){}
+  const canSwitchToAdmin = (CU?.role==='member' && _ADMIN_SWITCH_NAMES.includes(CU?.name));
+  const canSwitchToMember = (CU?.role==='admin' && !!window._origMember);
+  const row=(icon,title,sub,onclick,extra='')=>`<button class="mn-row" onclick="${onclick}"><div class="mn-ico">${icon}</div><div class="mn-tx"><div class="mn-t">${title}</div>${sub?`<div class="mn-s">${sub}</div>`:''}</div>${extra}<div class="mn-chev">›</div></button>`;
+
+  let html=`<div style="padding:12px 0 20px">`;
+  html+=`<div class="mn-sec">${isAdmin?'관리자 메뉴':'부가 메뉴'}</div>`;
+  html+=`<div class="mn-card">`;
+  html+=row('🔔','알림','공지·투표 알림 내역',"goTab('noti')", unread>0?`<span class="mn-badge">${unread>9?'9+':unread}</span>`:'');
+  html+=row('🎡','사내 오락실','game.html 바로가기',"goToGame()");
+  if(canDuty) html+=row('📌','당직 전달사항','관리자·인사팀 전달 내용',"openDutyHandoverManual()");
+  html+=row('⚠️','경고', isAdmin?'그룹별 경고 관리':'내 경고 기록 확인',"goTab('warn')");
+  if(isAdmin){
+    html+=row('📋','현황','주차별 출근·제출 현황',"goTab('status')");
+    html+=row('⚙️','설정','그룹·투표·연차 설정',"goTab('settings')");
+  }
+  html+=`</div>`;
+
+  if(canSwitchToAdmin || canSwitchToMember){
+    html+=`<div class="mn-sec">계정</div><div class="mn-card">`;
+    if(canSwitchToAdmin) html+=row('🔑','관리자 모드로 전환','인사팀 권한으로 보기',"switchToAdmin()");
+    if(canSwitchToMember) html+=row('↩️','사원 모드로 복귀',(window._origMember?.name||'')+'님으로 돌아가기',"switchToMember()");
+    html+=`</div>`;
+  }
+
+  html+=`<div class="mn-sec">앱</div><div class="mn-card">`;
+  html+=row('🔄','새로고침','최신 데이터로 다시 불러오기',"forceReload()");
+  html+=row('🔌','앱 업데이트 확인','최신 버전 강제 적용',"hardUpdate()");
+  html+=row('🚪','나가기','로그아웃',"logout()");
+  html+=`</div>`;
+  html+=`<div style="text-align:center;font-size:10.5px;color:var(--text3);padding:10px 20px 0;line-height:1.7">떠리원 31 · 인트라넷<br>${isAdmin?'인사팀 관리자':'사원'} 모드</div>`;
+  html+=`</div>`;
+  mb.innerHTML=html;
+}
+
 function _tabViewKey(t){ return (t==='home'||t==='dept') ? ('home|'+(_currentDept||'')) : t; }
 function goTab(tab){
   if(tab==='chat') tab='home'; // 채팅 기능 종료 → 투표로
@@ -2004,6 +2163,7 @@ function goTab(tab){
   if(activeBtn) activeBtn.classList.add('active');
   renderGroupSelectBar();
   renderDeptSubMenu();
+  try{ syncBottomNav(); }catch(e){}
 
   // 그룹 내 탭바 - 그룹 선택됐고 독립메뉴(달력/연차/현황/설정) 아닐때만 표시
   const standalone = ['calendar','leave','status','warn','settings','noti','sales'];
@@ -2025,6 +2185,7 @@ function goTab(tab){
     settings:['⚙️ 설정','인사팀 전용 관리'],
     noti:['🔔 알림','채팅·공지·투표 알림 내역'],
     sales:['📋 영업 리스트','협찬 건 등록 및 현황'],
+    more:['⚙️ 관리','부가 메뉴'],
   };
   const [title,sub]=headers[tab]||[tab,''];
   setMainHeader(title,sub);
@@ -2042,10 +2203,8 @@ function goTab(tab){
   if(tab==='settings')loadSettings();
   if(tab==='noti')loadNotiPage();
   if(tab==='sales')loadSalesPage();
+  if(tab==='more')loadMorePage();
 }
-
-// ══════════════════════════════════════════════
-// ── NOTICE ──
 // ══════════════════════════════════════════════
 function _buildNoticeHTML(notices, noticeComments){
   const isAdmin=CU?.role==='admin';
@@ -2058,8 +2217,8 @@ function _buildNoticeHTML(notices, noticeComments){
   let html='<div style="padding:14px 0 80px">';
   if(isAdmin){
     html+=`<div style="padding:0 14px 12px;display:flex;gap:8px">`;
-    html+=`<button onclick="openNoticeModal('feed')" style="flex:1;background:#FF85C1;color:white;border:none;border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer">📢 공지 작성</button>`;
-    html+=`<button onclick="goTab('home')" style="flex:1;background:#fde8eb;color:#f87286;border:none;border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer">🗳️ 투표 만들기</button>`;
+    html+=`<button onclick="openNoticeModal('feed')" style="flex:1;background:#F2846E;color:white;border:none;border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer">📢 공지 작성</button>`;
+    html+=`<button onclick="goTab('home')" style="flex:1;background:#FCEEE3;color:#E8705A;border:none;border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer">🗳️ 투표 만들기</button>`;
     html+=`</div>`;
   }
   if(list.length===0){
@@ -2373,7 +2532,7 @@ if(!_currentChatRoom){
       const otherKey=parts.find(p=>p!==(CU?.key||CU?.name))||k;
       const lastMsg=msgs?Object.values(msgs).sort((a,b)=>(b.time||0)-(a.time||0))[0]:null;
       html+=`<div class="chat-room-item" onclick="selectChatRoom('dm','${otherKey}','${escH(otherKey)}')">`;
-      html+=`<div class="chat-room-avatar" style="background:#FF85C122;color:#FF85C1;font-size:16px;font-weight:800">${(otherKey[0]||'?')}</div>`;
+      html+=`<div class="chat-room-avatar" style="background:#F2846E22;color:#F2846E;font-size:16px;font-weight:800">${(otherKey[0]||'?')}</div>`;
       html+=`<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700">${escH(otherKey)}</div>`;
       html+=`<div style="font-size:11px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${lastMsg?escH(lastMsg.body||'').slice(0,20):'메시지 없음'}</div></div>`;
       html+=`<span style="font-size:20px;color:var(--text3)">›</span></div>`;
@@ -2399,7 +2558,7 @@ if(!joined){
   html+=`<div style="text-align:center"><div style="font-size:16px;font-weight:800">${escH(room.name)}</div><div style="font-size:13px;color:var(--text3);margin-top:4px">비밀번호를 입력하세요</div></div>`;
   html+=`<div style="width:100%;max-width:280px">`;
   html+=`<input id="chatPwInput" class="fi" type="password" placeholder="비밀번호 입력" style="text-align:center;font-size:18px;letter-spacing:6px;margin-bottom:10px" onkeyup="if(event.key==='Enter')joinChat()">`;
-  html+=`<button onclick="joinChat()" style="width:100%;padding:13px;background:linear-gradient(135deg,#FF85C1,#f87286);color:white;border:none;border-radius:14px;font-size:15px;font-weight:800">입장하기</button>`;
+  html+=`<button onclick="joinChat()" style="width:100%;padding:13px;background:linear-gradient(135deg,#F2846E,#E8705A);color:white;border:none;border-radius:14px;font-size:15px;font-weight:800">입장하기</button>`;
   html+=`</div></div>`;
 }else{
   html+=`<div style="flex:1;display:flex;overflow:hidden;position:relative">`;
@@ -2416,7 +2575,7 @@ if(!joined){
   html+=`<div id="mentionPopup" style="display:none;position:absolute;bottom:44px;left:0;right:0;background:white;border:1px solid var(--border);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,0.1);max-height:180px;overflow-y:auto;z-index:100"></div>`;
   html+=`<textarea id="chatInput" rows="1" placeholder="메시지 입력... (@멘션)" onkeydown="chatKeydown(event)" oninput="chatInputHandler(this)" style="width:100%;border:1.5px solid var(--border);border-radius:18px;padding:9px 14px;font-size:14px;font-family:inherit;resize:none;outline:none;max-height:80px;line-height:1.5;background:var(--cream);box-sizing:border-box"></textarea>`;
   html+=`</div>`;
-  html+=`<button onclick="sendChat()" style="width:40px;height:40px;background:linear-gradient(135deg,#FF85C1,#f87286);border:none;border-radius:50%;color:white;font-size:17px;flex-shrink:0">➤</button>`;
+  html+=`<button onclick="sendChat()" style="width:40px;height:40px;background:linear-gradient(135deg,#F2846E,#E8705A);border:none;border-radius:50%;color:white;font-size:17px;flex-shrink:0">➤</button>`;
   html+=`</div>`;
 }
 mb.innerHTML=`<div style="display:flex;flex-direction:column;height:calc(100vh - 52px)">${html}</div>`;
@@ -2487,7 +2646,7 @@ async function loadChatMemberPanel(){
   });
   listEl.innerHTML=members.map(m=>`
     <div style="display:flex;align-items:center;gap:8px;padding:4px 0">
-      <div style="width:28px;height:28px;border-radius:8px;background:${m.online?'#FF85C1':'var(--surface2)'};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:${m.online?'white':'var(--text3)'};">${(m.name||'?')[0]}</div>
+      <div style="width:28px;height:28px;border-radius:8px;background:${m.online?'#F2846E':'var(--surface2)'};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:${m.online?'white':'var(--text3)'};">${(m.name||'?')[0]}</div>
       <span style="font-size:12px;font-weight:600;color:${m.online?'var(--text)':'var(--text3)'}">${escH(m.name)}</span>
       ${m.online?'<span style="width:6px;height:6px;border-radius:50%;background:#5DB88A;flex-shrink:0"></span>':''}
     </div>
@@ -2714,7 +2873,7 @@ async function showMentionPopup(query, atIdx, input){
   popup.innerHTML=finalList.map(name=>`
     <div onclick="insertMention('${escH(name)}',${atIdx})" style="padding:10px 14px;cursor:pointer;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)"
       onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background='white'">
-      <div style="width:26px;height:26px;border-radius:8px;background:#FF85C1;color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800">${name[0]}</div>
+      <div style="width:26px;height:26px;border-radius:8px;background:#F2846E;color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800">${name[0]}</div>
       @${escH(name)}
     </div>
   `).join('');
@@ -2740,9 +2899,9 @@ function insertMention(name, atIdx){
 function highlightMentions(text){
   if(!text) return '';
   return escH(text).replace(/@(\S+)/g, (match, name) => {
-    if(name==='all') return `<span style="background:#FF85C1;color:white;padding:1px 6px;border-radius:8px;font-weight:700">@all</span>`;
+    if(name==='all') return `<span style="background:#F2846E;color:white;padding:1px 6px;border-radius:8px;font-weight:700">@all</span>`;
     const isMe = CU?.name && name === CU.name;
-    return `<span style="background:${isMe?'#FF85C1':'#fde8eb'};color:${isMe?'white':'#f87286'};padding:1px 6px;border-radius:8px;font-weight:700">@${escH(name)}</span>`;
+    return `<span style="background:${isMe?'#F2846E':'#FCEEE3'};color:${isMe?'white':'#E8705A'};padding:1px 6px;border-radius:8px;font-weight:700">@${escH(name)}</span>`;
   });
 }
 function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,80)+'px';}
@@ -3362,7 +3521,7 @@ async function showWarnPopup(detail){
       <div style="font-size:17px;font-weight:900;color:white">경고 3회 누적!</div>
     </div>
     <div style="padding:20px;text-align:center">
-      <div style="font-size:13px;color:#A0566B;line-height:1.6">이번 경고 주기에 경고가 3회 쌓였어요.<br><b>봉사</b>로 채워주셔야 해요 🙏</div>
+      <div style="font-size:13px;color:#8C6759;line-height:1.6">이번 경고 주기에 경고가 3회 쌓였어요.<br><b>봉사</b>로 채워주셔야 해요 🙏</div>
       <div style="font-size:11px;color:#FF5C5C;font-weight:800;margin-top:10px">${escH(detail)}</div>
       <button onclick="document.getElementById('${id}').remove()" style="margin-top:16px;width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#FF8A8A,#FF5C5C);color:white;font-size:14px;font-weight:800;cursor:pointer">확인</button>
     </div>
@@ -3494,7 +3653,7 @@ async function loadLeave(){
         html+=`</div>`;
         // 출근확인증 사용 → 오늘 출석을 '확인증'으로 기록 (현황·풀참 자동 반영)
         html+=`<div style="display:flex;gap:6px;margin-top:6px">`;
-        html+=`<button onclick="useAttendCert('${k}','${escH(realName)}','${gid}')" style="flex:1;padding:8px;background:rgba(255,133,193,0.14);color:#d1477f;border:1px solid rgba(255,133,193,0.4);border-radius:10px;font-size:11px;font-weight:800;cursor:pointer">📋 출근확인증 사용 (오늘 출석 인정)</button>`;
+        html+=`<button onclick="useAttendCert('${k}','${escH(realName)}','${gid}')" style="flex:1;padding:8px;background:rgba(226,112,90,0.14);color:#d1477f;border:1px solid rgba(226,112,90,0.4);border-radius:10px;font-size:11px;font-weight:800;cursor:pointer">📋 출근확인증 사용 (오늘 출석 인정)</button>`;
         html+=`</div>`;
       }
 
@@ -3887,10 +4046,10 @@ async function renderCalendar(){
   let html='<div style="padding-bottom:60px">';
   // 그룹 필터 탭
   html+=`<div style="display:flex;gap:6px;padding:10px 14px 0;overflow-x:auto;scrollbar-width:none">`;
-  html+=`<button onclick="setCalGroup('all')" style="flex:0 0 auto;padding:5px 12px;border:none;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;background:${_calGroup==='all'?'#FF85C1':'#FFE8F3'};color:${_calGroup==='all'?'white':'#FF85C1'}">전체</button>`;
+  html+=`<button onclick="setCalGroup('all')" style="flex:0 0 auto;padding:5px 12px;border:none;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;background:${_calGroup==='all'?'#F2846E':'#FFF1E4'};color:${_calGroup==='all'?'white':'#F2846E'}">전체</button>`;
   Object.entries(groups).forEach(([gid,g])=>{
     const isActive = _calGroup===gid;
-    html+=`<button onclick="setCalGroup('${gid}')" style="flex:0 0 auto;padding:5px 12px;border:none;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;background:${isActive?'#f87286':'#fde8eb'};color:${isActive?'white':'#f87286'}">${escH(g.name)}</button>`;
+    html+=`<button onclick="setCalGroup('${gid}')" style="flex:0 0 auto;padding:5px 12px;border:none;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;background:${isActive?'#E8705A':'#FCEEE3'};color:${isActive?'white':'#E8705A'}">${escH(g.name)}</button>`;
   });
   html+=`</div>`;
   html+=`<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px 8px">`;
@@ -3980,7 +4139,7 @@ async function renderCalendar(){
         });
         Object.entries(byGroup).forEach(([gname, results])=>{
           const gid = Object.keys(groups).find(id=>groups[id].name===gname);
-          const gcolor = groups[gid]?.color || '#FF85C1';
+          const gcolor = groups[gid]?.color || '#F2846E';
           const totalCount = Object.values(results).reduce((s,n)=>s+n.length,0);
           html+=`<div style="margin-bottom:10px;background:white;border-radius:12px;padding:10px 12px;border:1px solid var(--border)">`;
           html+=`<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">`;
@@ -4160,16 +4319,52 @@ async function loadDeptPage(gid){
   // 원래 정렬 유지
   list.sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
   // 그룹 색 → 연한 배경 (어느 그룹인지 한눈에)
-  const _gColor = groups[gid]?.color || '#FF85C1';
+  const _gColor = groups[gid]?.color || '#F2846E';
   const _hex = _gColor.replace('#','');
   const _r = parseInt(_hex.slice(0,2),16), _gg = parseInt(_hex.slice(2,4),16), _b = parseInt(_hex.slice(4,6),16);
   const _bgTint = `rgba(${_r},${_gg},${_b},0.10)`;
   const _gName = groups[gid]?.name || '';
-  let html=`<div style="padding:0 0 80px;background:${_bgTint};min-height:100vh">`;
-  // 현재 그룹 표시 띠
-  html+=`<div style="background:${_gColor};padding:11px 16px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5">`;
-  html+=`<span style="font-size:16px">📍</span><span style="font-size:14px;font-weight:800;color:white">${escH(_gName)} 그룹</span></div>`;
-  html+=`<div style="padding:14px 0">`;
+  let html=`<div style="padding:0 0 26px">`;
+  html+=`<div class="home-pad">`;
+  // ── 오늘 액션 카드 (실제 DB 데이터만 사용) ──
+  const _tvAll = list.filter(([vid,v])=>{ try{ return (v.date===todayStr) || ((typeof getTitleDate==='function') && getTitleDate(v)===todayStr); }catch(e){ return false; } });
+  const _startVotes = _tvAll.filter(([,v])=>/출근|시작/.test(v.title||''));
+  const _endVotes   = _tvAll.filter(([,v])=>/퇴근|완료/.test(v.title||''));
+  const _cntOf=(v)=> v.imageUpload
+    ? Object.keys(v.images||{}).filter(k=>(v.images[k]||[]).length>0).length
+    : Object.keys(v.responses||{}).length;
+  const _startCnt = _startVotes.reduce((a,[,v])=>a+_cntOf(v),0);
+  const _endCnt   = _endVotes.reduce((a,[,v])=>a+_cntOf(v),0);
+  const _leaveCnt = _startVotes.reduce((a,[,v])=>{
+    if(v.imageUpload) return a + Object.keys(v.images||{}).filter(k=>((v.images[k]||[])[0]||{}).url==='연차').length;
+    return a + Object.entries(v.responses||{}).filter(([nm,idx])=>{const o=((v.options||[])[idx]||'');return o.includes('연차')||o.includes('프패')||o.includes('당직');}).length;
+  },0);
+  const _isLiveV=(v)=> !v.closed && !(v.date&&v.time&&Date.now()>new Date(v.date+'T'+v.time).getTime());
+  const _liveStart = _startVotes.some(([,v])=>_isLiveV(v));
+  const _myNm = CU?.name||'';
+  let _myStartOpt=null;
+  for(const [vid,v] of _startVotes){
+    if(v.imageUpload){ if(((v.images||{})[_myNm]||[]).length){ _myStartOpt='사진 제출'; } }
+    else if((v.responses||{})[_myNm]!==undefined){ _myStartOpt=((v.options||[])[v.responses[_myNm]]||'참여'); }
+    if(_myStartOpt) break;
+  }
+  const _myEndDone = _endVotes.some(([vid,v])=> v.imageUpload ? (((v.images||{})[_myNm]||[]).length>0) : ((v.responses||{})[_myNm]!==undefined));
+  html+=`<div class="ac-card">`;
+  html+=`<div class="ac-head"><div class="ac-date">${_todayLabelK()}</div>`;
+  if(_liveStart) html+=`<div class="ac-live"><i></i>출근 투표 진행중</div>`;
+  else html+=`<div class="ac-live" style="color:#A98B7C;background:#F6ECE2"><i style="background:#C9AC98"></i>${_tvAll.length?'오늘 투표 마감':'오늘 투표 없음'}</div>`;
+  html+=`</div>`;
+  if(isAdmin){
+    html+=`<div class="ac-btns">`;
+    html+=`<button class="ac-btn start" onclick="openVoteModal(null,'${gid}','start')"><span style="font-size:16px">🌅</span>업무 시작</button>`;
+    html+=`<button class="ac-btn end" onclick="openVoteModal(null,'${gid}','end')"><span style="font-size:16px">🌙</span>업무 완료</button>`;
+    html+=`</div>`;
+  }
+  html+=`<div class="ac-me">${_myStartOpt?`<span style="font-size:13px">✅</span>오늘 출근: <b style="color:var(--accent-d)">${escH(_myStartOpt)}</b>`:`<span style="font-size:13px">🌅</span>오늘 출근 투표에 아직 참여하지 않았어요`}${_myEndDone?`<span style="margin-left:auto;font-size:10px;font-weight:800;color:#4E7FA8;background:#EAF1F8;border-radius:6px;padding:3px 7px">퇴근완료</span>`:''}</div>`;
+  if(_tvAll.length){
+    html+=`<div class="ac-foot"><span>출근 <b>${_startCnt}명</b></span><span class="bar"></span><span>퇴근 <b>${_endCnt}명</b></span><span class="bar"></span><span>연차·당직 <b>${_leaveCnt}명</b></span></div>`;
+  }
+  html+=`</div>`;
   // ── 공지 슬라이드 배너 (사원만 표시, 이 그룹 + 전체 공지) ──
   if(!isAdmin) try{
     const allNotices = _preloadedNotices;
@@ -4179,8 +4374,8 @@ async function loadDeptPage(gid){
           .sort((a,b)=>(b[1].time||0)-(a[1].time||0))
       : [];
     if(noticeList.length>0){
-      html+=`<div style="padding:0 14px 10px">`;
-      html+=`<div id="noticeSlider_${gid}" style="background:#FF85C1;border-radius:12px;overflow:hidden">`;
+      html+=`<div style="padding:0 0 10px">`;
+      html+=`<div id="noticeSlider_${gid}" style="background:#F2846E;border-radius:12px;overflow:hidden">`;
       noticeList.forEach(([nid,n],i)=>{
         const body=(n.body||'').replace(/\n/g,' ');
         const preview=body.length>50?body.slice(0,50)+'...':body;
@@ -4195,12 +4390,7 @@ async function loadDeptPage(gid){
       if(noticeList.length>1) _startNoticeSlide(gid, noticeList.length);
     }
   }catch(e){}
-  if(isAdmin){
-    html+=`<div style="padding:0 14px 10px;display:flex;gap:8px">`;
-    html+=`<button onclick="openVoteModal(null,'${gid}','start')" style="flex:1;background:#FF85C1;color:white;border:none;border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer">🌅 업무 시작</button>`;
-    html+=`<button onclick="openVoteModal(null,'${gid}','end')" style="flex:1;background:#f87286;color:white;border:none;border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer">🌙 업무 완료</button>`;
-    html+=`</div>`;
-  }
+  html+=`<div class="sec-h"><div class="l">투표 <span>${list.length}</span></div><div class="r">${escH(_gName)} 그룹</div></div>`;
   if(list.length===0){
     mb.innerHTML=html+'<div class="empty"><div class="empty-icon">📋</div>이 부서의 투표가 없습니다</div></div>';
     return;
@@ -4273,21 +4463,24 @@ async function loadDeptPage(gid){
     let stampHtml = '';
     if(iJoined){
       const stampText = isEnd2 ? '퇴근완료' : '출근완료';
-      const stampColor = isEnd2 ? '#5B9BD5' : '#f0454f';
-      stampHtml = `<span style="flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;border:2.5px solid ${stampColor};color:${stampColor};font-size:10px;font-weight:900;line-height:1.1;text-align:center;transform:rotate(-12deg);margin-left:8px;letter-spacing:-0.5px">${stampText}</span>`;
+      stampHtml = isEnd2
+        ? `<span style="font-size:9px;font-weight:800;color:#4E7FA8;background:#EAF1F8;border-radius:6px;padding:3px 7px;flex-shrink:0">${stampText}</span>`
+        : `<span style="font-size:9px;font-weight:800;color:#D9534F;background:#FDECEA;border-radius:6px;padding:3px 7px;flex-shrink:0">${stampText}</span>`;
     }
-    html+=`<div style="background:white;border-radius:14px;margin:0 14px 8px;overflow:hidden;border:1px solid var(--border)">`;
-    html+=`<div onclick="toggleVoteDetail('${vid2}')" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;cursor:pointer">`;
-    html+=`<div style="flex:1;min-width:0">`;
-    html+=`<div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${badge} ${escH(v2.title||'')}</div>`;
-    html+=`<div style="font-size:11px;color:var(--text3);margin-top:2px">${isClosed2?'🔒 마감':'⏰ 진행중'} · ${resCount}명 참여</div>`;
-    html+=`</div>${stampHtml}<span style="color:var(--text3);font-size:12px;margin-left:8px">▼</span>`;
+    html+=`<div class="v-card${isClosed2?'':' live'}">`;
+    html+=`<div class="v-hit" onclick="toggleVoteDetail('${vid2}')">`;
+    html+=`<div class="v-ico">${badge}</div>`;
+    html+=`<div class="v-body">`;
+    html+=`<div class="v-title">${escH(v2.title||'')}</div>`;
+    html+=`<div class="v-meta"><span class="tag ${isClosed2?'close':'live'}">${isClosed2?'마감':'진행중'}</span><span class="v-cnt"><b>${resCount}명</b> 참여</span>${stampHtml}</div>`;
     html+=`</div>`;
-    html+=`<div id="voteDetail_${vid2}" style="display:none;border-top:1px solid var(--border)"></div>`;
+    html+=`<div class="v-chev">›</div>`;
+    html+=`</div>`;
+    html+=`<div id="voteDetail_${vid2}" style="display:none;border-top:1px solid var(--hair)"></div>`;
     html+=`</div>`;
   });
-  html+='</div>'; // padding:14px div
-  html+='</div>'; // 그룹 색 배경 div
+  html+='</div>'; // home-pad
+  html+='</div>'; // outer
   mb.innerHTML=html;
   };
 
@@ -4400,9 +4593,9 @@ async function renderVoteCard(vid,v){
   // 시작/완료 배지
   const titleLow = (v.title||'').toLowerCase();
   if(titleLow.includes('시작')||titleLow.includes('출근')||titleLow.includes('start')){
-    html+=`<span style="background:#FFE8F3;color:#FF85C1;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-top:3px;display:inline-block">🌅 업무시작</span>`;
+    html+=`<span style="background:#FFF1E4;color:#F2846E;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-top:3px;display:inline-block">🌅 업무시작</span>`;
   } else if(titleLow.includes('완료')||titleLow.includes('end')||titleLow.includes('퇴근')){
-    html+=`<span style="background:#fde8eb;color:#f87286;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-top:3px;display:inline-block">🌙 업무완료</span>`;
+    html+=`<span style="background:#FCEEE3;color:#E8705A;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-top:3px;display:inline-block">🌙 업무완료</span>`;
   }
   html+=`<div style="font-size:11px;color:var(--text3);margin-top:3px">`;
   html+=`<span style="background:${gColor}22;color:${gColor};padding:2px 8px;border-radius:10px;font-weight:700;margin-right:6px">${escH(gName)}</span>`;
@@ -4423,7 +4616,7 @@ async function renderVoteCard(vid,v){
   if(isEndVote){
     const rep = groups[v.group]?.repAccount;
     if(rep){
-      html+=`<a href="${escH(rep)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;box-sizing:border-box;padding:11px;margin-bottom:12px;background:linear-gradient(135deg,#FF85C1,#f87286);color:white;border-radius:12px;font-size:13px;font-weight:800;text-decoration:none">📷 ${escH(gName)} 대표계정 미션하러 가기</a>`;
+      html+=`<a href="${escH(rep)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;box-sizing:border-box;padding:11px;margin-bottom:12px;background:linear-gradient(135deg,#F2846E,#E8705A);color:white;border-radius:12px;font-size:13px;font-weight:800;text-decoration:none">📷 ${escH(gName)} 대표계정 미션하러 가기</a>`;
     }
   }
 
@@ -4535,7 +4728,7 @@ async function renderVoteCard(vid,v){
         html+=`<div style="border:2px dashed var(--border);border-radius:14px;padding:20px;text-align:center;margin-bottom:10px">`;
         html+=`<div style="font-size:24px;margin-bottom:6px">📸</div>`;
         html+=`<input type="file" id="imgInput_${vid}" accept="image/*,.heic,.heif" multiple style="display:none" onchange="uploadImages('${vid}',this)">`;
-        html+=`<button onclick="document.getElementById('imgInput_${vid}').click()" style="background:#FF85C1;color:white;border:none;border-radius:12px;padding:10px 20px;font-size:13px;font-weight:700;cursor:pointer">📎 이미지 선택</button>`;
+        html+=`<button onclick="document.getElementById('imgInput_${vid}').click()" style="background:#F2846E;color:white;border:none;border-radius:12px;padding:10px 20px;font-size:13px;font-weight:700;cursor:pointer">📎 이미지 선택</button>`;
         html+=`</div>`;
       }
     } else {
@@ -4582,10 +4775,10 @@ async function renderVoteCard(vid,v){
         fillPct = totalCount>0 ? Math.min(100, Math.round(cnt/totalCount*100)) : 0;
         label = _scReview ? `(🔎확인 ${uploadCount}장)` : (_capDone ? `✓ ${_capShown}/${totalCount}` : `(${_capShown}/${totalCount})`);
         btnStyle = fillPct===100
-          ? `background:#FF85C1;color:white;border:1.5px solid #FF85C1;`
+          ? `background:#F2846E;color:white;border:1.5px solid #F2846E;`
           : fillPct===0
-            ? `background:transparent;color:#FF85C1;border:1.5px solid #FF85C1;`
-            : `background:linear-gradient(to right,#FF85C1 ${fillPct}%,transparent ${fillPct}%);color:${fillPct>50?'white':'#FF85C1'};border:1.5px solid #FF85C1;`;
+            ? `background:transparent;color:#F2846E;border:1.5px solid #F2846E;`
+            : `background:linear-gradient(to right,#F2846E ${fillPct}%,transparent ${fillPct}%);color:${fillPct>50?'white':'#F2846E'};border:1.5px solid #F2846E;`;
         canUpload = true;
       }
 
@@ -4829,7 +5022,7 @@ async function renderVoteCard(vid,v){
         if(firstLink.id) html+=`<span style="font-size:12px;color:var(--text3)">@${escH(firstLink.id)}</span>`;
         { const _lt=entry.time||firstLink.time||0; if(_lt){ const _d=new Date(_lt); html+=`<span style="font-size:11px;color:var(--text3);white-space:nowrap">· ${_d.getMonth()+1}/${_d.getDate()} ${String(_d.getHours()).padStart(2,'0')}:${String(_d.getMinutes()).padStart(2,'0')}</span>`; } }
         html+=`</div>`;
-        if(badgeText) html+=`<span style="background:${linkType==='tupide'?'#FF85C1':linkType==='leave'?'#FFB347':linkType==='duty'?'#7EC8E3':'#94a3b8'};color:white;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700">${badgeText}</span>`;
+        if(badgeText) html+=`<span style="background:${linkType==='tupide'?'#F2846E':linkType==='leave'?'#FFB347':linkType==='duty'?'#7EC8E3':'#94a3b8'};color:white;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700">${badgeText}</span>`;
         html+=`</div>`;
         entry.links.forEach(l=>{
           html+=`<div style="margin-bottom:2px;display:flex;align-items:center;gap:6px">`;
@@ -4944,7 +5137,7 @@ async function renderVoteCard(vid,v){
           const hasVote = voters.includes(n);
           const hasLink = linkerNicks.includes(n);
           const both = hasVote && hasLink;
-          const bg = both ? 'background:var(--accent);color:white;' : 'background:rgba(255,133,193,0.15);color:var(--accent);border:1.5px solid var(--accent);';
+          const bg = both ? 'background:var(--accent);color:white;' : 'background:rgba(226,112,90,0.15);color:var(--accent);border:1.5px solid var(--accent);';
           const tag = both ? '' : (hasVote ? ' 투표만' : ' 링크만');
           html+=`<span style="padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;${bg}">${escH(n)}${tag}</span>`;
         });
@@ -4959,7 +5152,7 @@ async function renderVoteCard(vid,v){
         const _drawCandidates = allParticipants.filter(n=>!_excludedNicks.has(n));
         const _drawCandJson = encodeURIComponent(JSON.stringify(_drawCandidates));
         html+=`<div style="padding:0 14px 12px">`;
-        html+=`<button onclick="openDrawModal('${vid}','${escH((groups[v.group]&&groups[v.group].name)||v.group||'')}',decodeURIComponent('${_drawCandJson}'))" style="width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#FF85C1,#A78BFA);color:white;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(167,139,250,0.3)">🎴 참여자 추첨하기 (${_drawCandidates.length}명)</button>`;
+        html+=`<button onclick="openDrawModal('${vid}','${escH((groups[v.group]&&groups[v.group].name)||v.group||'')}',decodeURIComponent('${_drawCandJson}'))" style="width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#F2846E,#A78BFA);color:white;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(167,139,250,0.3)">🎴 참여자 추첨하기 (${_drawCandidates.length}명)</button>`;
         html+=`</div>`;
       }
     }catch(e){}
@@ -5277,12 +5470,12 @@ async function renderNickPanel(vid, collapseId, nick){
   let html = '';
   if(canManage && !isClosed && realImgs.length===0){
     html+=`<input type="file" id="${inputId}" accept="image/*,.heic,.heif" multiple style="display:none" onchange="uploadImages('${vid}',this,'${nickEsc}')">`;
-    html+=`<button onclick="document.getElementById('${inputId}').click()" style="width:100%;background:#FF85C1;color:white;border:none;border-radius:8px;padding:8px;font-size:12px;font-weight:700;cursor:pointer;margin-bottom:6px">📎 업로드</button>`;
+    html+=`<button onclick="document.getElementById('${inputId}').click()" style="width:100%;background:#F2846E;color:white;border:none;border-radius:8px;padding:8px;font-size:12px;font-weight:700;cursor:pointer;margin-bottom:6px">📎 업로드</button>`;
   } else if(canManage && !isClosed && realImgs.length>0){
     html+=`<input type="file" id="${inputId}" accept="image/*,.heic,.heif" multiple style="display:none" onchange="uploadImages('${vid}',this,'${nickEsc}')">`;
     html+=`<div style="display:flex;gap:4px;margin-bottom:6px">`;
     html+=`<button onclick="document.getElementById('${inputId}').click()" style="flex:1;background:var(--surface2);color:var(--text2);border:none;border-radius:8px;padding:6px;font-size:11px;font-weight:700;cursor:pointer">📎 업로드</button>`;
-    html+=`<button onclick="toggleImageEditMode('${vid}','${collapseId}','${nickEsc}')" style="flex:1;background:${editMode?'#FF85C1':'var(--surface2)'};color:${editMode?'white':'var(--text2)'};border:none;border-radius:8px;padding:6px;font-size:11px;font-weight:700;cursor:pointer">${editMode?'완료':'✏️ 수정'}</button>`;
+    html+=`<button onclick="toggleImageEditMode('${vid}','${collapseId}','${nickEsc}')" style="flex:1;background:${editMode?'#F2846E':'var(--surface2)'};color:${editMode?'white':'var(--text2)'};border:none;border-radius:8px;padding:6px;font-size:11px;font-weight:700;cursor:pointer">${editMode?'완료':'✏️ 수정'}</button>`;
     html+=`</div>`;
   }
   if(realImgs.length>0){
@@ -6514,7 +6707,7 @@ function showSubmitDonePopup(groupName, kind, photoCount){
   m.innerHTML=`<div style="background:#fff;border-radius:22px;padding:30px 24px;max-width:340px;width:100%;text-align:center;box-shadow:0 14px 44px rgba(0,0,0,0.25)">
     <div style="font-size:54px;margin-bottom:14px;line-height:1">${emoji}</div>
     <div style="font-size:20px;font-weight:900;color:#FF5C9D;line-height:1.5;margin-bottom:22px">${body}</div>
-    <button onclick="document.getElementById('submitDoneModal').style.display='none'" style="width:100%;padding:15px;border:none;border-radius:14px;background:linear-gradient(135deg,#FF85C1,#f87286);color:#fff;font-size:16px;font-weight:800;cursor:pointer">확인</button>
+    <button onclick="document.getElementById('submitDoneModal').style.display='none'" style="width:100%;padding:15px;border:none;border-radius:14px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;font-size:16px;font-weight:800;cursor:pointer">확인</button>
   </div>`;
   m.style.display='flex';
 }
@@ -6527,7 +6720,7 @@ function showBigAlert(emoji, title, desc){
     <div style="font-size:48px;margin-bottom:12px">${emoji}</div>
     <div style="font-size:18px;font-weight:900;margin-bottom:8px;color:var(--text)">${title}</div>
     <div style="font-size:14px;color:var(--text3);line-height:1.5;margin-bottom:20px">${desc}</div>
-    <button onclick="document.getElementById('bigAlertModal').style.display='none'" style="width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(135deg,#FF85C1,#A78BFA);color:white;font-size:15px;font-weight:800;cursor:pointer">확인</button>
+    <button onclick="document.getElementById('bigAlertModal').style.display='none'" style="width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(135deg,#F2846E,#A78BFA);color:white;font-size:15px;font-weight:800;cursor:pointer">확인</button>
   </div>`;
   m.style.display='flex';
 }
@@ -6576,7 +6769,7 @@ function renderDrawModal(){
     h += `<span style="display:inline-flex;align-items:center;gap:3px;background:var(--surface,#fff);padding:3px 8px;border-radius:14px;font-size:11px;font-weight:700;border:1px solid var(--border,#ddd)">${escH(n)} <span onclick="removeDrawCand(${i})" style="cursor:pointer;color:#E8927C;font-weight:900">×</span></span>`;
   });
   h += `</div>`;
-  h += `<div style="display:flex;gap:6px"><input id="drawAddInput" type="text" placeholder="후보 추가" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid var(--border,#ddd);font-size:12px"><button onclick="addDrawCand()" style="padding:7px 12px;border:none;border-radius:8px;background:var(--accent,#FF85C1);color:white;font-weight:700;font-size:12px;cursor:pointer">추가</button></div>`;
+  h += `<div style="display:flex;gap:6px"><input id="drawAddInput" type="text" placeholder="후보 추가" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid var(--border,#ddd);font-size:12px"><button onclick="addDrawCand()" style="padding:7px 12px;border:none;border-radius:8px;background:var(--accent,#F2846E);color:white;font-weight:700;font-size:12px;cursor:pointer">추가</button></div>`;
   h += `</div>`;
 
   // 뽑을 인원
@@ -6587,7 +6780,7 @@ function renderDrawModal(){
 
   // 추첨 버튼
   const canDraw = enough && _drawCands.length>0;
-  h += `<button onclick="runCardDraw()" ${canDraw?'':'disabled'} style="width:100%;padding:13px;border:none;border-radius:12px;background:${canDraw?'linear-gradient(135deg,#FF85C1,#A78BFA)':'#ccc'};color:white;font-size:15px;font-weight:900;cursor:${canDraw?'pointer':'not-allowed'}">🎲 추첨 시작!</button>`;
+  h += `<button onclick="runCardDraw()" ${canDraw?'':'disabled'} style="width:100%;padding:13px;border:none;border-radius:12px;background:${canDraw?'linear-gradient(135deg,#F2846E,#A78BFA)':'#ccc'};color:white;font-size:15px;font-weight:900;cursor:${canDraw?'pointer':'not-allowed'}">🎲 추첨 시작!</button>`;
   if(!enough){ h += `<div style="text-align:center;font-size:11px;color:#E8927C;margin-top:8px">최소 인원(${_drawMinCount}명)에 미달해서 추첨할 수 없어요</div>`; }
 
   // 카드 영역 + 결과
@@ -6653,7 +6846,7 @@ async function runCardDraw(){
   if(!area)return;
   let cardsHtml=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:7px">`;
   _drawCands.forEach((n,i)=>{
-    cardsHtml+=`<div id="dcard_${i}" style="aspect-ratio:3/4;border-radius:8px;background:linear-gradient(135deg,#A78BFA,#FF85C1);display:flex;align-items:center;justify-content:center;font-size:20px;transition:transform 0.4s;transform-style:preserve-3d;position:relative">`;
+    cardsHtml+=`<div id="dcard_${i}" style="aspect-ratio:3/4;border-radius:8px;background:linear-gradient(135deg,#A78BFA,#F2846E);display:flex;align-items:center;justify-content:center;font-size:20px;transition:transform 0.4s;transform-style:preserve-3d;position:relative">`;
     cardsHtml+=`<span class="dcback" style="position:absolute">🂠</span>`;
     cardsHtml+=`<span class="dcfront" style="position:absolute;display:none;font-size:10px;font-weight:800;color:#fff;text-align:center;padding:2px;line-height:1.1">${escH(n)}</span>`;
     cardsHtml+=`</div>`;
@@ -7497,7 +7690,7 @@ async function loadStatusGroup(gid) {
     return;
   }
 
-  const resultColor = {'완료':'#5DB88A','참여':'#5DB88A','지각':'#E8927C','당직':'#7C9CDB','프패':'#FFB347','공게':'#5B9BD5','봉사':'#A78BFA','노피드':'#94a3b8','투피드':'#f59e0b','확인증':'#FF85C1','시작':'#c7b8e0','봉사·미완료':'#A78BFA','투피드·미완료':'#f59e0b','노피드·미완료':'#94a3b8'};
+  const resultColor = {'완료':'#5DB88A','참여':'#5DB88A','지각':'#E8927C','당직':'#7C9CDB','프패':'#FFB347','공게':'#5B9BD5','봉사':'#A78BFA','노피드':'#94a3b8','투피드':'#f59e0b','확인증':'#F2846E','시작':'#c7b8e0','봉사·미완료':'#A78BFA','투피드·미완료':'#f59e0b','노피드·미완료':'#94a3b8'};
   const ADMIN_NAMES = ['고인물','에이스','경력직','불주먹','김월루','퇴사각','알잘딱','네니오','멘탈갑'];
   let html = '';
 
@@ -7996,7 +8189,7 @@ function fmtDateWd(s){
   return `${m[1]}-${m[2]}-${m[3]} ${wd}요일`;
 }
 const _attResultCycle = ['완료','당직','지각','프패','공게','봉사','노피드','투피드','확인증',''];
-const _attResultColor = {'완료':'#5DB88A','당직':'#7C9CDB','지각':'#E8927C','프패':'#FFB347','공게':'#5B9BD5','봉사':'#A78BFA','노피드':'#94a3b8','투피드':'#f59e0b','확인증':'#FF85C1','':'#ddd'};
+const _attResultColor = {'완료':'#5DB88A','당직':'#7C9CDB','지각':'#E8927C','프패':'#FFB347','공게':'#5B9BD5','봉사':'#A78BFA','노피드':'#94a3b8','투피드':'#f59e0b','확인증':'#F2846E','':'#ddd'};
 
 async function renderAttEditList(gid, mondayStr, dates, filter){
   const listEl = document.getElementById('attEditList');
@@ -8416,7 +8609,7 @@ async function loadSettings(){
   let autoHtml = '';
   autoHtml += `<div class="setting-row">`;
   autoHtml += `<span style="font-size:14px;font-weight:600">자동 생성 활성화</span>`;
-  autoHtml += `<button onclick="toggleAutoVote()" style="padding:6px 16px;border-radius:20px;border:none;cursor:pointer;font-weight:700;font-size:13px;background:${sch.enabled?'#FF85C1':'var(--surface2)'};color:${sch.enabled?'white':'var(--text3)'};">${sch.enabled?'ON':'OFF'}</button>`;
+  autoHtml += `<button onclick="toggleAutoVote()" style="padding:6px 16px;border-radius:20px;border:none;cursor:pointer;font-weight:700;font-size:13px;background:${sch.enabled?'#F2846E':'var(--surface2)'};color:${sch.enabled?'white':'var(--text3)'};">${sch.enabled?'ON':'OFF'}</button>`;
   autoHtml += `</div>`;
   for(const [gid,g] of Object.entries(groups)){
     const gs=sch.groups?.[gid]||{};
@@ -9238,7 +9431,7 @@ function updateNotiBadge(){
   const lastRead=getLastRead();
   const unread=getNotiList().filter(n=>n.ts>lastRead).length;
   const txt=unread>9?'9+':String(unread);
-  ['notiBadge','notiBadgeTrig'].forEach(id=>{
+  ['notiBadge','notiBadgeTrig','moreNotiBadge'].forEach(id=>{
     const badge=document.getElementById(id); if(!badge)return;
     if(unread>0){badge.textContent=txt;badge.style.display='inline-flex';}
     else{badge.style.display='none';}
@@ -9268,7 +9461,7 @@ function showBannerNoti(icon,title,body,tab){
   if(existing)existing.remove();
   const banner=document.createElement('div');
   banner.id='notiBanner';
-  banner.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:#FF85C1;color:white;padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 20px rgba(255,133,193,0.4);cursor:pointer;transform:translateY(-100%);transition:transform 0.3s ease;';
+  banner.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:#F2846E;color:white;padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 20px rgba(226,112,90,0.4);cursor:pointer;transform:translateY(-100%);transition:transform 0.3s ease;';
   banner.innerHTML=`<span style="font-size:20px">${icon}</span><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escH(title)}</div><div style="font-size:11px;opacity:0.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escH(body)}</div></div><span style="font-size:18px;opacity:0.7">✕</span>`;
   banner.onclick=()=>{banner.remove();if(tab)goTab(tab);};
   document.body.appendChild(banner);
