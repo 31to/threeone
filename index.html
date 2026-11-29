@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>📋 인트라넷</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@600;700&display=swap');
 :root{
   --bg:#FFFBF2;--surface:#FFFFFF;--surface2:#FFF1E4;--border:#F3DFCE;
   --text:#3A2620;--text2:#8C6759;--text3:#BFA397;
@@ -331,6 +331,101 @@ div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-ra
 /* 토스트: 하단 탭바 위로 */
 .toast{bottom:96px;}
 
+/* ══════════ 레이아웃 3 · 감성 다이어리 (2026-11-29 적용) ══════════ */
+.main{position:relative;}
+/* 상단 미니 바: 떠리원 31 · 새로고침 · 나가기 */
+.topbar{background:transparent;border-bottom:none;padding:0 22px;padding-top:max(10px, env(safe-area-inset-top, 0px));}
+.wm{display:flex;align-items:center;justify-content:space-between;padding:14px 2px 2px;}
+.wm-l{font-size:9.5px;font-weight:800;letter-spacing:3.2px;color:#C9A895;}
+.wm-r{display:flex;align-items:center;gap:8px;}
+.wm-btn{background:none;border:none;padding:3px 0;font-size:10.5px;font-weight:700;color:#C2A491;font-family:'Pretendard',sans-serif;letter-spacing:-0.1px;}
+.wm-btn:active{color:var(--accent-d);}
+.wm-dot{width:2px;height:2px;border-radius:50%;background:#DBC5B4;display:block;}
+/* 본문 배경 점선 결 */
+.main-body{background:radial-gradient(circle at 1px 1px, rgba(196,150,116,0.10) 1px, transparent 0) 0 0/16px 16px, var(--bg);padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px));}
+/* 인사말 */
+.greet{padding:16px 24px 0;}
+.g-date{font-size:10.5px;font-weight:800;color:#BFA08C;letter-spacing:1.6px;}
+.g-h{margin-top:11px;font-family:'Noto Serif KR','Noto Serif CJK KR',serif;font-size:24px;font-weight:700;line-height:1.55;letter-spacing:-0.7px;color:#37231D;}
+.g-h .em{font-family:'Pretendard',sans-serif;font-size:20px;vertical-align:middle;}
+.g-note{margin-top:9px;font-size:11px;font-weight:500;color:#A8897A;line-height:1.7;letter-spacing:-0.1px;}
+/* 이번 주 참여 동그라미 카드 */
+.weekcard{margin:15px 22px 0;background:#fff;border:1px solid #F6EADD;border-radius:18px;padding:12px 14px 13px;box-shadow:0 3px 14px rgba(180,115,85,0.05);}
+.week-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
+.week-top .wt{font-size:10.5px;font-weight:800;color:var(--text2);letter-spacing:-0.1px;}
+.flame{font-size:9.5px;font-weight:800;color:#E0674C;background:#FFEDE7;border-radius:999px;padding:4px 9px;white-space:nowrap;letter-spacing:-0.2px;}
+.flame.mute{color:#B3947F;background:#F8EEE4;}
+.days{display:flex;justify-content:space-between;}
+.day{display:flex;flex-direction:column;align-items:center;gap:5px;}
+.day .d{font-size:8.5px;font-weight:700;color:var(--text3);letter-spacing:0;}
+.day .c{width:22px;height:22px;border-radius:50%;background:#F7EADD;display:flex;align-items:center;justify-content:center;font-size:11px;color:#C9AC98;font-weight:800;line-height:1;}
+.day.done .c{background:linear-gradient(135deg,#F9B49F,#F2846E);color:#fff;box-shadow:0 2px 6px rgba(242,132,110,0.28);}
+.day.today .c{background:#fff;border:2px solid var(--accent-d);color:var(--accent-d);}
+.day.today .d{color:var(--accent-d);font-weight:800;}
+.day.today.done .c{border:none;color:#fff;}
+/* 오늘 한 줄 (관리자 업무시작/완료 · 사원 오늘 출근) */
+.today{margin:12px 22px 0;display:flex;flex-direction:column;gap:7px;}
+.today-row{display:flex;align-items:center;gap:8px;min-width:0;}
+.today-l{flex:1;min-width:0;font-size:11px;font-weight:700;color:#9A7C6C;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.today-l i{width:5px;height:5px;border-radius:50%;background:#C9AC98;flex-shrink:0;display:block;}
+.today-l i.live{background:var(--accent);box-shadow:0 0 0 3px rgba(242,132,110,0.14);}
+.today-l b{color:var(--accent-d);font-weight:800;}
+.today-btns{display:flex;gap:6px;flex-shrink:0;}
+.today-btn{height:30px;padding:0 11px;border-radius:999px;font-size:10.5px;font-weight:800;font-family:'Pretendard',sans-serif;display:inline-flex;align-items:center;gap:4px;}
+.today-btn.start{background:linear-gradient(135deg,#F59879,#E8705A);color:#fff;border:none;box-shadow:0 4px 12px rgba(232,112,90,0.26);}
+.today-btn.end{background:#FFF1E4;color:#C4744A;border:1px solid #F7E1CE;}
+.today-chip{font-size:9.5px;font-weight:800;color:#A87327;background:#FFFBF0;border:1px solid #EDD9B0;border-radius:6px;padding:3px 7px;flex-shrink:0;}
+.today-foot{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:600;color:#BFA397;flex-wrap:wrap;}
+.today-foot b{color:#8C6759;font-weight:800;}
+.today-foot .bar{width:1px;height:8px;background:#EBD8C8;display:inline-block;}
+/* 그룹 전환 · 얇은 밑줄 탭 */
+.gtabs{display:flex;gap:24px;padding:0 24px;margin-top:16px;border-bottom:1px solid var(--line,#EFDFCF);overflow-x:auto;scrollbar-width:none;}
+.gtabs::-webkit-scrollbar{display:none;}
+.gtab{position:relative;flex:0 0 auto;padding:0 0 11px;background:none;border:none;font-size:12.5px;font-weight:700;color:#B69785;white-space:nowrap;font-family:'Pretendard',sans-serif;letter-spacing:-0.1px;display:inline-flex;align-items:center;gap:4px;}
+.gtab.on{color:#37231D;font-weight:800;}
+.gtab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent-d);border-radius:2px;}
+.gtab .n{font-size:9px;font-weight:800;color:#C6AB98;}
+.gtab.on .n{color:var(--accent-d);}
+/* 공지 슬라이드 배너 여백 */
+.notice-wrap{margin:12px 22px 0;}
+/* 다이어리 타임라인 */
+.entries{padding:0 22px 6px;}
+.d-e{border-bottom:1px solid #F6EADD;}
+.d-e:last-child{border-bottom:none;}
+.d-hit{display:flex;gap:14px;padding:15px 0 16px;cursor:pointer;align-items:flex-start;}
+.d-date{width:44px;flex-shrink:0;padding-top:1px;padding-right:8px;border-right:1px solid #F6EADD;}
+.d-date .mo{font-size:8px;font-weight:800;letter-spacing:1.4px;color:#C9A895;}
+.d-date .dd{font-size:18px;font-weight:800;color:#4A322A;letter-spacing:-0.6px;line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums;}
+.d-e.live .d-date .dd{color:var(--accent-d);}
+.d-date .wd{font-size:8.5px;font-weight:700;color:#C6AB98;margin-top:1px;}
+.d-body{flex:1;min-width:0;}
+.d-t{font-size:13px;font-weight:700;color:var(--text);letter-spacing:-0.4px;line-height:1.45;}
+.d-m{margin-top:6px;display:flex;align-items:center;gap:6px;font-size:10px;font-weight:500;color:#B3947F;flex-wrap:wrap;letter-spacing:-0.1px;}
+.d-m b{color:#8C6759;font-weight:800;}
+.d-dot{width:4px;height:4px;border-radius:50%;background:#D8C0AC;display:block;flex-shrink:0;}
+.d-dot.live{background:var(--accent);box-shadow:0 0 0 3px rgba(242,132,110,0.14);}
+.d-join{margin-top:8px;display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;color:var(--accent-d);letter-spacing:-0.2px;}
+.d-join .ar{font-size:11px;font-weight:700;margin-top:-1px;}
+.d-hit .v-stamp{align-self:center;margin-left:2px;}
+.d-e > div[id^="voteDetail_"]{padding:0 12px 8px;}
+/* 하단 플로팅 알약 탭바 */
+.bnav{position:absolute;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom, 0px));height:60px;border-radius:30px;background:rgba(255,255,255,0.95);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid #F7E7D6;box-shadow:0 12px 30px rgba(170,112,80,0.16), 0 2px 6px rgba(170,112,80,0.06);display:flex;align-items:center;padding:0 6px;z-index:60;}
+.bn-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;padding:0;position:relative;font-family:'Pretendard',sans-serif;}
+.bn-ic{width:auto;height:auto;border-radius:0;background:none;font-size:15px;line-height:1;filter:grayscale(0.4);opacity:0.55;transition:all 0.15s;display:block;}
+.bn-lb{font-size:8.5px;font-weight:700;color:#B2947F;letter-spacing:-0.1px;white-space:nowrap;}
+.bn-item.on .bn-ic{background:none;filter:none;opacity:1;}
+.bn-item.on .bn-lb{color:var(--accent-d);font-weight:800;}
+.bn-item.on::before{content:"";position:absolute;top:-7px;width:4px;height:4px;border-radius:50%;background:var(--accent);}
+.bn-newdot{top:-2px;left:calc(50% + 8px);}
+.bn-newbadge{top:-3px;left:calc(50% + 9px);}
+/* 하트 FAB: 플로팅 탭바 위로 */
+#heartFab{bottom:calc(92px + env(safe-area-inset-bottom, 0px));}
+/* 달력·연차 세그먼트 → 얇은 밑줄 탭 */
+.seg{background:transparent;border-bottom:1px solid var(--line,#EFDFCF);padding:6px 24px 0;gap:22px;}
+.seg-btn{flex:0 0 auto;position:relative;padding:0 0 10px;border:none;background:none;border-radius:0;font-size:12.5px;font-weight:700;color:#B69785;box-shadow:none;}
+.seg-btn.on{background:none;color:#37231D;font-weight:800;border:none;box-shadow:none;}
+.seg-btn.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent-d);border-radius:2px;}
+
 </style>
 
 <!-- Firebase SDK -->
@@ -415,25 +510,16 @@ document.addEventListener('keydown',e=>{
 
   <div class="main">
 
-    <!-- ▌상단 미니멀 헤더 ▌ -->
+    <!-- ▌상단 미니 바 (레이아웃 3 감성 다이어리) ▌ -->
     <div class="topbar">
-      <div class="tb-row">
-        <div class="logo">31</div>
-        <div class="tb-txt">
-          <div class="tb-name" id="headerName"></div>
-          <div class="tb-sub" id="headerRole"></div>
-          <!-- ▌이번 주 출석 현황 (사원 로그인 시) — loadHeaderWeeklyAtt가 그림 ▌ -->
-          <div class="tb-att" id="headerWeeklyAtt"></div>
+      <div class="wm">
+        <div class="wm-l">떠리원 31</div>
+        <div class="wm-r">
+          <button class="wm-btn" id="reloadBtn" onclick="forceReload()" ondblclick="hardUpdate()" title="새로고침 (길게 누르면 강제 업데이트)" aria-label="새로고침">새로고침</button>
+          <i class="wm-dot"></i>
+          <button class="wm-btn" onclick="logout()" aria-label="나가기">나가기</button>
         </div>
-        <button class="icon-btn" id="reloadBtn" onclick="forceReload()" ondblclick="hardUpdate()" title="탭: 새로고침 · 더블탭/길게: 강제 업데이트" aria-label="새로고침">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#B98A6B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
-        </button>
-        <button class="icon-btn" onclick="logout()" title="나가기" aria-label="나가기">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C99C8C" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></svg>
-        </button>
       </div>
-      <!-- ▌부서 선택 알약 (renderGroupSelectBar가 그림) ▌ -->
-      <div class="pills" id="groupSelectInner"></div>
     </div>
 
     <!-- ▌달력 / 연차·경품 세그먼트 ▌ -->
@@ -1971,7 +2057,9 @@ async function loadGroups(){
 
 function renderGroupSelectBar(){
   const bar = document.getElementById('groupSelectInner');
-  if(!bar) return;
+  const groupColor = _currentDept ? (groups[_currentDept]?.color||'#F2846E') : '#F2846E';
+  // CSS 변수만 변경 - 인라인 스타일 건드리지 않음
+  document.documentElement.style.setProperty('--group-color', groupColor);
 
   // 그룹 탭 보이기/숨기기
   document.querySelectorAll('.group-only').forEach(b=>{
@@ -1991,10 +2079,8 @@ function renderGroupSelectBar(){
     loadHome();
   }
 
-  const groupColor = _currentDept ? (groups[_currentDept]?.color||'#F2846E') : '#F2846E';
-
-  // CSS 변수만 변경 - 인라인 스타일 건드리지 않음
-  document.documentElement.style.setProperty('--group-color', groupColor);
+  // 탭이 페이지 안에 없으면(달력·관리 등) 여기서 끝
+  if(!bar) return;
 
   let html = '';
   // 'order 필드 기준 정렬, 없으면 키 순
@@ -2005,10 +2091,11 @@ function renderGroupSelectBar(){
   });
   const standalone = ['calendar','leave','status','warn','settings','noti','sales'];
   const isStandalone = standalone.includes(_currentTab) || _currentTab==='more';
+  const _tabCnt = ((_currentTab==='home'||_currentTab==='dept') && typeof window._groupTabCount==='number') ? window._groupTabCount : null;
   sortedGroups.forEach(([gid,g])=>{
     const active = !isStandalone && _currentDept===gid;
     const locked = (g.groupLock && CU?.role!=='admin' && !localStorage.getItem('groupUnlocked_'+gid));
-    html += `<button class="pill${active?' on':''}" style="--c:${g.color||'#F2846E'}" onclick="selectGroup('${gid}')"><span class="dot"></span>${locked?'🔒 ':''}${escH(g.name)}</button>`;
+    html += `<button class="gtab${active?' on':''}" onclick="selectGroup('${gid}')"${locked?' style="opacity:.75"':''}>${locked?'🔒 ':''}${escH(g.name)}${(active&&_tabCnt!==null)?`<span class="n">${_tabCnt}</span>`:''}</button>`;
   });
   bar.innerHTML = html;
 }
@@ -2243,6 +2330,8 @@ function _buildNoticeHTML(notices, noticeComments){
   }).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0)):[];
 
   let html='<div style="padding:14px 0 80px">';
+  // 그룹 전환 탭 (공지 화면에서도 부서 필터 유지)
+  html+='<div class="gtabs" id="groupSelectInner"></div>';
   if(isAdmin){
     html+=`<div style="padding:0 14px 12px;display:flex;gap:8px">`;
     html+=`<button onclick="openNoticeModal('feed')" style="flex:1;background:#F2846E;color:white;border:none;border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer">📢 공지 작성</button>`;
@@ -2264,6 +2353,7 @@ async function loadNoticePage(){
   // 캐시가 있으면 네트워크 기다리지 않고 즉시 화면부터 그림 (탭 전환 체감 지연 제거)
   if(_cachedData.notices){
     mb.innerHTML=_buildNoticeHTML(_cachedData.notices, _cachedData.noticeComments||{});
+    try{ renderGroupSelectBar(); }catch(e){}
   }
 
   const [notices, noticeComments] = await Promise.all([
@@ -2281,6 +2371,7 @@ async function loadNoticePage(){
   // 그 사이 다른 탭으로 이동했으면 최신 데이터로 덮어쓰지 않음
   if(_currentTab!==_tabAtCall || _currentTab!=='notice') return;
   mb.innerHTML=_buildNoticeHTML(notices, noticeComments);
+  try{ renderGroupSelectBar(); }catch(e){}
 }
 
 function renderNoticeCard(nid,n,allComments){
@@ -2962,6 +3053,9 @@ Object.entries(gameMembers).forEach(([k,m])=>{
 const selectedGName = _currentDept ? groups[_currentDept]?.name : null;
 
 let html=`<div style="padding-bottom:80px">`;
+// 그룹 전환 탭 (멤버 탭을 유지한 채 부서만 전환)
+window._groupTabCount = null;
+html+=`<div class="gtabs" id="groupSelectInner"></div>`;
 // 고정 검색창
 html+=`<div style="padding:10px 14px 8px">`;
 html+=`<input id="memberSearch" type="text" placeholder="🔍 이름으로 검색..." oninput="filterMembers()" style="width:100%;padding:11px 16px;border:1.5px solid var(--border);border-radius:12px;font-size:14px;background:white;outline:none;box-sizing:border-box">`;
@@ -3025,6 +3119,8 @@ if(curGid2 && groupMembersData2[curGid2] && groupMembersData2[curGid2].length>0)
 
 html+=`</div></div>`;
 mb.innerHTML=html;
+// 그룹 탭 다시 그리기(페이지가 새로 그려져 탭 컨테이너가 새로 생김)
+try{ renderGroupSelectBar(); }catch(e){}
 }
 
 function toggleMemberGroup2(gName){
@@ -4072,12 +4168,12 @@ async function renderCalendar(){
   const resultColor={'완료':'#5DB88A','프패':'#FFB347','공게':'#5B9BD5','봉사':'#A78BFA','노피드':'#94a3b8','투피드':'#f59e0b'};
 
   let html='<div style="padding-bottom:60px">';
-  // 그룹 필터 탭
-  html+=`<div style="display:flex;gap:6px;padding:10px 14px 0;overflow-x:auto;scrollbar-width:none">`;
-  html+=`<button onclick="setCalGroup('all')" style="flex:0 0 auto;padding:5px 12px;border:none;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;background:${_calGroup==='all'?'#F2846E':'#FFF1E4'};color:${_calGroup==='all'?'white':'#F2846E'}">전체</button>`;
+  // 그룹 필터 탭 (레이아웃 3 얇은 밑줄 탭)
+  html+=`<div class="gtabs" style="margin-top:6px">`;
+  html+=`<button class="gtab${_calGroup==='all'?' on':''}" onclick="setCalGroup('all')">전체</button>`;
   Object.entries(groups).forEach(([gid,g])=>{
     const isActive = _calGroup===gid;
-    html+=`<button onclick="setCalGroup('${gid}')" style="flex:0 0 auto;padding:5px 12px;border:none;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;background:${isActive?'#E8705A':'#FCEEE3'};color:${isActive?'white':'#E8705A'}">${escH(g.name)}</button>`;
+    html+=`<button class="gtab${isActive?' on':''}" onclick="setCalGroup('${gid}')">${escH(g.name)}</button>`;
   });
   html+=`</div>`;
   html+=`<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px 8px">`;
@@ -4352,9 +4448,8 @@ async function loadDeptPage(gid){
   const _r = parseInt(_hex.slice(0,2),16), _gg = parseInt(_hex.slice(2,4),16), _b = parseInt(_hex.slice(4,6),16);
   const _bgTint = `rgba(${_r},${_gg},${_b},0.10)`;
   const _gName = groups[gid]?.name || '';
-  let html=`<div style="padding:0 0 26px">`;
-  html+=`<div class="home-pad">`;
-  // ── 오늘 액션 카드 (실제 DB 데이터만 사용) ──
+  let html=``;
+  // ── 오늘 액션 데이터 (실제 DB 데이터만 사용) ──
   const _tvAll = list.filter(([vid,v])=>{ try{ return (v.date===todayStr) || ((typeof getTitleDate==='function') && getTitleDate(v)===todayStr); }catch(e){ return false; } });
   const _startVotes = _tvAll.filter(([,v])=>/출근|시작/.test(v.title||''));
   const _endVotes   = _tvAll.filter(([,v])=>/퇴근|완료/.test(v.title||''));
@@ -4377,22 +4472,42 @@ async function loadDeptPage(gid){
     if(_myStartOpt) break;
   }
   const _myEndDone = _endVotes.some(([vid,v])=> v.imageUpload ? (((v.images||{})[_myNm]||[]).length>0) : ((v.responses||{})[_myNm]!==undefined));
-  html+=`<div class="ac-card">`;
-  html+=`<div class="ac-head"><div class="ac-date">${_todayLabelK()}</div>`;
-  if(_liveStart) html+=`<div class="ac-live"><i></i>출근 투표 진행중</div>`;
-  else html+=`<div class="ac-live" style="color:#A98B7C;background:#F6ECE2"><i style="background:#C9AC98"></i>${_tvAll.length?'오늘 투표 마감':'오늘 투표 없음'}</div>`;
-  html+=`</div>`;
-  if(isAdmin){
-    html+=`<div class="ac-btns">`;
-    html+=`<button class="ac-btn start" onclick="openVoteModal(null,'${gid}','start')"><span style="font-size:16px">🌅</span>업무 시작</button>`;
-    html+=`<button class="ac-btn end" onclick="openVoteModal(null,'${gid}','end')"><span style="font-size:16px">🌙</span>업무 완료</button>`;
+
+  // ══ 레이아웃 3 · 감성 다이어리 상단 (인사말 → 이번 주 참여 → 오늘 한 줄 → 그룹 탭) ══
+  const _wdArr=['일','월','화','수','목','금','토'];
+  const _wdNow=_wdArr[new Date().getDay()];
+  const _liveN=list.filter(([,v])=>_isLiveV(v)).length;
+  const _prefix={일:'포근한',월:'새로 시작하는',화:'차분한',수:'나른한',목:'조금 지친',금:'반가운',토:'조용한'}[_wdNow]||'조용한';
+  const _note = _liveN>0
+    ? `${_prefix} ${_wdNow}요일이에요. 아직 마감 전인 투표 ${_liveN}개가 기다리고 있어요.`
+    : `${_prefix} ${_wdNow}요일이에요. 지금은 열려 있는 투표가 없어요. 잠깐 쉬어가도 좋아요.`;
+  const _myDisplay=(CU?.name||'').trim()||'회원';
+  html+=`<div class="home-wrap">`;
+  html+=`<div class="greet"><div class="g-date">${_todayLabelK()}</div>`;
+  html+=`<div class="g-h">오늘도 반가워요,<br>${escH(_myDisplay)}님 <span class="em">🍑</span></div>`;
+  html+=`<div class="g-note">${_note}</div></div>`;
+  // 이번 주 참여 동그라미 카드 (골격 → loadHeaderWeeklyAtt가 실제 attendance로 체움)
+  const _wkMon = new Date(getWeekKey(todayStr)+'T00:00:00');
+  const _wkTi = (new Date().getDay()+6)%7;
+  let _wkSkel='';
+  for(let i=0;i<7;i++){ const _d=new Date(_wkMon); _d.setDate(_wkMon.getDate()+i); _wkSkel+=`<div class="day${i===_wkTi?' today':''}"><div class="d">${['월','화','수','목','금','토','일'][i]}</div><div class="c"></div></div>`; }
+  html+=`<div class="weekcard" id="weekCard"><div class="week-top"><div class="wt">이번 주 참여</div><div class="flame mute">이번 주 —</div></div><div class="days">${_wkSkel}</div></div>`;
+  // 오늘 한 줄 (관리자: 업무시작/완료 버튼 · 사원: 오늘 출근 상태)
+  if(isAdmin || _tvAll.length || _myStartOpt || _myEndDone){
+    html+=`<div class="today"><div class="today-row">`;
+    if(isAdmin){
+      html+=`<div class="today-l"><i class="${_liveStart?'live':''}"></i>${_liveStart?'출근 투표 진행중':(_tvAll.length?'오늘 투표 마감':'오늘 투표 없음')}</div>`;
+      html+=`<div class="today-btns"><button class="today-btn start" onclick="openVoteModal(null,'${gid}','start')">🌅 업무시작</button><button class="today-btn end" onclick="openVoteModal(null,'${gid}','end')">🌙 업무완료</button></div>`;
+    } else {
+      html+=`<div class="today-l"><i class="${_liveStart?'live':''}"></i>${_myStartOpt?`오늘 출근: <b>${escH(_myStartOpt)}</b>`:(_startVotes.length?'오늘 출근 투표에 아직 참여하지 않았어요':'오늘은 출근 투표가 없어요')}</div>`;
+      if(_myEndDone) html+=`<span class="today-chip">퇴근완료</span>`;
+    }
+    html+=`</div>`;
+    if(_tvAll.length && (_startCnt||_endCnt||_leaveCnt)) html+=`<div class="today-foot"><span>출근 <b>${_startCnt}명</b></span><span class="bar"></span><span>퇴근 <b>${_endCnt}명</b></span><span class="bar"></span><span>연차·당직 <b>${_leaveCnt}명</b></span></div>`;
     html+=`</div>`;
   }
-  html+=`<div class="ac-me">${_myStartOpt?`<span style="font-size:13px">✅</span>오늘 출근: <b style="color:var(--accent-d)">${escH(_myStartOpt)}</b>`:`<span style="font-size:13px">🌅</span>오늘 출근 투표에 아직 참여하지 않았어요`}${_myEndDone?`<span style="margin-left:auto;font-size:10px;font-weight:800;color:#A87327;background:#FFFBF0;border:1px solid #EDD9B0;border-radius:6px;padding:3px 7px">퇴근완료</span>`:''}</div>`;
-  if(_tvAll.length){
-    html+=`<div class="ac-foot"><span>출근 <b>${_startCnt}명</b></span><span class="bar"></span><span>퇴근 <b>${_endCnt}명</b></span><span class="bar"></span><span>연차·당직 <b>${_leaveCnt}명</b></span></div>`;
-  }
-  html+=`</div>`;
+  window._groupTabCount = list.length;
+  html+=`<div class="gtabs" id="groupSelectInner"></div>`;
   // ── 공지 슬라이드 배너 (사원만 표시, 이 그룹 + 전체 공지) ──
   if(!isAdmin) try{
     const allNotices = _preloadedNotices;
@@ -4402,7 +4517,7 @@ async function loadDeptPage(gid){
           .sort((a,b)=>(b[1].time||0)-(a[1].time||0))
       : [];
     if(noticeList.length>0){
-      html+=`<div style="padding:0 0 10px">`;
+      html+=`<div class="notice-wrap">`;
       html+=`<div id="noticeSlider_${gid}" style="background:#F2846E;border-radius:12px;overflow:hidden">`;
       noticeList.forEach(([nid,n],i)=>{
         const body=(n.body||'').replace(/\n/g,' ');
@@ -4418,9 +4533,11 @@ async function loadDeptPage(gid){
       if(noticeList.length>1) _startNoticeSlide(gid, noticeList.length);
     }
   }catch(e){}
-  html+=`<div class="sec-h"><div class="l">투표 <span>${list.length}</span></div><div class="r">${escH(_gName)} 그룹</div></div>`;
+  html+=`<div class="entries">`;
   if(list.length===0){
-    mb.innerHTML=html+'<div class="empty"><div class="empty-icon">📋</div>이 부서의 투표가 없습니다</div></div>';
+    mb.innerHTML=html+'<div class="empty" style="padding:26px 0 40px"><div class="empty-icon">📋</div>이 부서의 투표가 없습니다</div></div>';
+    try{ renderGroupSelectBar(); }catch(e){}
+    try{ if(typeof loadHeaderWeeklyAtt==='function') loadHeaderWeeklyAtt(); }catch(e){}
     return;
   }
   // 내가 시작 투표에서 연차(프패) 쓴 날짜 모음 → 완료 도장에 사용
@@ -4493,22 +4610,30 @@ async function loadDeptPage(gid){
       const stampText = isEnd2 ? '퇴근완료' : '출근완료';
       stampHtml = `<span class="v-stamp${isEnd2?' end':''}">${stampText}</span>`;
     }
-    html+=`<div class="v-card${isClosed2?'':' live'}">`;
-    html+=`<div class="v-hit" onclick="toggleVoteDetail('${vid2}')">`;
-    html+=`<div class="v-ico">${badge}</div>`;
-    html+=`<div class="v-body">`;
-    html+=`<div class="v-title">${escH(v2.title||'')}</div>`;
-    html+=`<div class="v-meta"><span class="tag ${isClosed2?'close':'live'}">${isClosed2?'마감':'진행중'}</span><span class="v-cnt"><b>${resCount}명</b> 참여</span></div>`;
+    // 다이어리 왼쪽 날짜 열 (투표 제목의 날짜 → 없으면 vote.date)
+    const _vDateStr = ((typeof getTitleDate==='function') ? getTitleDate(v2) : '') || v2.date || '';
+    const _vD = _vDateStr ? new Date(_vDateStr+'T00:00:00') : null;
+    const _moTxt = _vD ? ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][_vD.getMonth()] : '';
+    const _ddTxt = _vD ? String(_vD.getDate()) : '';
+    const _wdTxt = _vD ? ['일','월','화','수','목','금','토'][_vD.getDay()] : '';
+    html+=`<div class="d-e${isClosed2?'':' live'}">`;
+    html+=`<div class="d-hit" onclick="toggleVoteDetail('${vid2}')">`;
+    html+=`<div class="d-date"><div class="mo">${_moTxt}</div><div class="dd">${_ddTxt}</div><div class="wd">${_wdTxt}</div></div>`;
+    html+=`<div class="d-body">`;
+    html+=`<div class="d-t">${escH(v2.title||'')}</div>`;
+    html+=`<div class="d-m"><span class="d-dot${isClosed2?'':' live'}"></span>${isClosed2?'마감':'진행중'}<span class="d-dot"></span><b>${resCount}명</b> 참여${isClosed2?'':`<span class="d-dot"></span>${(v2.time?`${v2.time} 마감`:'자유 참여')}`}</div>`;
+    if(!isClosed2) html+=`<div class="d-join">참여하기 <span class="ar">›</span></div>`;
     html+=`</div>`;
     html+=stampHtml;
-    html+=`<div class="v-chev">›</div>`;
     html+=`</div>`;
-    html+=`<div id="voteDetail_${vid2}" style="display:none;border-top:1px solid var(--hair)"></div>`;
+    html+=`<div id="voteDetail_${vid2}" style="display:none"></div>`;
     html+=`</div>`;
   });
-  html+='</div>'; // home-pad
-  html+='</div>'; // outer
+  html+='</div>'; // entries
+  html+='</div>'; // home-wrap
   mb.innerHTML=html;
+  try{ renderGroupSelectBar(); }catch(e){}
+  try{ if(typeof loadHeaderWeeklyAtt==='function') loadHeaderWeeklyAtt(); }catch(e){}
   };
 
   const [votes, _preloadedNotices] = await Promise.all([
@@ -4536,26 +4661,50 @@ function _startNoticeSlide(gid, count){
 function goNoticeTab(){ goTab('notice'); }
 
 async function loadHeaderWeeklyAtt(){
-  const el = document.getElementById('headerWeeklyAtt');
-  if(!el||!CU||CU.role==='admin'){ if(el) el.style.display='none'; return; }
+  // '이번 주 참여' 동그라미 카드 (#weekCard) — 실제 attendance DB (이번 주 · 내 기록)
+  const el = document.getElementById('weekCard');
+  if(!el) return;
   try{
-    const myKey = CU.name||'';
+    const myKey = CU?.name||'';
+    if(!myKey){ el.style.display='none'; return; }
     const mondayStr = getWeekKey(todayStr);
-    // 이번 주만 그룹별로 병렬 읽기 (attendance 전체 대신 -> 기록이 몇 달 누적돼도 안 느려짐)
-    const gEntries = Object.entries(groups);
+    const gEntries = Object.entries(groups||{});
     const weeks = await Promise.all(gEntries.map(([gid])=>dbGet(`attendance/${gid}/${mondayStr}`)));
-    let html = '';
-    gEntries.forEach(([gid,g],i)=>{
-      const weekData = weeks[i] || {};
-      const myDays = Object.keys(weekData[myKey]||{}).filter(d=>weekData[myKey][d]);
-      const total = 7;
-      const cnt = myDays.length;
-      const c = g.color||'var(--accent)';
-      html += `<span class="att-chip${cnt>=total?' full':''}" style="--c:${c}"><i class="ad"></i>${escH(g.name||'')} <b>${cnt}/${total}</b></span>`;
+    // 이름 표기 차이(★·공백) 무시하고 내 기록 모으기
+    const norm = s=>String(s||'').replace(/[★*\s]/g,'');
+    const my = norm(myKey);
+    const done = {};
+    weeks.forEach(w=>{
+      Object.entries(w||{}).forEach(([nm,dm])=>{
+        if(norm(nm)!==my) return;
+        Object.entries(dm||{}).forEach(([d,val])=>{ if(val) done[d]=val; });
+      });
     });
-    el.innerHTML = html;
-    el.style.display = html ? 'flex' : 'none';
-  }catch(e){ if(el) el.style.display='none'; }
+    // 이번 주 월~일
+    const mon = new Date(mondayStr+'T00:00:00');
+    const wl=['월','화','수','목','금','토','일'];
+    const ti=(new Date().getDay()+6)%7;
+    const days=[];
+    for(let i=0;i<7;i++){
+      const d=new Date(mon); d.setDate(mon.getDate()+i);
+      const ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      days.push({ds,lb:wl[i],today:i===ti});
+    }
+    let cnt=0; days.forEach(d=>{ if(done[d.ds]) cnt++; });
+    // 연속 출근: 오늘(아직이면 어제)부터 거꾸로 이번 주 안에서
+    let streak=0, i=ti;
+    if(!done[days[ti].ds]) i=ti-1;
+    for(; i>=0; i--){ if(done[days[i].ds]) streak++; else break; }
+    const badge = streak>=2 ? `🔥 ${streak}일 연속 출근` : `이번 주 ${cnt}/7`;
+    const badgeCls = streak>=2 ? 'flame' : 'flame mute';
+    let circles='';
+    days.forEach(d=>{
+      const isDone=!!done[d.ds];
+      circles += `<div class="day${isDone?' done':''}${d.today?' today':''}"><div class="d">${d.lb}</div><div class="c">${isDone?'✓':''}</div></div>`;
+    });
+    el.innerHTML = `<div class="week-top"><div class="wt">이번 주 참여</div><div class="${badgeCls}">${badge}</div></div><div class="days">${circles}</div>`;
+    el.style.display='';
+  }catch(e){ console.warn('weekCard load error', e); }
 }
 
 async function toggleVoteDetail(vid){
