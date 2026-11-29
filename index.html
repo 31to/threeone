@@ -355,14 +355,15 @@ div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-ra
 .week-top .wt{font-size:10.5px;font-weight:800;color:var(--text2);letter-spacing:-0.1px;}
 .flame{font-size:9.5px;font-weight:800;color:#E0674C;background:#FFEDE7;border-radius:999px;padding:4px 9px;white-space:nowrap;letter-spacing:-0.2px;}
 .flame.mute{color:#B3947F;background:#F8EEE4;}
-.days{display:flex;justify-content:space-between;}
-.day{display:flex;flex-direction:column;align-items:center;gap:5px;}
-.day .d{font-size:8.5px;font-weight:700;color:var(--text3);letter-spacing:0;}
-.day .c{width:22px;height:22px;border-radius:50%;background:#F7EADD;display:flex;align-items:center;justify-content:center;font-size:11px;color:#C9AC98;font-weight:800;line-height:1;}
+.days{display:flex;justify-content:space-between;align-items:flex-start;}
+.day{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;height:40px;}
+.day .d{font-size:8.5px;font-weight:700;color:var(--text3);letter-spacing:0;line-height:13px;height:13px;}
+.day .c{width:22px;height:22px;flex:0 0 22px;border-radius:50%;background:#F7EADD;display:flex;align-items:center;justify-content:center;font-size:11px;color:#C9AC98;font-weight:800;line-height:1;}
 .day.done .c{background:linear-gradient(135deg,#F9B49F,#F2846E);color:#fff;box-shadow:0 2px 6px rgba(242,132,110,0.28);}
-.day.today .c{background:#fff;border:2px solid var(--accent-d);color:var(--accent-d);}
-.day.today .d{color:var(--accent-d);font-weight:800;}
-.day.today.done .c{border:none;color:#fff;}
+/* 오늘 칸 — 클래스명을 day-today로 분리(.today 블록 규칙과 겹쳐 아래로 밀리던 문제) */
+.day.day-today .c{background:#fff;border:2px solid var(--accent-d);color:var(--accent-d);}
+.day.day-today .d{color:var(--accent-d);font-weight:800;}
+.day.day-today.done .c{border:none;color:#fff;}
 /* 오늘 한 줄 (관리자 업무시작/완료 · 사원 오늘 출근) */
 .today{margin:12px 22px 0;display:flex;flex-direction:column;gap:7px;}
 .today-row{display:flex;align-items:center;gap:8px;min-width:0;}
@@ -4496,8 +4497,8 @@ async function loadDeptPage(gid){
   const _wkMon = new Date(getWeekKey(_todayLocalStr())+'T00:00:00');
   const _wkTi = (new Date().getDay()+6)%7;
   let _wkSkel='';
-  for(let i=0;i<7;i++){ const _d=new Date(_wkMon); _d.setDate(_wkMon.getDate()+i); _wkSkel+=`<div class="day${i===_wkTi?' today':''}"><div class="d">${['월','화','수','목','금','토','일'][i]}</div><div class="c"></div></div>`; }
-  html+=`<div class="weekcard" id="weekCard"><div class="week-top"><div class="wt">이번 주 참여</div><div class="flame mute">이번 주 —</div></div><div class="days">${_wkSkel}</div></div>`;
+  for(let i=0;i<7;i++){ const _d=new Date(_wkMon); _d.setDate(_wkMon.getDate()+i); _wkSkel+=`<div class="day${i===_wkTi?' day-today':''}"><div class="d">${['월','화','수','목','금','토','일'][i]}</div><div class="c"></div></div>`; }
+  if(!isAdmin) html+=`<div class="weekcard" id="weekCard"><div class="week-top"><div class="wt">이번 주 참여</div><div class="flame mute">이번 주 —</div></div><div class="days">${_wkSkel}</div></div>`;
   // 오늘 한 줄 (관리자: 업무시작/완료 버튼 · 사원: 오늘 출근 상태)
   if(isAdmin || _tvAll.length || _myStartOpt || _myEndDone){
     html+=`<div class="today"><div class="today-row">`;
@@ -4667,23 +4668,34 @@ function _startNoticeSlide(gid, count){
 function goNoticeTab(){ goTab('notice'); }
 
 async function loadHeaderWeeklyAtt(){
-  // '이번 주 참여' 동그라미 카드 (#weekCard) — 실제 attendance DB (이번 주 · 내 기록)
+  // '이번 주 참여' 동그라미 카드 (#weekCard) — 지금 보고 있는 그룹의 attendance DB (이번 주 · 내 기록)
   const el = document.getElementById('weekCard');
   if(!el) return;
   try{
     const myKey = CU?.name||'';
     if(!myKey){ el.style.display='none'; return; }
+    // attendance는 그룹별로 따로 기록된다 → 다른 그룹 기록까지 합치면 안 한 날도 참여로 보인다. 지금 선택된 그룹만 본다.
+    const gid = (_currentDept && groups && groups[_currentDept]) ? _currentDept : '';
+    if(!gid){ el.style.display='none'; return; }
     const mondayStr = getWeekKey(_todayLocalStr());
-    const gEntries = Object.entries(groups||{});
-    const weeks = await Promise.all(gEntries.map(([gid])=>dbGet(`attendance/${gid}/${mondayStr}`)));
+    // 원본 crew31 attendance 값 중 '그날 그룹 활동을 실제로 한' 값만 참여로 인정
+    //  · 참여(시작만) · 완료(시작+완료) · 확인증(출석 인정) · 지각 · 공게(2인) · 봉사(열정페이) · 노피드(재능기부) · 투피드(2배)
+    //  · 프패(연차) · 당직 · 누락 · 미참여 · 결근 은 활동을 안 한 날 → 동그라미 비움
+    const ATT_OK = new Set(['참여','완료','확인증','지각','공게','봉사','노피드','투피드']);
+    const week = await dbGet(`attendance/${gid}/${mondayStr}`);
+    if(_currentDept !== gid) return; // 보는 그룹이 바뀌었으면 낡은 결과로 덮지 않음
     // 이름 표기 차이(★·공백) 무시하고 내 기록 모으기
     const norm = s=>String(s||'').replace(/[★*\s]/g,'');
     const my = norm(myKey);
-    const done = {};
-    weeks.forEach(w=>{
-      Object.entries(w||{}).forEach(([nm,dm])=>{
-        if(norm(nm)!==my) return;
-        Object.entries(dm||{}).forEach(([d,val])=>{ if(val) done[d]=val; });
+    const done = {};   // 날짜 → 참여로 인정된 값
+    const mark = {};   // 날짜 → 그날 기록된 값(참여 아니어도: 프패·당직 등)
+    Object.entries(week||{}).forEach(([nm,dm])=>{
+      if(norm(nm)!==my) return;
+      Object.entries(dm||{}).forEach(([d,val])=>{
+        const v = (typeof val==='string') ? val.trim() : '';
+        if(!v) return;
+        mark[d]=v;
+        if(ATT_OK.has(v)) done[d]=v;
       });
     });
     // 이번 주 월~일
@@ -4706,7 +4718,8 @@ async function loadHeaderWeeklyAtt(){
     let circles='';
     days.forEach(d=>{
       const isDone=!!done[d.ds];
-      circles += `<div class="day${isDone?' done':''}${d.today?' today':''}"><div class="d">${d.lb}</div><div class="c">${isDone?'✓':''}</div></div>`;
+      const note = isDone ? done[d.ds] : (mark[d.ds]||'');
+      circles += `<div class="day${isDone?' done':''}${d.today?' day-today':''}"${note?` title="${escH(d.ds.slice(5).replace('-','/'))} ${escH(note)}"`:''}><div class="d">${d.lb}</div><div class="c">${isDone?'✓':''}</div></div>`;
     });
     el.innerHTML = `<div class="week-top"><div class="wt">이번 주 참여</div><div class="${badgeCls}">${badge}</div></div><div class="days">${circles}</div>`;
     el.style.display='';
