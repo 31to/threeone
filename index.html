@@ -4464,6 +4464,7 @@ async function loadDeptPage(gid){
   },0);
   const _isLiveV=(v)=> !v.closed && !(v.date&&v.time&&Date.now()>new Date(v.date+'T'+v.time).getTime());
   const _liveStart = _startVotes.some(([,v])=>_isLiveV(v));
+  const _anyLive = _tvAll.some(([,v])=>_isLiveV(v));
   const _myNm = CU?.name||'';
   let _myStartOpt=null;
   for(const [vid,v] of _startVotes){
@@ -4496,10 +4497,10 @@ async function loadDeptPage(gid){
   if(isAdmin || _tvAll.length || _myStartOpt || _myEndDone){
     html+=`<div class="today"><div class="today-row">`;
     if(isAdmin){
-      html+=`<div class="today-l"><i class="${_liveStart?'live':''}"></i>${_liveStart?'출근 투표 진행중':(_tvAll.length?'오늘 투표 마감':'오늘 투표 없음')}</div>`;
+      html+=`<div class="today-l"><i class="${_anyLive?'live':''}"></i>${_anyLive?'오늘 투표 진행중':(_tvAll.length?'오늘 투표 마감':'오늘 투표 없음')}</div>`;
       html+=`<div class="today-btns"><button class="today-btn start" onclick="openVoteModal(null,'${gid}','start')">🌅 업무시작</button><button class="today-btn end" onclick="openVoteModal(null,'${gid}','end')">🌙 업무완료</button></div>`;
     } else {
-      html+=`<div class="today-l"><i class="${_liveStart?'live':''}"></i>${_myStartOpt?`오늘 출근: <b>${escH(_myStartOpt)}</b>`:(_startVotes.length?'오늘 출근 투표에 아직 참여하지 않았어요':'오늘은 출근 투표가 없어요')}</div>`;
+      html+=`<div class="today-l"><i class="${_anyLive?'live':''}"></i>${_myStartOpt?`오늘 출근: <b>${escH(_myStartOpt)}</b>`:(_startVotes.length?'오늘 출근 투표에 아직 참여하지 않았어요':'오늘은 출근 투표가 없어요')}</div>`;
       if(_myEndDone) html+=`<span class="today-chip">퇴근완료</span>`;
     }
     html+=`</div>`;
@@ -4622,7 +4623,7 @@ async function loadDeptPage(gid){
     html+=`<div class="d-body">`;
     html+=`<div class="d-t">${escH(v2.title||'')}</div>`;
     html+=`<div class="d-m"><span class="d-dot${isClosed2?'':' live'}"></span>${isClosed2?'마감':'진행중'}<span class="d-dot"></span><b>${resCount}명</b> 참여${isClosed2?'':`<span class="d-dot"></span>${(v2.time?`${v2.time} 마감`:'자유 참여')}`}</div>`;
-    if(!isClosed2) html+=`<div class="d-join">참여하기 <span class="ar">›</span></div>`;
+    if(!isClosed2) html+=`<div class="d-join">${iJoined?'결과 보기':'참여하기'} <span class="ar">›</span></div>`;
     html+=`</div>`;
     html+=stampHtml;
     html+=`</div>`;
