@@ -2180,6 +2180,11 @@ function _todayLabelK(){
   const _d=new Date(); const _dn=['일','월','화','수','목','금','토'];
   return `${_d.getMonth()+1}월 ${_d.getDate()}일 ${_dn[_d.getDay()]}요일`;
 }
+// 기기 로컬 기준 오늘 날짜(YYYY-MM-DD) — todayStr(UTC 기준)과 달리 새벽에도 날짜가 어긋나지 않음
+function _todayLocalStr(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
 function refreshTopbarSub(){
   const el=document.getElementById('headerRole'); if(!el) return;
   const roleTxt = (CU && CU.role==='admin') ? '인사팀 관리자' : '사원';
@@ -4488,7 +4493,7 @@ async function loadDeptPage(gid){
   html+=`<div class="g-h">오늘도 반가워요,<br>${escH(_myDisplay)}님 <span class="em">🍑</span></div>`;
   html+=`<div class="g-note">${_note}</div></div>`;
   // 이번 주 참여 동그라미 카드 (골격 → loadHeaderWeeklyAtt가 실제 attendance로 체움)
-  const _wkMon = new Date(getWeekKey(todayStr)+'T00:00:00');
+  const _wkMon = new Date(getWeekKey(_todayLocalStr())+'T00:00:00');
   const _wkTi = (new Date().getDay()+6)%7;
   let _wkSkel='';
   for(let i=0;i<7;i++){ const _d=new Date(_wkMon); _d.setDate(_wkMon.getDate()+i); _wkSkel+=`<div class="day${i===_wkTi?' today':''}"><div class="d">${['월','화','수','목','금','토','일'][i]}</div><div class="c"></div></div>`; }
@@ -4668,7 +4673,7 @@ async function loadHeaderWeeklyAtt(){
   try{
     const myKey = CU?.name||'';
     if(!myKey){ el.style.display='none'; return; }
-    const mondayStr = getWeekKey(todayStr);
+    const mondayStr = getWeekKey(_todayLocalStr());
     const gEntries = Object.entries(groups||{});
     const weeks = await Promise.all(gEntries.map(([gid])=>dbGet(`attendance/${gid}/${mondayStr}`)));
     // 이름 표기 차이(★·공백) 무시하고 내 기록 모으기
