@@ -394,7 +394,9 @@ div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-ra
 .d-e{border-bottom:1px solid #F6EADD;}
 .d-e:last-child{border-bottom:none;}
 .d-hit{display:flex;gap:14px;padding:15px 0 16px;cursor:pointer;align-items:flex-start;}
-.d-date{width:44px;flex-shrink:0;padding-top:1px;padding-right:8px;border-right:1px solid #F6EADD;}
+.d-date{width:60px;flex-shrink:0;display:flex;align-items:center;gap:6px;padding-top:1px;padding-right:7px;border-right:1px solid #F6EADD;}
+.d-date .dt{flex-shrink:0;min-width:27px;}
+.d-date .kind{font-size:9.5px;font-weight:800;color:#5D4037;letter-spacing:-0.4px;line-height:1.15;white-space:nowrap;}
 .d-date .mo{font-size:8px;font-weight:800;letter-spacing:1.4px;color:#C9A895;}
 .d-date .dd{font-size:18px;font-weight:800;color:#4A322A;letter-spacing:-0.6px;line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums;}
 .d-e.live .d-date .dd{color:var(--accent-d);}
@@ -1313,7 +1315,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261129-1540';
+const APP_VERSION = '20261129-1645';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -4853,7 +4855,10 @@ async function loadDeptPage(gid){
     const _wdTxt = _vD ? ['일','월','화','수','목','금','토'][_vD.getDay()] : '';
     html+=`<div class="d-e${isClosed2?'':' live'}">`;
     html+=`<div class="d-hit" onclick="toggleVoteDetail('${vid2}')">`;
-    html+=`<div class="d-date"><div class="mo">${_moTxt}</div><div class="dd">${_ddTxt}</div><div class="wd">${_wdTxt}</div></div>`;
+    // 날짜 옆 밤색 표시 — 출근투표/퇴근투표 구분 (그 외 투표는 표시 없음)
+    const _vTitleTxt = v2.title||'';
+    const _vKind = _vTitleTxt.includes('퇴근') ? '퇴근' : _vTitleTxt.includes('출근') ? '출근' : (isEnd2 ? '퇴근' : '');
+    html+=`<div class="d-date"><div class="dt"><div class="mo">${_moTxt}</div><div class="dd">${_ddTxt}</div><div class="wd">${_wdTxt}</div></div>${_vKind?`<span class="kind">${_vKind}</span>`:''}</div>`;
     html+=`<div class="d-body">`;
     html+=`<div class="d-t">${escH(v2.title||'')}</div>`;
     html+=`<div class="d-m"><span class="d-dot${isClosed2?'':' live'}"></span>${isClosed2?'마감':'진행중'}<span class="d-dot"></span><b>${resCount}명</b> 참여${isClosed2?'':`<span class="d-dot"></span>${(v2.time?`${v2.time} 마감`:'자유 참여')}`}</div>`;
