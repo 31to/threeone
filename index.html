@@ -426,6 +426,16 @@ div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-ra
 .seg-btn{flex:0 0 auto;position:relative;padding:0 0 10px;border:none;background:none;border-radius:0;font-size:12.5px;font-weight:700;color:#B69785;box-shadow:none;}
 .seg-btn.on{background:none;color:#37231D;font-weight:800;border:none;box-shadow:none;}
 .seg-btn.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent-d);border-radius:2px;}
+/* ── 업데이트 알림 팝업 (버터크림·피치코랄) ── */
+@keyframes verPop{from{opacity:0;transform:translateY(12px) scale(.965)}to{opacity:1;transform:none}}
+#verPopup{position:fixed;inset:0;z-index:100000;background:rgba(58,38,32,0.42);align-items:center;justify-content:center;padding:22px;}
+#verPopup .ver-card{width:100%;max-width:330px;background:linear-gradient(180deg,#FFFBF2 0%,#FFF1E4 100%);border:1px solid #F3DFCE;border-radius:24px;box-shadow:0 18px 48px rgba(226,112,90,0.28);padding:24px 20px 18px;text-align:center;animation:verPop .26s ease-out;}
+#verPopup .ver-ico{width:56px;height:56px;margin:0 auto 12px;border-radius:18px;background:linear-gradient(135deg,#F2846E,#F9B49F);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 8px 20px rgba(226,112,90,0.3);}
+#verPopup .ver-t{font-size:17px;font-weight:900;color:#3A2620;letter-spacing:-0.3px;}
+#verPopup .ver-d{font-size:12.5px;color:#8C6759;line-height:1.6;margin-top:7px;}
+#verPopup .ver-btns{display:flex;gap:8px;margin-top:18px;}
+#verPopup .ver-later{flex:1;padding:12px;background:#FFF1E4;color:#B0764F;border:1px solid #F3DFCE;border-radius:14px;font-size:13.5px;font-weight:800;}
+#verPopup .ver-now{flex:1.35;padding:12px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;border:none;border-radius:14px;font-size:13.5px;font-weight:900;box-shadow:0 6px 16px rgba(226,112,90,0.3);}
 
 </style>
 
@@ -452,6 +462,19 @@ document.addEventListener('keydown',e=>{
 <div id="updateBanner" style="display:none;position:sticky;top:0;left:0;right:0;z-index:9999;background:#F2846E;color:white;padding:10px 14px;align-items:center;justify-content:space-between;font-size:13px;font-weight:700">
   <span>🔔 새 버전이 있어요</span>
   <button onclick="hardUpdate()" style="background:white;color:#FF5C9D;border:none;border-radius:14px;padding:6px 16px;font-size:12px;font-weight:800;cursor:pointer">업데이트</button>
+</div>
+
+<!-- ══ 업데이트 알림 팝업 (version.json ↔ APP_VERSION 불일치 시) ══ -->
+<div id="verPopup" style="display:none" role="dialog" aria-modal="true" aria-labelledby="verPopupTitle" onclick="if(event.target===this) dismissVersionPopup()">
+  <div class="ver-card">
+    <div class="ver-ico">✨</div>
+    <div class="ver-t" id="verPopupTitle">인트라넷이 새로 업데이트됐어요!</div>
+    <div class="ver-d">최신 화면을 바로 반영할까요?<br>지금 업데이트하면 새 화면으로 새로 열려요.</div>
+    <div class="ver-btns">
+      <button class="ver-later" onclick="dismissVersionPopup()">나중에</button>
+      <button class="ver-now" onclick="applyVersionUpdate()">지금 업데이트</button>
+    </div>
+  </div>
 </div>
 
 <!-- ══ LOGIN ══ -->
@@ -1267,6 +1290,74 @@ async function checkUpdateBanner(){
     }
   }catch(e){}
 }
+
+// ══════════════════════════════════════════════
+// ── 인트라넷 업데이트 알림 팝업 ──
+// 정적 GitHub Pages(아이폰 '홈 화면에 추가' 캐시 포함)에서도 안정적으로 동작하도록
+// 서버의 version.json 과 이 코드의 APP_VERSION 을 비교한다.
+// ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
+//    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
+// ══════════════════════════════════════════════
+const APP_VERSION = '20261129-1455';
+let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
+let _verLatest = '';     // 서버에서 확인된 최신 버전
+
+async function checkVersionPopup(force){
+  const now = Date.now();
+  if(!force && now - _verCheckedAt < 30000) return false;  // 과도한 호출 방지(30초)
+  _verCheckedAt = now;
+  try{
+    const res = await fetch('./version.json?t=' + now, {cache:'no-store'});
+    if(!res.ok) return false;
+    const data = await res.json();
+    const sv = String((data && data.version) || '').trim();
+    if(!sv || sv === APP_VERSION) return false;             // 최신이면 절대 팝업 없음
+    let dismissed = '';
+    try{ dismissed = sessionStorage.getItem('verPopupDismissed') || ''; }catch(e){}
+    if(dismissed === sv) return false;                      // '나중에'를 누른 그 버전은 이번 세션에서 다시 안 띄움
+    _verLatest = sv;
+    const el = document.getElementById('verPopup');
+    if(el) el.style.display = 'flex';
+    return true;
+  }catch(e){ return false; }                                // 네트워크 실패 시 조용히 넘어감(팝업 안 띄움)
+}
+
+function dismissVersionPopup(){
+  const el = document.getElementById('verPopup');
+  if(el) el.style.display = 'none';
+  try{ if(_verLatest) sessionStorage.setItem('verPopupDismissed', _verLatest); }catch(e){}
+}
+
+async function applyVersionUpdate(){
+  const el = document.getElementById('verPopup');
+  if(el) el.style.display = 'none';
+  const target = _verLatest || String(Date.now());
+  _verCheckedAt = 0;
+  // 1) 캐시 삭제
+  try{ if('caches' in window){ const ks = await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(e){}
+  // 2) 옛 서비스워커 해제 (옛 HTML 을 계속 주는 문제 제거)
+  try{
+    if('serviceWorker' in navigator){
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r=>r.unregister().catch(()=>{})));
+    }
+  }catch(e){}
+  // 3) 캐시 무력화 쿼리스트링으로 최신 화면 새로 로드
+  setTimeout(()=>{
+    try{ location.replace(location.pathname + '?v=' + encodeURIComponent(target) + location.hash); }
+    catch(e){ location.reload(); }
+  }, 300);
+}
+
+// 앱 실행 시 1회 + 백그라운드→포그라운드 복귀 시(30초 throttle) 확인
+(function(){
+  const kick = ()=>setTimeout(()=>{ checkVersionPopup(true); }, 600);
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kick);
+  else kick();
+})();
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'visible') checkVersionPopup();
+});
 
 // 새 공지 빨간불: 최신 공지 시각이 마지막으로 본 시각보다 나중이면 점 표시
 async function checkNoticeDot(){
@@ -4678,10 +4769,11 @@ async function loadHeaderWeeklyAtt(){
     const gid = (_currentDept && groups && groups[_currentDept]) ? _currentDept : '';
     if(!gid){ el.style.display='none'; return; }
     const mondayStr = getWeekKey(_todayLocalStr());
-    // 원본 crew31 attendance 값 중 '그날 그룹 활동을 실제로 한' 값만 참여로 인정
-    //  · 참여(시작만) · 완료(시작+완료) · 확인증(출석 인정) · 지각 · 공게(2인) · 봉사(열정페이) · 노피드(재능기부) · 투피드(2배)
-    //  · 프패(연차) · 당직 · 누락 · 미참여 · 결근 은 활동을 안 한 날 → 동그라미 비움
-    const ATT_OK = new Set(['참여','완료','확인증','지각','공게','봉사','노피드','투피드']);
+    // [2026-11-29 확정] 원본 crew31 attendance 값 분류 — 소윤님이 정한 정확한 기준
+    //  · 참여한 날(동그라미 채움): 참여 · 완료 · 투피드 · 지각 · 공게 · 프패(연차) · 당직 · 노피드(재능기부) · 확인증
+    //  · 참여하지 않은 날(동그라미 비움): 봉사(열정페이) · 누락 · 미참여 · 결근 · 아무것도 투표하지 않은 날(기록 없음)
+    const ATT_OK = new Set(['참여','완료','투피드','지각','공게','프패','당직','노피드','확인증']);
+    const ATT_NO = new Set(['봉사','누락','미참여','결근']);
     const week = await dbGet(`attendance/${gid}/${mondayStr}`);
     if(_currentDept !== gid) return; // 보는 그룹이 바뀌었으면 낡은 결과로 덮지 않음
     // 내 기록만 모으기 — '★경력직'과 '경력직'처럼 ★ 있는/없는 이름은 members에 따로 등록된 별개 계정이라 합치지 않는다(원본도 로그인 이름 그대로 조회)
@@ -4694,6 +4786,7 @@ async function loadHeaderWeeklyAtt(){
         const v = (typeof val==='string') ? val.trim() : '';
         if(!v) return;
         mark[d]=v;
+        if(ATT_NO.has(v)) return;  // 봉사(열정페이)·누락·미참여·결근은 툴팁에만 남기고 참여로 치지 않음
         if(ATT_OK.has(v)) done[d]=v;
       });
     });
