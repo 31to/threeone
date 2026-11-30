@@ -366,9 +366,17 @@ div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-ra
 .day .c{width:22px;height:22px;flex:0 0 22px;border-radius:50%;background:#F7EADD;display:flex;align-items:center;justify-content:center;font-size:11px;color:#C9AC98;font-weight:800;line-height:1;}
 .day.done .c{background:linear-gradient(135deg,#F9B49F,#F2846E);color:#fff;box-shadow:0 2px 6px rgba(242,132,110,0.28);}
 /* 오늘 칸 — 클래스명을 day-today로 분리(.today 블록 규칙과 겹쳐 아래로 밀리던 문제) */
+.day{cursor:pointer;}
 .day.day-today .c{background:#fff;border:2px solid var(--accent-d);color:var(--accent-d);}
 .day.day-today .d{color:var(--accent-d);font-weight:800;}
 .day.day-today.done .c{border:none;color:#fff;}
+/* 선택된 요일(요일 필터) — 동그라미에 테두리·하이라이트 */
+.day.day-sel .c{background:#fff;border:2px solid var(--accent);color:var(--accent-d);box-shadow:0 0 0 3px rgba(242,132,110,0.16);}
+.day.day-sel .d{color:var(--accent-d);font-weight:800;}
+.day.day-sel.done .c{border:none;color:#fff;box-shadow:0 2px 6px rgba(242,132,110,0.28),0 0 0 3px rgba(242,132,110,0.16);}
+.wk-clear{border:1px solid #F2D9C6;background:#FFF1E4;color:#C4744A;font-size:9.5px;font-weight:800;border-radius:999px;padding:4px 10px;font-family:'Pretendard',sans-serif;cursor:pointer;white-space:nowrap;}
+.vfilter{margin:12px 22px 0;display:flex;align-items:center;gap:8px;background:#FFF7F0;border:1px solid #F6E3D3;border-radius:12px;padding:9px 12px;font-size:11px;font-weight:700;color:#A8785F;}
+.vfilter .vfilter-x{margin-left:auto;border:1px solid #F2D9C6;background:#fff;color:var(--accent-d);font-size:10px;font-weight:800;border-radius:999px;padding:4px 10px;cursor:pointer;font-family:'Pretendard',sans-serif;}
 /* 오늘 한 줄 (관리자 업무시작/완료 · 사원 오늘 출근) */
 .today{margin:12px 22px 0;display:flex;flex-direction:column;gap:7px;}
 .today-row{display:flex;align-items:center;gap:8px;min-width:0;}
@@ -999,17 +1007,19 @@ function _pushIdFromTs(ts){
   return out;
 }
 async function dbGetVotesForGroup(gid){
-  // ★ 다운로드 비용 핵심 ★ 화면은 최근 5일치만 보여주므로(아래 _render 필터), 받을 때도 그만큼만 받는다.
+  // ★ 다운로드 비용 핵심 ★ 화면 표시 기간(월요일이면 8일·그 외엔 월~오늘)만큼만 받는다. (아래 _render 기간 필터와 같은 기준)
   //   네비게이션 중 같은 데이터를 반복 다운로드하지 않도록 10초 캐시(쓰기 발생 시 _dbCacheClear로 즉시 비움).
   if(_votesListCache.data && (Date.now()-_votesListCache.t)<10000) return _votesListCache.data;
-  // ★★ 버전 게이트 ★★ votesVer(클라 변경) + 최신투표키(워커/신규 생성) — 둘 중 하나라도 바뀌면 새로 읽음.
+  // 표시 기간 시작일(그 날 아침 생성된 투표까지 포함하도록 12시간 여유)
+  const _per = _voteListPeriod();
+  // ★★ 버전 게이트 ★★ votesVer(클라 변경) + 최신투표키(워커/신규 생성) + 기간 시작일 — 하나라도 바뀌면 새로 읽음.
   //   (Firebase는 다운로드만 과금 · 쓰기는 공짜. 조용한 시간엔 작은 신호 두 개만 읽고 캐시 사용 → 비용 0 수렴)
   let _ver=null;
   try{ const rv=await fetch(`${DB}/votesVer.json`); if(rv.ok) _ver=await rv.json(); }catch{}
   // ★워커 대응★ 최신 투표 1개의 '키'만 확인 — 워커가 서버에서 직접 만든 투표도 감지하기 위함
   let _newestKey='';
   try{ const rn=await fetch(`${DB}/votes.json?orderBy=${encodeURIComponent('"$key"')}&limitToLast=1`); if(rn.ok){ const j=(await rn.json())||{}; _newestKey=Object.keys(j)[0]||''; } }catch{}
-  const _gateKey=String(_ver)+'|'+_newestKey;
+  const _gateKey=String(_ver)+'|'+_newestKey+'|'+_per.start;
   try{
     if(localStorage.getItem('c31_gateKey')===_gateKey){
       const cached=localStorage.getItem('c31_votesData');
@@ -1019,10 +1029,10 @@ async function dbGetVotesForGroup(gid){
   // votesVer가 아직 없으면(최초) 한 번 초기화
   if(_ver==null){ _ver=Date.now(); try{ fetch(`${DB}/votesVer.json`,{method:'PUT',body:JSON.stringify(_ver)}); }catch{} }
   // ★원본 직접 읽기★ (요약본 방식 폐기 — 요약본이 오히려 쓰기마다 원본 재읽기로 비용↑·버그 유발)
-  //   화면은 최근 5일만 보여주므로 투표도 그만큼만 받음. createdAt 인덱스 → 없으면 $key → 최후 전체.
+  //   화면 표시 기간(월8일·그 외 월~오늘)만큼만 받음 → 기간에 걸친 투표가 개수 제한으로 잘리지 않는다.
   let out=null;
   try{
-    const cutoff = Date.now() - 5*24*60*60*1000 - 3600000;
+    const cutoff = new Date(_per.start+'T00:00:00').getTime() - 12*3600000;
     const url = `${DB}/votes.json?orderBy=${encodeURIComponent('"$key"')}&startAt=${encodeURIComponent('"'+_pushIdFromTs(cutoff)+'"')}`;
     const controller=new AbortController(); const t=setTimeout(()=>controller.abort(),8000);
     const r=await fetch(url,{signal:controller.signal}); clearTimeout(t);
@@ -1327,7 +1337,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261130-1050';
+const APP_VERSION = '20261130-1135';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -2436,6 +2446,48 @@ function _todayLocalStr(){
   const d=new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
+function _ymdLocal(d){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+// ── 투표 목록 표시 기간 · 요일 필터 ──
+// 목록 왼쪽 날짜 칸(NOV / 29 / 일)과 '완전히 같은 기준'의 투표 날짜(YYYY-MM-DD).
+//  퇴근 투표는 v.date가 다음 날(마감일)이라 v.date만 보면 날짜 칸과 어긋난다 → 날짜 칸과 같은 식(제목 날짜 우선)을 그대로 쓴다.
+function _voteBaseDate(v){
+  if(!v) return '';
+  let s='';
+  try{ s=(typeof getTitleDate==='function'?getTitleDate(v):'')||v.date||''; }catch(e){ s=v.date||''; }
+  return String(s||'').slice(0,10);
+}
+// 표시 기간: 오늘이 월요일이면 '지난주 월요일 ~ 오늘', 화~일이면 '이번 주 월요일 ~ 오늘'
+function _voteListPeriod(nowStr){
+  const today = nowStr || _todayLocalStr();
+  const t = new Date(today+'T00:00:00');
+  const dow = t.getDay();                       // 0=일 … 6=토
+  const weekMon = new Date(t); weekMon.setDate(t.getDate() - (dow===0?6:dow-1));   // 이번 주 월요일
+  const mon = new Date(weekMon);
+  if(dow===1) mon.setDate(mon.getDate()-7);     // 월요일이면 지난주 월요일부터(일주일치 + 오늘)
+  return { start:_ymdLocal(mon), end:today, dow, weekMon:_ymdLocal(weekMon) };
+}
+// 아직 마감 전인 진행 중 투표인지 (기간 밖이어도 목록에서 빠지지 않게)
+function _vIsLive(v){
+  if(!v || v.deleted || v.closed) return false;
+  if(v.date && v.time){ const dl=new Date(v.date+'T'+v.time).getTime(); if(!isNaN(dl) && Date.now()>dl) return false; }
+  return true;
+}
+let _voteDaySel = null;   // 'YYYY-MM-DD' — 이번 주 참여 동그라미에서 고른 요일 (null이면 전체)
+function _voteDayLabel(ds){
+  if(!ds) return '';
+  const d=new Date(ds+'T00:00:00'); if(isNaN(d.getTime())) return ds;
+  return `${d.getMonth()+1}월 ${d.getDate()}일 (${['일','월','화','수','목','금','토'][d.getDay()]})`;
+}
+function _voteDayPick(ds){
+  _voteDaySel = (_voteDaySel===ds) ? null : ds;   // 같은 동그라미 한 번 더 → 필터 해제
+  try{ if(_currentDept) loadDeptPage(_currentDept); }catch(e){}
+}
+function _voteDayClear(){
+  _voteDaySel = null;
+  try{ if(_currentDept) loadDeptPage(_currentDept); }catch(e){}
+}
 function refreshTopbarSub(){
   const el=document.getElementById('headerRole'); if(!el) return;
   const roleTxt = (CU && CU.role==='admin') ? '인사팀 관리자' : '사원';
@@ -2528,6 +2580,8 @@ function goTab(tab){
   }
   // ⚡ 탭 전환 속도: 나가는 탭 화면을 기억(돌아올 때 즉시 표시 → '이전 탭 내용이 남아있다가 느리게 바뀜' 제거)
   try{ const _mbPrev=document.getElementById('mainBody'); if(_mbPrev && _currentTab){ window._tabHtmlCache=window._tabHtmlCache||{}; window._tabHtmlCache[_tabViewKey(_currentTab)]=_mbPrev.innerHTML; } }catch(e){}
+  // 투표 탭에 새로 들어올 때는 요일 필터 없이 전체 목록 (다른 탭 → 투표 탭 전환 시)
+  try{ if(tab==='home' && _currentTab!=='home') _voteDaySel=null; }catch(e){}
   _currentTab=tab;
   clearInterval(window._chatPoll);
   sessionStorage.setItem('lastTab', tab);
@@ -5038,12 +5092,26 @@ async function loadDeptPage(gid){
 
   // ── 실제 렌더 로직 (캐시/최신 데이터 공용) ──
   const _render = (votes, _preloadedNotices) => {
-  // 최근 2주만 표시(속도 개선): 오래된 투표는 화면에서 제외. 데이터 자체는 그대로 둠.
-  const _RECENT_MS = 5*24*60*60*1000;
-  const _cutoff = Date.now() - _RECENT_MS;
+  // 표시 기간: 오늘이 월요일이면 '지난주 월~오늘(8일)', 화~일이면 '이번 주 월~오늘'. 기간 밖 투표는 화면에서만 제외.
+  //   날짜는 날짜 칸(NOV/29/일)과 같은 기준(_voteBaseDate)을 쓴다 → 퇴근 투표(v.date=다음 날)도 날짜 칸과 똑같이 묶인다.
+  const _period = _voteListPeriod();
+  // 주가 바뀌었는데 예전에 고른 요일이 남아 있으면 해제(이번 주 밖 날짜)
+  if(_voteDaySel){
+    const _wmD=new Date(_period.weekMon+'T00:00:00'); _wmD.setDate(_wmD.getDate()+6);
+    if(_voteDaySel<_period.weekMon || _voteDaySel>_ymdLocal(_wmD)) _voteDaySel=null;
+  }
+  const _daySel = _voteDaySel;
   let rawList=votes
     ?Object.entries(votes)
-      .filter(([k,v])=>!v.deleted&&(v.group===gid||v.group==='all')&&(v.createdAt||0)>=_cutoff)
+      .filter(([k,v])=>{
+        if(!v || v.deleted) return false;
+        if(!(v.group===gid || v.group==='all')) return false;
+        const bd=_voteBaseDate(v);
+        if(bd && bd>=_period.start && bd<=_period.end) return true;      // 표시 기간 안
+        if(bd && bd>_period.end) return true;                            // 아직 오지 않은 날짜(예약) 투표도 숨기지 않음
+        if(_vIsLive(v) && (!bd || bd>=_period.start)) return true;       // 마감 전 진행 중 투표는 기간 밖이어도 빠지지 않게
+        return false;
+      })
       .sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0))
     :[];
   // ── 중복 투표 표 합치기 (같은 그룹+제목) ── 데이터는 그대로 두고, 화면 표시용으로만 응답/링크/이미지를 병합
@@ -5078,6 +5146,8 @@ async function loadDeptPage(gid){
   });
   // 원래 정렬 유지
   list.sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
+  // ── 요일 동그라미 필터: 고른 날짜의 출근·퇴근 투표만 목록에 표시(위의 '오늘' 요약은 전체 기준 유지) ──
+  const viewList = _daySel ? list.filter(([,v])=>_voteBaseDate(v)===_daySel) : list;
   // 그룹 색 → 연한 배경 (어느 그룹인지 한눈에)
   const _gColor = groups[gid]?.color || '#F2846E';
   const _hex = _gColor.replace('#','');
@@ -5127,8 +5197,9 @@ async function loadDeptPage(gid){
   const _wkMon = new Date(getWeekKey(_todayLocalStr())+'T00:00:00');
   const _wkTi = (new Date().getDay()+6)%7;
   let _wkSkel='';
-  for(let i=0;i<7;i++){ const _d=new Date(_wkMon); _d.setDate(_wkMon.getDate()+i); _wkSkel+=`<div class="day${i===_wkTi?' day-today':''}"><div class="d">${['월','화','수','목','금','토','일'][i]}</div><div class="c"></div></div>`; }
-  if(!isAdmin) html+=`<div class="weekcard" id="weekCard"><div class="week-top"><div class="wt">이번 주 참여</div><div class="flame mute">이번 주 —</div></div><div class="days">${_wkSkel}</div></div>`;
+  for(let i=0;i<7;i++){ const _d=new Date(_wkMon); _d.setDate(_wkMon.getDate()+i); const _ds=_ymdLocal(_d);
+    _wkSkel+=`<div class="day${i===_wkTi?' day-today':''}${_daySel===_ds?' day-sel':''}" data-day="${_ds}" onclick="_voteDayPick('${_ds}')"><div class="d">${['월','화','수','목','금','토','일'][i]}</div><div class="c"></div></div>`; }
+  if(!isAdmin) html+=`<div class="weekcard" id="weekCard"><div class="week-top"><div class="wt">이번 주 참여</div>${_daySel?`<button class="wk-clear" onclick="_voteDayClear()">✕ 전체 보기</button>`:`<div class="flame mute">이번 주 —</div>`}</div><div class="days">${_wkSkel}</div></div>`;
   // 오늘 한 줄 (관리자: 업무시작/완료 버튼 · 사원: 오늘 출근 상태)
   if(isAdmin || _tvAll.length || _myStartOpt || _myEndDone){
     html+=`<div class="today"><div class="today-row">`;
@@ -5170,9 +5241,16 @@ async function loadDeptPage(gid){
       if(noticeList.length>1) _startNoticeSlide(gid, noticeList.length);
     }
   }catch(e){}
+  // 요일 필터 사용 중 안내 (“전체 보기”로 해제 가능)
+  if(_daySel){
+    html+=`<div class="vfilter"><span>📅 ${escH(_voteDayLabel(_daySel))} 투표만 보는 중</span><button class="vfilter-x" onclick="_voteDayClear()">전체 보기</button></div>`;
+  }
   html+=`<div class="entries">`;
-  if(list.length===0){
-    mb.innerHTML=html+'<div class="empty" style="padding:26px 0 40px"><div class="empty-icon">📋</div>이 부서의 투표가 없습니다</div></div>';
+  if(viewList.length===0){
+    const _emptyInner = _daySel
+      ? `<div class="empty-icon">🗓</div>${escH(_voteDayLabel(_daySel))}에는 투표가 없어요<div style="margin-top:14px"><button class="wk-clear" onclick="_voteDayClear()">전체 보기</button></div>`
+      : `<div class="empty-icon">📋</div>이 부서의 투표가 없습니다`;
+    mb.innerHTML=html+'<div class="empty" style="padding:26px 0 40px">'+_emptyInner+'</div></div>';
     try{ renderGroupSelectBar(); }catch(e){}
     try{ if(typeof loadHeaderWeeklyAtt==='function') loadHeaderWeeklyAtt(); }catch(e){}
     return;
@@ -5189,7 +5267,7 @@ async function loadDeptPage(gid){
       if(m) myLeaveDays.add(`${m[1]}월${m[2]}일`);
     }
   });
-  list.forEach(([vid2,v2])=>{
+  viewList.forEach(([vid2,v2])=>{
     const isClosed2 = v2.closed||(v2.date&&v2.time&&Date.now()>new Date(v2.date+'T'+v2.time).getTime());
     let resCount = v2.imageUpload 
       ? Object.keys(v2.images||{}).filter(k=>{const imgs=v2.images[k];return imgs&&imgs.length>0&&imgs[0]?.url!=='연차';}).length + Object.keys(v2.images||{}).filter(k=>{const imgs=v2.images[k];return imgs&&imgs.length>0&&imgs[0]?.url==='연차';}).length
@@ -5355,9 +5433,12 @@ async function loadHeaderWeeklyAtt(){
     days.forEach(d=>{
       const isDone=!!done[d.ds];
       const note = isDone ? done[d.ds] : (mark[d.ds]||'');
-      circles += `<div class="day${isDone?' done':''}${d.today?' day-today':''}"${note?` title="${escH(d.ds.slice(5).replace('-','/'))} ${escH(note)}"`:''}><div class="d">${d.lb}</div><div class="c">${isDone?'✓':''}</div></div>`;
+      circles += `<div class="day${isDone?' done':''}${d.today?' day-today':''}${_voteDaySel===d.ds?' day-sel':''}" data-day="${d.ds}" onclick="_voteDayPick('${d.ds}')"${note?` title="${escH(d.ds.slice(5).replace('-','/'))} ${escH(note)}"`:''}><div class="d">${d.lb}</div><div class="c">${isDone?'✓':''}</div></div>`;
     });
-    el.innerHTML = `<div class="week-top"><div class="wt">이번 주 참여</div><div class="${badgeCls}">${badge}</div></div><div class="days">${circles}</div>`;
+    const _badgeOrClear = _voteDaySel
+      ? `<button class="wk-clear" onclick="_voteDayClear()">✕ 전체 보기</button>`
+      : `<div class="${badgeCls}">${badge}</div>`;
+    el.innerHTML = `<div class="week-top"><div class="wt">이번 주 참여</div>${_badgeOrClear}</div><div class="days">${circles}</div>`;
     el.style.display='';
   }catch(e){ console.warn('weekCard load error', e); }
 }
