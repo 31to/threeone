@@ -1337,7 +1337,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261130-1135';
+const APP_VERSION = '20261130-1725';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -3872,7 +3872,7 @@ async function loadSalesSendPage(){
           <span style="font-size:10.5px;font-weight:800;color:${done?'#5DB88A':'#E8664F'};background:${done?'#EFFBF4':'#FFF1ED'};padding:2px 8px;border-radius:999px">${done?'확인됨':'확인 대기'}</span>
           <span style="font-size:11px;color:var(--text3);margin-left:auto">${_fmt(x.createdAt)}</span>
         </div>
-        <div style="font-size:12.5px;color:var(--text2);line-height:1.6;white-space:pre-wrap;word-break:break-word;max-height:96px;overflow:hidden">${escH(x.text||'')}</div>
+        <div style="font-size:12.5px;color:var(--text2);line-height:1.6;white-space:pre-wrap;word-break:break-word">${escH(x.text||'')}</div>
       </div>`;
     });
   }
