@@ -369,11 +369,11 @@ div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-ra
 .day{cursor:pointer;}
 .day.day-today .c{background:#fff;border:2px solid var(--accent-d);color:var(--accent-d);}
 .day.day-today .d{color:var(--accent-d);font-weight:800;}
-.day.day-today.done .c{border:none;color:#fff;}
+.day.day-today.done .c{background:linear-gradient(135deg,#F9B49F,#F2846E);border:none;color:#fff;box-shadow:0 2px 6px rgba(242,132,110,0.28);}
 /* 선택된 요일(요일 필터) — 동그라미에 테두리·하이라이트 */
 .day.day-sel .c{background:#fff;border:2px solid var(--accent);color:var(--accent-d);box-shadow:0 0 0 3px rgba(242,132,110,0.16);}
 .day.day-sel .d{color:var(--accent-d);font-weight:800;}
-.day.day-sel.done .c{border:none;color:#fff;box-shadow:0 2px 6px rgba(242,132,110,0.28),0 0 0 3px rgba(242,132,110,0.16);}
+.day.day-sel.done .c{background:linear-gradient(135deg,#F9B49F,#F2846E);border:none;color:#fff;box-shadow:0 2px 6px rgba(242,132,110,0.28),0 0 0 3px rgba(242,132,110,0.16);}
 .wk-clear{border:1px solid #F2D9C6;background:#FFF1E4;color:#C4744A;font-size:9.5px;font-weight:800;border-radius:999px;padding:4px 10px;font-family:'Pretendard',sans-serif;cursor:pointer;white-space:nowrap;}
 .vfilter{margin:12px 22px 0;display:flex;align-items:center;gap:8px;background:#FFF7F0;border:1px solid #F6E3D3;border-radius:12px;padding:9px 12px;font-size:11px;font-weight:700;color:#A8785F;}
 .vfilter .vfilter-x{margin-left:auto;border:1px solid #F2D9C6;background:#fff;color:var(--accent-d);font-size:10px;font-weight:800;border-radius:999px;padding:4px 10px;cursor:pointer;font-family:'Pretendard',sans-serif;}
@@ -1337,7 +1337,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261130-1725';
+const APP_VERSION = '20261201-2159';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
