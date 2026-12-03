@@ -1063,7 +1063,7 @@ async function dbGetAttWeeksFull(gid, weekKeys){
     if(raw){
       const o=JSON.parse(raw);
       const age=Date.now()-(o.t||0);
-      const ttl=hasNow ? 5*60*1000 : 12*3600*1000;
+      const ttl=hasNow ? 5*60*1000 : 60*60*1000;   // 현재 주 5분·과거 주 1시간 (그 사이 attVer가 바뀌면 바로 새로 받음)
       const gateOk=(gate===null) ? (age<5*60*1000) : (String(o.v)===String(gate));
       if(age<ttl && gateOk) return o.d||{};
     }
@@ -1505,7 +1505,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261203-1505';
+const APP_VERSION = '20261203-1512';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
