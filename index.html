@@ -979,11 +979,15 @@ function getKSTDate(){const d=new Date();d.setHours(d.getHours()+9);return d.toI
 const _dbCache=new Map();
 const _DB_CACHE_TTL=4000;
 let _votesListCache={t:0,data:null};  // 리스트 로딩 중복 다운로드 방지(네비게이션용)
-function _dbCacheClear(){ _dbCache.clear(); _votesListCache={t:0,data:null}; try{ _rvCache={t:0,data:null}; }catch(e){} }
+function _dbCacheClear(){ _dbCache.clear(); _votesListCache={t:0,data:null}; try{ _rvCache={t:0,data:null}; }catch(e){} try{ if(typeof _ATT_MEM!=='undefined') _ATT_MEM.clear(); }catch(e){} try{ if(typeof _rvDaysCache!=='undefined') _rvDaysCache={t:0,days:0,data:null}; }catch(e){} }
+// 변경이 드문 작은 데이터(members·groups)는 조금 더 오래 캐시 → 탭 전환마다 중복 다운로드 방지
+// (쓰기가 일어나면 _dbCacheClear()로 즉시 비워지므로 내가 바꾼 내용은 바로 반영)
+const _DB_SLOW_TTL=60000;
+function _dbTTL(p){ return (p==='members'||p==='groups') ? _DB_SLOW_TTL : _DB_CACHE_TTL; }
 async function dbGet(p){
   const now=Date.now();
   const hit=_dbCache.get(p);
-  if(hit && (now-hit.t)<_DB_CACHE_TTL) return await hit.pr;
+  if(hit && (now-hit.t)<_dbTTL(p)) return await hit.pr;
   const pr=(async()=>{
     try{
       const controller=new AbortController();
@@ -996,6 +1000,128 @@ async function dbGet(p){
   _dbCache.set(p,{t:now,pr});
   return await pr;
 }
+
+// ══════════════════════════════════════════════════════════════
+// ── 출석(attendance) 범위 조회 · 주차 캐시 (다운로드 절약) ──
+//   저장 구조: attendance/{gid}/{월요일키}/{이름}/{날짜} = 상태
+//   · 화면에 필요한 '주'만 서버에서 골라 받는다 (전체 약 630KB → 필요한 주만)
+//   · attVer(출석 버전표식) + localStorage 캐시 → 바뀐 게 없으면 신호만 읽고 캐시 사용
+//   · 새 방식이 실패하면 기존 전체 조회로 자동 폴백 → 화면은 절대 비지 않는다
+// ══════════════════════════════════════════════════════════════
+let _attVerMemo={t:0,v:null};
+async function _attVerGet(){
+  if(_attVerMemo.t && (Date.now()-_attVerMemo.t)<15000) return _attVerMemo.v;
+  let v=null;
+  try{
+    const c=new AbortController(); const t=setTimeout(()=>c.abort(),6000);
+    const r=await fetch(`${DB}/attVer.json`,{signal:c.signal}); clearTimeout(t);
+    if(r.ok) v=await r.json();
+  }catch{}
+  _attVerMemo={t:Date.now(),v};
+  return v;
+}
+// 출석 쓰기가 일어날 때마다 작은 버전표식만 올림(업로드는 무료) → 다른 기기의 캐시를 무효화
+//  + 내 기기의 출석 localStorage 캐시도 지운다 → 내가 방금 저장한 내용은 바로 반영
+function _bumpAttVer(){
+  const val=Date.now();
+  _attVerMemo={t:Date.now(), v:val};   // 내가 쓴 새 버전을 곧바로 기억(재조회 레이스 방지)
+  try{ fetch(`${DB}/attVer.json`,{method:'PUT',body:JSON.stringify(val)}); }catch{}
+  try{
+    const del=[]; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.indexOf('c31_att|')===0) del.push(k); }
+    del.forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
+  }catch{}
+}
+function _isAttWritePath(p){ return !!p && p.indexOf('attendance')===0; }
+const _ATT_MEM=new Map(); // 작은 단위(한 주·한 사람) 메모리 캐시
+function _shiftWeekKey(wk,n){
+  try{ const d=new Date(wk+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+7*(n||0)); return d.toISOString().slice(0,10); }catch(e){ return wk; }
+}
+// 주차 키 범위(월요일키 startAt~endAt)만 서버에서 받기. 실패 시 null
+async function _fetchWeekRange(pathPrefix, weekKeys){
+  const uniq=[...new Set((weekKeys||[]).filter(Boolean))].sort();
+  if(!uniq.length) return null;
+  const first=uniq[0], last=uniq[uniq.length-1];
+  try{
+    const url=`${DB}/${pathPrefix}.json?orderBy=${encodeURIComponent('"$key"')}&startAt=${encodeURIComponent('"'+first+'"')}&endAt=${encodeURIComponent('"'+last+'"')}`;
+    const c=new AbortController(); const t=setTimeout(()=>c.abort(),8000);
+    const r=await fetch(url,{signal:c.signal}); clearTimeout(t);
+    if(r.ok) return (await r.json())||{};
+  }catch{}
+  return null;
+}
+// 그룹 1개의 '여러 주' 출석 (관리자 달력·현황·엑셀용)
+async function dbGetAttWeeksFull(gid, weekKeys){
+  const uniq=[...new Set((weekKeys||[]).filter(Boolean))].sort();
+  if(!gid||!uniq.length) return {};
+  const first=uniq[0], last=uniq[uniq.length-1];
+  const gate=await _attVerGet();
+  const storeKey=`c31_att|${gid}|${first}|${last}`;
+  const nowWeek=getWeekKey(_todayLocalStr());
+  const hasNow=uniq.includes(nowWeek)||uniq.includes(getWeekKey(_localDateStrShift(-1)));
+  try{
+    const raw=localStorage.getItem(storeKey);
+    if(raw){
+      const o=JSON.parse(raw);
+      const age=Date.now()-(o.t||0);
+      const ttl=hasNow ? 5*60*1000 : 12*3600*1000;
+      const gateOk=(gate===null) ? (age<5*60*1000) : (String(o.v)===String(gate));
+      if(age<ttl && gateOk) return o.d||{};
+    }
+  }catch{}
+  let out=null;
+  const ranged=await _fetchWeekRange(`attendance/${gid}`, uniq);
+  if(ranged!==null) out=ranged;
+  if(out===null){ out=await dbGet(`attendance/${gid}`); if(out===null) out={}; }  // 폴백: 기존 전체 조회
+  try{
+    const s=JSON.stringify({t:Date.now(),v:gate,d:out});
+    if(s.length<900000){
+      localStorage.setItem(storeKey,s);
+      const keys=[]; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.indexOf('c31_att|')===0) keys.push(k); }
+      if(keys.length>8){ keys.sort(); keys.slice(0,keys.length-8).forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} }); }
+    }
+  }catch{}
+  return out;
+}
+// 출석 수동수정(attendanceManual): 필요한 주만
+async function dbGetManualWeeks(gid, weekKeys){
+  const r=await _fetchWeekRange(`attendanceManual/${gid}`, weekKeys);
+  if(r!==null) return r;
+  return (await dbGet(`attendanceManual/${gid}`))||{};
+}
+// 그룹 1개의 '한 주'에서 한 사람 기록만 (사원 달력·지각 팝업용) — 아주 작음
+//  반환: 객체(기록 있음) / null(기록 없음) / undefined(통신 실패 → 상위에서 폴백 판단)
+async function dbGetAttWeekMember(gid, wk, name){
+  if(!gid||!wk||!name) return null;
+  const key=`${gid}|${wk}|${name}`;
+  const now=Date.now();
+  const hit=_ATT_MEM.get(key);
+  if(hit && (now-hit.t)<60000) return hit.data;
+  let data=undefined;
+  try{
+    const c=new AbortController(); const t=setTimeout(()=>c.abort(),8000);
+    const r=await fetch(`${DB}/attendance/${gid}/${wk}/${encodeURIComponent(name)}.json`,{signal:c.signal}); clearTimeout(t);
+    if(r.ok){ const j=await r.json(); data=(j && typeof j==='object') ? j : null; }
+  }catch{}
+  if(data!==undefined) _ATT_MEM.set(key,{t:now,data});
+  return data;
+}
+// 출석 수동수정 한 주·한 사람 (있으면 그날 값은 손대지 않음 → 판정 보정 방지)
+async function dbGetManualWeekMember(gid, wk, name){
+  if(!gid||!wk||!name) return null;
+  const key=`m|${gid}|${wk}|${name}`;
+  const now=Date.now(); const hit=_ATT_MEM.get(key);
+  if(hit && (now-hit.t)<60000) return hit.data;
+  let data=undefined;
+  try{
+    const c=new AbortController(); const t=setTimeout(()=>c.abort(),8000);
+    const r=await fetch(`${DB}/attendanceManual/${gid}/${wk}/${encodeURIComponent(name)}.json`,{signal:c.signal}); clearTimeout(t);
+    if(r.ok){ const j=await r.json(); data=(j && typeof j==='object') ? j : null; }
+  }catch{}
+  if(data!==undefined) _ATT_MEM.set(key,{t:now,data});
+  return data;
+}
+function _attDeep(obj){ try{ return JSON.parse(JSON.stringify(obj)); }catch(e){ return obj; } }
+
 // 다운로드 절감: createdAt 기준 최근 N개만 받기 (전체 대신)
 // 인덱스 없어도 동작하도록 limitToLast만 사용 (서버가 마지막 N개 키만 전송)
 async function dbGetRecent(p, limit=15){
@@ -1121,7 +1247,29 @@ async function _migrateSummaries(votesObj){
   _migratingSummaries=false;
 }
 // 현황 등: 최근 N일치 투표만 받기(원본은 그대로, 읽기만 제한). createdAt 인덱스 사용 → 없으면 $key 폴백.
+// 현황 등: 최근 N일치 투표만 받기(원본은 그대로, 읽기만 제한). createdAt 인덱스 사용 → 없으면 $key 폴백.
+// ★현황 탭은 그룹 탭을 바꿀 때마다 같은 투표를 다시 받았다 → 60초 메모리 캐시로 한 번만 받게 한다(쓰기 시 즉시 무효화).
+let _rvDaysCache={t:0,days:0,data:null};
+// 투표 버전 신호(작음): votesVer + 최신 투표 키 — 바뀐 게 없으면 큰 목록을 다시 받지 않는다
+async function _votesGateStr(){
+  let ver=null, newest='';
+  try{ const r=await fetch(`${DB}/votesVer.json`); if(r.ok) ver=await r.json(); }catch{}
+  try{ const r=await fetch(`${DB}/votes.json?orderBy=${encodeURIComponent('"$key"')}&limitToLast=1`); if(r.ok){ const j=(await r.json())||{}; newest=Object.keys(j)[0]||''; } }catch{}
+  return String(ver)+'|'+newest;
+}
 async function dbGetVotesRecentDays(days){
+  if(_rvDaysCache.data && _rvDaysCache.days===days && (Date.now()-_rvDaysCache.t)<60000) return _rvDaysCache.data;
+  // 현황 탭을 다시 열 때(5분 안·바뀐 것 없음)는 저장해둔 목록 재사용 → 1MB대 다운로드 생략
+  const storeKey='c31_votesRecent'+days;
+  let gate=null;
+  try{
+    gate=await _votesGateStr();
+    const raw=localStorage.getItem(storeKey);
+    if(raw){
+      const o=JSON.parse(raw);
+      if(o && o.v===gate && (Date.now()-(o.t||0))<5*60*1000){ _rvDaysCache={t:Date.now(),days,data:o.d}; return o.d; }
+    }
+  }catch{}
   let out=null;
   try{
     const cutoff=Date.now()-days*24*60*60*1000-3600000;
@@ -1140,6 +1288,8 @@ async function dbGetVotesRecentDays(days){
     const rk=await fetch(`${DB}/votes.json?orderBy=${encodeURIComponent('"$key"')}&limitToLast=25`);
     if(rk.ok){ const newest=(await rk.json())||{}; for(const k in newest){ if(out[k]===undefined) out[k]=newest[k]; } }
   }catch{}
+  try{ const s=JSON.stringify({t:Date.now(),v:gate,d:out}); if(s.length<1600000) localStorage.setItem(storeKey,s); }catch{}
+  _rvDaysCache={t:Date.now(), days:days, data:out};
   return out;
 }
 // ★★ 다운로드 비용 최대 원흉 차단 ★★
@@ -1161,9 +1311,11 @@ async function _votesForRender(){
 function _clearVotesForRender(){ _rvCache={t:0,data:null}; }
 async function dbSet(p,d,retry=0){
   _dbCacheClear(); if(p&&p.indexOf('votes')===0){_bumpVotesVer();}
+  const _attW=_isAttWritePath(p);
   try{
     const res=await fetch(`${DB}/${p}.json`,{method:'PUT',body:JSON.stringify(d)});
     if(!res.ok && retry<2){ await new Promise(r=>setTimeout(r,500)); return dbSet(p,d,retry+1); }
+    if(res && res.ok && _attW) _bumpAttVer();   // 쓰기가 끝난 뒤 버전표식 갱신(다른 기기 캐시 무효화)
     return !!(res && res.ok);
   }catch(e){
     if(retry<2){ await new Promise(r=>setTimeout(r,500)); return dbSet(p,d,retry+1); }
@@ -1171,13 +1323,16 @@ async function dbSet(p,d,retry=0){
     return false;
   }
 }
-async function dbDelete(p){_dbCacheClear();if(p&&p.indexOf('votes')===0){_bumpVotesVer();}try{await fetch(`${DB}/${p}.json`,{method:'DELETE'});}catch{}}
+async function dbDelete(p){_dbCacheClear();if(p&&p.indexOf('votes')===0){_bumpVotesVer();}try{const r=await fetch(`${DB}/${p}.json`,{method:'DELETE'});if(_isAttWritePath(p))_bumpAttVer();}catch{}}
 async function dbPush(p,d){_dbCacheClear();if(p&&p.indexOf('votes')===0)_bumpVotesVer();try{const r=await fetch(`${DB}/${p}.json`,{method:'POST',body:JSON.stringify(d)});const j=await r.json();return j;}catch{return null;}}
-async function dbDel(p){if(p&&p.indexOf('votes')===0){_bumpVotesVer();}try{await fetch(`${DB}/${p}.json`,{method:'DELETE'});}catch{}}
+async function dbDel(p){if(p&&p.indexOf('votes')===0){_bumpVotesVer();}try{await fetch(`${DB}/${p}.json`,{method:'DELETE'});if(_isAttWritePath(p))_bumpAttVer();}catch{}}
 const _gameGetCache=new Map();
 async function gameGet(p){
   const now=Date.now();const hit=_gameGetCache.get(p);
-  if(hit && (now-hit.t)<12000) return await hit.pr;  // 탭 전환 중 같은 오락실 데이터 반복 다운로드 방지(쓰기 시 즉시 무효화)
+  // 탭 전환 중 같은 오락실 데이터 반복 다운로드 방지(쓰기 시 즉시 무효화)
+  // 명단(members)은 거의 안 바뀌므로 60초까지 재사용 → 멤버 탭 오갈 때 45KB를 매번 받지 않음
+  const ttl = (p==='members') ? 60000 : 12000;
+  if(hit && (now-hit.t)<ttl) return await hit.pr;
   const pr=(async()=>{try{const r=await fetch(`${GAME_DB}/${p}.json`);return await r.json();}catch{return null;}})();
   _gameGetCache.set(p,{t:now,pr});return await pr;
 }
@@ -1237,7 +1392,7 @@ async function gameSet(p,d){try{_gameGetCache.clear();}catch{}try{await fetch(`$
 async function gamePush(p,d){try{_gameGetCache.clear();}catch{}try{const r=await fetch(`${GAME_DB}/${p}.json`,{method:'POST',body:JSON.stringify(d)});return await r.json();}catch{return null;}}
 // 멀티경로 PATCH(merge): 여러 항목을 요청 1번으로 한꺼번에 갱신 (키에 / 넣으면 하위경로). 성공시 true.
 async function gameUpdate(p,obj,retry=0){try{_gameGetCache.clear();}catch{}try{const r=await fetch(`${GAME_DB}/${p}.json`,{method:'PATCH',body:JSON.stringify(obj)});if(!r.ok){if(retry<2){await new Promise(s=>setTimeout(s,500));return gameUpdate(p,obj,retry+1);}return false;}return true;}catch(e){if(retry<2){await new Promise(s=>setTimeout(s,500));return gameUpdate(p,obj,retry+1);}console.error('gameUpdate',e);return false;}}
-async function dbUpdate(p,obj,retry=0){if(p&&p.indexOf('votes')===0){_bumpVotesVer();}try{const r=await fetch(`${DB}/${p}.json`,{method:'PATCH',body:JSON.stringify(obj)});if(!r.ok){if(retry<2){await new Promise(s=>setTimeout(s,500));return dbUpdate(p,obj,retry+1);}return false;}return true;}catch(e){if(retry<2){await new Promise(s=>setTimeout(s,500));return dbUpdate(p,obj,retry+1);}console.error('dbUpdate',e);return false;}}
+async function dbUpdate(p,obj,retry=0){if(p&&p.indexOf('votes')===0){_bumpVotesVer();}const _attW=_isAttWritePath(p);try{const r=await fetch(`${DB}/${p}.json`,{method:'PATCH',body:JSON.stringify(obj)});if(!r.ok){if(retry<2){await new Promise(s=>setTimeout(s,500));return dbUpdate(p,obj,retry+1);}return false;}if(_attW)_bumpAttVer();return true;}catch(e){if(retry<2){await new Promise(s=>setTimeout(s,500));return dbUpdate(p,obj,retry+1);}console.error('dbUpdate',e);return false;}}
 
 // ══════════════════════════════════════════════
 // ── LOGIN ──
@@ -1350,7 +1505,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261203-1150';
+const APP_VERSION = '20261203-1455';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -1482,11 +1637,19 @@ async function checkLatePopup(gid, force){
     if(verEl && verEl.style.display === 'flex') return;
 
     const yesterday = _localDateStrShift(-1);
-    const [votes, attendance, crewMembers, attManual] = await Promise.all([
+    // ★다운로드 절약★ 예전에는 그룹 출석 전체(약 370KB)를 받아 어제 하루만 확인했다.
+    //   어제가 속한 '한 주'의 '내 기록'만 받는다(수백 바이트). 실패해도 아래 폴백으로 그대로 동작.
+    const wkYesterday = getWeekKey(yesterday);
+    let attRow = null, manRow = null;
+    try{
+      attRow = await dbGetAttWeekMember(gid, wkYesterday, myName);
+      manRow = await dbGetManualWeekMember(gid, wkYesterday, myName);
+    }catch(e){}
+    const attendance = (attRow && typeof attRow==='object') ? {[wkYesterday]:{[myName]:_attDeep(attRow)}} : {};
+    const attManual = (manRow && typeof manRow==='object') ? {[wkYesterday]:{[myName]:_attDeep(manRow)}} : {};
+    const [votes, crewMembers] = await Promise.all([
       dbGetVotesForGroup(gid),          // 방금 투표 화면이 읽은 목록(10초 캐시) 그대로 재사용
-      dbGet(`attendance/${gid}`),
-      dbGet('members'),
-      dbGet(`attendanceManual/${gid}`)
+      dbGet('members')
     ]);
     if(!CU || CU.role === 'admin' || _currentDept !== gid) return;   // 읽는 사이 바뀌었으면 중단
 
@@ -4841,24 +5004,46 @@ async function renderCalendar(){
   const days=new Date(y,m+1,0).getDate();
 
   // 공지 이벤트 + 출석 데이터 동시 로드 (전체 한 번에)
-  const [evts, allAttendance] = await Promise.all([
-    dbGet('calEvents'),
-    dbGet('attendance')  // 관리자/사원 모두 전체 로드 (캐시 효율)
-  ]);
+  // ★다운로드 절약★ 화면에 보이는 '그 달'에 걸친 주차만 받는다 (예전: 출석 전체 약 630KB를 매번).
+  //   · 관리자: 그룹별로 그 달 주차 범위만 (attVer + localStorage 캐시 → 다시 볼 때 신호만)
+  //   · 사원: 내 기록만 주차별로 (아주 작음) · 과거 달도 같은 방식으로 조회되므로 그대로 보인다
+  const _monthWeeks = getMonthWeekKeys(y,m);
+  const _calGids = Object.keys(groups).filter(gid => _calGroup==='all' || gid===_calGroup);
+  const evts = await dbGet('calEvents');
+  const attByGid = {};
+  if(isAdmin){
+    const packs = await Promise.all(_calGids.map(gid => dbGetAttWeeksFull(gid, _monthWeeks)));
+    _calGids.forEach((gid,i)=>{ attByGid[gid] = packs[i]||{}; });
+  } else {
+    const myName = (CU?.name||'').trim();
+    let anyFail = false;
+    const packs = await Promise.all(_calGids.map(async gid => {
+      const rows = await Promise.all(_monthWeeks.map(wk => dbGetAttWeekMember(gid, wk, myName)));
+      if(rows.some(r => r === undefined)) anyFail = true;
+      const w = {};
+      _monthWeeks.forEach((wk,i)=>{ if(rows[i] && typeof rows[i]==='object') w[wk] = {[myName]: rows[i]}; });
+      return w;
+    }));
+    _calGids.forEach((gid,i)=>{ attByGid[gid] = packs[i]||{}; });
+    if(anyFail && myName){   // 새 방식이 통신 실패로 비면 예전처럼 전체 조회로 보충(화면 비지 않게)
+      const full = await dbGet('attendance');
+      if(full) _calGids.forEach(gid => { if(full[gid]) attByGid[gid] = full[gid]; });
+    }
+  }
   const evList=Object.entries(evts||{}).filter(([k,e])=>!e.deleted);
 
   const monthStr = `${y}-${String(m+1).padStart(2,'0')}`;
   const dateAttMap = {};
 
-  if(allAttendance){
-    Object.entries(allAttendance).forEach(([gid, weeks])=>{
+  {
+    Object.entries(attByGid).forEach(([gid, weeks])=>{
       const gname = groups[gid]?.name || gid;
       // 그룹 필터 적용
       if(_calGroup !== 'all' && gid !== _calGroup) return;
-      Object.entries(weeks).forEach(([wk, members])=>{
-        Object.entries(members).forEach(([mname, dates])=>{
+      Object.entries(weeks||{}).forEach(([wk, members])=>{
+        Object.entries(members||{}).forEach(([mname, dates])=>{
           if(!isAdmin && mname !== CU?.name) return;
-          Object.entries(dates).forEach(([date, result])=>{
+          Object.entries(dates||{}).forEach(([date, result])=>{
             if(!date.startsWith(monthStr)) return;
             if(!dateAttMap[date]) dateAttMap[date]=[];
             dateAttMap[date].push({name:mname, result, group:gname, gid});
@@ -8669,11 +8854,14 @@ async function loadStatusGroup(gid) {
   // 무거운 전체 조회라 완전히 빈 화면으로 두면 멈춘 것처럼 보임 → 가벼운 문구만 표시(스피너 아님)
   el.innerHTML = '<div style="padding:40px 20px;text-align:center;color:var(--text3);font-size:12px">불러오는 중...</div>';
 
+  // ★다운로드 절약★ 현황은 최근 4주만 표시 → 그 4주(+여유 1주)만 받는다 (예전: 출석 전체 약 370KB)
+  const _wkNow = getWeekKey(_todayLocalStr());
+  const _statusWeeks = [0,1,2,3,4].map(n => _shiftWeekKey(_wkNow, -n));
   const [votes, attendance, crewMembers, attManual] = await Promise.all([
     dbGetVotesRecentDays(35),   // 현황은 최근 4주만 표시 → 투표도 최근 35일치만 읽음(원본은 DB에 그대로)
-    dbGet(`attendance/${gid}`),
+    dbGetAttWeeksFull(gid, _statusWeeks),
     dbGet('members'),
-    dbGet(`attendanceManual/${gid}`)
+    dbGetManualWeeks(gid, _statusWeeks)
   ]);
 
   const gName = groups[gid]?.name || gid;
@@ -9319,7 +9507,7 @@ async function downloadWeekExcel(gid, mondayStr) {
   try {
     const [votes, attendance, gameMembers, memberLeave] = await Promise.all([
       dbGet('votes'),
-      dbGet(`attendance/${gid}`),
+      (async()=>{ const r=await _fetchWeekRange(`attendance/${gid}`, [mondayStr]); return r!==null ? r : (await dbGet(`attendance/${gid}`))||{}; })(),
       gameGet('members'),
       gameGet('memberLeave')
     ]);
