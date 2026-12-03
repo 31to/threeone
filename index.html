@@ -223,6 +223,9 @@ button{cursor:pointer;}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
 .linkfield::placeholder{color:#9C8090;opacity:1}
 .linkfield::-webkit-input-placeholder{color:#9C8090}
+/* 인스타 /share/ 링크 경고 (입력란 바로 아래) */
+.sharewarn{display:none;align-items:flex-start;gap:5px;width:100%;box-sizing:border-box;margin:-2px 0 9px;padding:7px 10px;background:#FFF1F2;border:1px solid #FCA5A5;border-radius:8px;font-size:11px;font-weight:700;line-height:1.45;color:#B91C1C;letter-spacing:-0.2px;}
+.sharewarn b{font-weight:900;}
 /* ══════════ 레이아웃 1 · 하단 탭바 모바일 앱 (버터크림·피치코랄) ══════════ */
 #app{display:flex;height:100vh;height:100dvh;flex-direction:column;padding-bottom:0;}
 .main{flex:1;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);}
@@ -691,6 +694,7 @@ document.addEventListener('keydown',e=>{
     <input type="hidden" id="linkEditing">
     <div class="fl"><label>닉네임</label><input class="fi" id="linkNick" placeholder="닉네임"></div>
     <div class="fl"><label>Instagram URL</label><input class="fi" id="linkUrl" placeholder="https://www.instagram.com/..." type="url"></div>
+    <div class="sharewarn" id="shareWarn_linkUrl"><span>🚫 인스타그램 <b>/share/</b> 링크는 등록할 수 없어요.<br>게시물 주소(<b>/p/…</b> 또는 <b>/reel/…</b>)를 붙여넣어 주세요.</span></div>
     <div class="fl"><label>설명 (선택)</label><input class="fi" id="linkNote" placeholder="간단한 설명을 입력해 주세요."></div>
     <div class="btn-row">
       <button class="btn-sec" onclick="closeLinkModal()">취소</button>
@@ -1505,7 +1509,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261203-1512';
+const APP_VERSION = '20261203-2215';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -6187,6 +6191,7 @@ async function renderVoteCard(vid,v){
       html+=`<input id="linkId_${vid}" class="linkfield" value="${escH(_l1.nick||'')}" placeholder="인스타그램 아이디 (예: narin_a.to)" style="width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:2px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text);outline:none">`;
       html+=`<div style="font-size:10px;color:var(--text3);margin:0 2px 8px;line-height:1.4">※ 한글 닉네임 ❌ · 인스타 아이디(영문)만 입력해 주세요</div>`;
       html+=`<div style="display:flex;gap:6px;margin-bottom:8px"><input id="linkUrl_${vid}_2" class="linkfield" placeholder="참여 게시물 링크 2 (투피드 추가) · 붙여넣기" style="flex:1;box-sizing:border-box;padding:8px 10px;background:var(--surface2);border:1px solid var(--accent);border-radius:8px;font-size:12px;color:var(--text);outline:none"><button type="button" onclick="pasteInto('linkUrl_${vid}_2')" style="flex-shrink:0;padding:0 12px;background:var(--surface2);border:1px solid var(--accent);border-radius:8px;font-size:13px;font-weight:700;color:var(--text2);cursor:pointer">📋</button></div>`;
+      html+=shareWarnHtml(`linkUrl_${vid}_2`);
       html+=`<button onclick="submitTupide2('${vid}')" style="width:100%;padding:11px;background:var(--accent);color:white;border:none;border-radius:8px;font-size:14px;font-weight:800;cursor:pointer">✅ 2번째 링크 제출</button>`;
       html+=`</div>`;
     } else {
@@ -6200,10 +6205,13 @@ async function renderVoteCard(vid,v){
     if(isTupide){
       // 투피드 → 링크 2칸 (+ 📋 붙여넣기)
       html+=`<div style="display:flex;gap:6px;margin-bottom:8px"><input id="linkUrl_${vid}_1" class="linkfield" placeholder="참여 게시물 링크 1 · 붙여넣기" style="flex:1;box-sizing:border-box;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text);outline:none"><button type="button" onclick="pasteInto('linkUrl_${vid}_1')" style="flex-shrink:0;padding:0 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:700;color:var(--text2);cursor:pointer">📋</button></div>`;
+      html+=shareWarnHtml(`linkUrl_${vid}_1`);
       html+=`<div style="display:flex;gap:6px;margin-bottom:8px"><input id="linkUrl_${vid}_2" class="linkfield" placeholder="참여 게시물 링크 2 · 붙여넣기" style="flex:1;box-sizing:border-box;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text);outline:none"><button type="button" onclick="pasteInto('linkUrl_${vid}_2')" style="flex-shrink:0;padding:0 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:700;color:var(--text2);cursor:pointer">📋</button></div>`;
+      html+=shareWarnHtml(`linkUrl_${vid}_2`);
     } else {
       // 일반 → 링크 1칸 (+ 📋 붙여넣기)
       html+=`<div style="display:flex;gap:6px;margin-bottom:8px"><input id="linkUrl_${vid}" class="linkfield" placeholder="참여 게시물 링크 · 붙여넣기" style="flex:1;box-sizing:border-box;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text);outline:none"><button type="button" onclick="pasteInto('linkUrl_${vid}')" style="flex-shrink:0;padding:0 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:700;color:var(--text2);cursor:pointer">📋</button></div>`;
+      html+=shareWarnHtml(`linkUrl_${vid}`);
     }
     html+=`<button onclick="submitVote('${vid}')" style="width:100%;padding:11px;background:var(--accent);color:white;border:none;border-radius:8px;font-size:14px;font-weight:800;cursor:pointer">✅ 투표 제출</button>`;
     html+=`</div>`;
@@ -6322,6 +6330,11 @@ function showIgIdError(err){
 async function submitVoteLinkNew(vid, silent, preData){
   const nick=CU?.name||'';
   if(!nick){ showToast('⚠️ 로그인 정보 확인이 필요해요 — 새로고침 후 다시 제출'); return; }
+  // ★ 인스타 /share/ 단축링크 차단 (새 링크 제출 경로 공통) — 팝업 안내 후 DB에 쓰지 않음
+  const _urls = preData
+    ? [preData.url, preData.url1, preData.url2]
+    : [`linkUrl_${vid}`, `linkUrl_${vid}_1`, `linkUrl_${vid}_2`].map(id=>document.getElementById(id)?.value);
+  if(blockedByShareLink(_urls)) return false;
   if(!(await canJoinVote(await dbGet(`votes/${vid}`)))) return false;   // 연계방 멤버만 링크 제출
   // ★계정 섞임 방지★ 링크 키 = 응답(castVote)의 myKey와 '반드시 동일'하게 CU.name 기준.
   //   예전엔 CU.key로 저장해서, 부계★ 세션인데 key가 본계로 잡히면 링크만 본계 슬롯으로 새어 계정이 섞였음.
@@ -6366,6 +6379,8 @@ async function submitVoteLinkNew(vid, silent, preData){
 async function submitVoteLink(vid, isTupide=false){
   const nick=CU?.name||'';
   if(!nick){ showToast('⚠️ 로그인 정보 확인이 필요해요 — 새로고침 후 다시 제출'); return; }
+  // ★ 인스타 /share/ 단축링크 차단
+  if(blockedByShareLink([`linkUrl_${vid}`, `linkUrl_${vid}_1`, `linkUrl_${vid}_2`].map(id=>document.getElementById(id)?.value))) return;
   if(!(await canJoinVote(await dbGet(`votes/${vid}`)))) return;   // 연계방 멤버만 링크 제출
   // ★계정 섞임 방지★ 링크 키 = 응답(castVote)의 myKey와 '반드시 동일'하게 CU.name 기준.
   //   예전엔 CU.key로 저장해서, 부계★ 세션인데 key가 본계로 잡히면 링크만 본계 슬롯으로 새어 계정이 섞였음.
@@ -6408,6 +6423,8 @@ async function submitTupide2(vid){
   const linkId=document.getElementById(`linkId_${vid}`)?.value.trim()||'';
   const url2=document.getElementById(`linkUrl_${vid}_2`)?.value.trim();
   if(!url2){ showToast('2번째 링크를 입력하세요'); return; }
+  // ★ 인스타 /share/ 단축링크 차단 — 선택지(투피드)도 저장하지 않고 끝냄
+  if(blockedByShareLink([url2])) return;
 
   // ★ 핵심 수정: 링크만 저장하고 끝나던 버그 → 실제 선택지(투피드)도 같이 저장해야
   //   "선택지는 참여인데 링크는 투피드" 같은 불일치가 안 생김.
@@ -6438,7 +6455,12 @@ async function pasteInto(id){
   const el=document.getElementById(id); if(!el) return;
   try{
     const t=await navigator.clipboard.readText();
-    if(t && t.trim()){ el.value=t.trim(); el.focus(); showToast('📋 붙여넣기 완료'); }
+    if(t && t.trim()){
+      el.value=t.trim(); el.focus();
+      try{ el.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){}
+      if(isInstaShareLink(el.value)) showToast('🚫 /share/ 링크는 등록할 수 없어요');
+      else showToast('📋 붙여넣기 완료');
+    }
     else showToast('클립보드가 비어 있어요');
   }catch(e){
     showToast('붙여넣기 권한이 없어요 — 칸을 길게 눌러 붙여넣기 해주세요');
@@ -6463,6 +6485,59 @@ async function switchToMember(){
   await enterApp();
   showToast('↩️ 사원 모드로 돌아왔어요');
 }
+
+// ══════════ 인스타그램 /share/ 단축링크 차단 ══════════
+// /share/... 는 공유 단축링크라 게시물이 바로 열리지 않아 참여 확인이 안 되므로 등록 금지.
+// (대소문자·www·하위도메인·쿼리·슬래시 유무 모두 무관)
+function isInstaShareLink(u){
+  const s=String(u||'').trim();
+  if(!s) return false;
+  return /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*instagram\.com\/share(?:[/?#]|$)/i.test(s);
+}
+function findShareLink(urls){
+  for(const u of (urls||[])){ if(isInstaShareLink(u)) return String(u).trim(); }
+  return '';
+}
+// 입력란 바로 아래 경고 토글 (실시간 입력·붙여넣기 모두)
+function refreshShareWarn(input){
+  if(!input||!input.id) return;
+  const warn=document.getElementById('shareWarn_'+input.id);
+  if(!warn) return;
+  const bad=isInstaShareLink(input.value);
+  warn.style.display=bad?'flex':'none';
+  if(bad){
+    if(input.dataset.origBorder===undefined) input.dataset.origBorder=input.style.border||'';
+    input.style.border='1.5px solid #EF4444';
+  } else if(input.dataset.origBorder!==undefined){
+    input.style.border=input.dataset.origBorder;
+    delete input.dataset.origBorder;
+  }
+}
+function shareWarnHtml(inputId){
+  return `<div class="sharewarn" id="shareWarn_${inputId}"><span>🚫 인스타그램 <b>/share/</b> 링크는 등록할 수 없어요.<br>게시물 주소(<b>/p/…</b> 또는 <b>/reel/…</b>)를 붙여넣어 주세요.</span></div>`;
+}
+// 제출 직전 공통 검사 — /share/ 링크면 팝업을 띄우고 true(차단)를 반환. DB에는 아무 것도 쓰지 않는다.
+function blockedByShareLink(urls){
+  const bad=findShareLink(urls);
+  if(!bad) return false;
+  try{ showBigAlert('🚫','링크를 확인해 주세요',
+    '인스타그램 <b>/share/</b> 링크는<br>등록할 수 없어요.<br><br>프로필에서 게시물을 눌러 나오는<br>주소(<b>/p/…</b> 또는 <b>/reel/…</b>)를<br>복사해 붙여넣어 주세요.');
+  }catch(e){ try{ alert('링크를 확인해 주세요 — 인스타그램 /share/ 링크는 등록할 수 없어요.'); }catch(_){} }
+  return true;
+}
+// 링크 입력칸 실시간 감시 (동적으로 그려지는 .linkfield 도 document 이벤트로 처리)
+const _SHARE_WARN_ID = /^(?:linkUrl|el_url|er_url)/;
+document.addEventListener('input',function(e){
+  const t=e.target;
+  if(!t||t.tagName!=='INPUT') return;
+  if(!_SHARE_WARN_ID.test(t.id||'')) return;
+  refreshShareWarn(t);
+},true);
+document.addEventListener('paste',function(e){
+  const t=e.target;
+  if(!t||t.tagName!=='INPUT'||!_SHARE_WARN_ID.test(t.id||'')) return;
+  setTimeout(()=>refreshShareWarn(t),0);
+},true);
 
 function cleanUrl(url){
   url=url.replace(/instagram\.com\/reel\//,'instagram.com/p/');
@@ -6731,6 +6806,7 @@ async function pasteToLink(inputId){
     if(text){
       el.value = text.trim();
       el.focus();
+      try{ el.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){}
       showToast('📋 붙여넣기 완료');
     } else {
       showToast('클립보드가 비어있어요');
@@ -6774,9 +6850,11 @@ async function adminEditLink(vid, linkKey){
     <input id="el_id" value="${escH(cur.id||'')}" style="width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text)">
     <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:4px">참여 게시물 링크 1</div>
     <input id="el_url" value="${escH(_url1)}" style="width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text)">
+    ${shareWarnHtml('el_url')}
     <div id="el_url2_wrap" style="display:${_isTupide?'block':'none'}">
       <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:4px">참여 게시물 링크 2 (투피드)</div>
       <input id="el_url2" value="${escH(_url2)}" placeholder="두 번째 링크" style="width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:12px;background:var(--surface2);border:1px solid var(--accent);border-radius:8px;font-size:13px;color:var(--text)">
+      ${shareWarnHtml('el_url2')}
     </div>
     <div style="display:flex;gap:8px;margin-top:6px">
       <button onclick="closeEditLink()" style="flex:1;padding:11px;background:var(--surface2);color:var(--text2);border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer">취소</button>
@@ -6793,6 +6871,8 @@ async function saveEditLink(vid, linkKey){
   const id=document.getElementById('el_id')?.value.trim()||'';
   const urlRaw=document.getElementById('el_url')?.value.trim()||'';
   const url2Raw=document.getElementById('el_url2')?.value.trim()||'';
+  // ★ 인스타 /share/ 단축링크 차단 (관리자 링크 수정도 동일)
+  if(blockedByShareLink([urlRaw, url2Raw])) return;
   const clean=(u)=> (typeof cleanUrl==='function')?cleanUrl(u):u;
   const v=await dbGet(`votes/${vid}`);
   const links=await dbGet(`votes/${vid}/links`)||{};
@@ -6850,6 +6930,7 @@ async function adminEditResponse(vid, nick){
     <input id="er_id" placeholder="예: narin_a.to" style="width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:8px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text)">
     <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:4px">참여 게시물 링크 <span style="font-weight:500">(당직·참여·연차·투피드면 입력)</span></div>
     <input id="er_url" placeholder="https://www.instagram.com/p/..." style="width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:18px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text)">
+    ${shareWarnHtml('er_url')}
     <div style="display:flex;gap:8px">
       <button onclick="closeEditResp()" style="flex:1;padding:11px;background:var(--surface2);color:var(--text2);border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer">취소</button>
       <button onclick="saveEditResponse('${vid}','${escH(nick)}')" style="flex:1;padding:11px;background:var(--accent);color:white;border:none;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer">저장</button>
@@ -6863,6 +6944,8 @@ async function saveEditResponse(vid, nick){
   const newIdx=Number(sel.value);
   const id=document.getElementById('er_id')?.value.trim()||'';
   const urlRaw=document.getElementById('er_url')?.value.trim()||'';
+  // ★ 인스타 /share/ 단축링크 차단
+  if(blockedByShareLink([urlRaw])) return;
   const v=await dbGet(`votes/${vid}`);
   if(!isNaN(newIdx) && v){
     await dbSet(`votes/${vid}/responses/${nick}`, newIdx);
@@ -7762,7 +7845,7 @@ async function pickVoteOption(vid, optIdx){
     const el=document.getElementById(`voteDetail_${vid}`);
     if(el){ el.innerHTML = await renderVoteCard(vid, v); }
     // 다시 그린 뒤 값 복원
-    _ids.forEach(id=>{ const e=document.getElementById(id); if(e && _keep[id]) e.value=_keep[id]; });
+    _ids.forEach(id=>{ const e=document.getElementById(id); if(e && _keep[id]){ e.value=_keep[id]; if(refreshShareWarn) refreshShareWarn(e); } });
   }catch(e){}
   showToast('선택됨 · 링크 입력 후 [투표 제출]을 눌러주세요');
 }
@@ -7816,6 +7899,8 @@ async function submitVote(vid){
 
   // 아이디 검사 (저장 전) — 비었거나 한글/이상문자면 막고 안내, @는 떼고 저장
   if(!isBonusOnly && preData){
+    // ★ 인스타 /share/ 단축링크 차단 — 선택지 저장(castVote) 전에 막음
+    if(blockedByShareLink([preData.url, preData.url1, preData.url2])) return;
     const _idChk = normalizeIgId(preData.id);
     if(!_idChk.ok){ showIgIdError(_idChk.err); return; }
     preData.id = _idChk.id;
@@ -10574,6 +10659,8 @@ async function submitLink(){
   const url=document.getElementById('linkUrl').value.trim();
   const note=document.getElementById('linkNote').value.trim();
   if(!nick||!url){showToast('닉네임과 URL을 입력하세요');return;}
+  // ★ 인스타 /share/ 단축링크 차단
+  if(blockedByShareLink([url])) return;
   // 보안: 모달 열 때 로그인 사용자와 현재 로그인 사용자가 다르면 중단 (세션 꼬임 방지)
   if(window._linkModalUser && CU?.name && window._linkModalUser!==CU.name){
     showToast('⚠️ 로그인 정보가 바뀌었어요. 다시 로그인 후 시도해주세요');
