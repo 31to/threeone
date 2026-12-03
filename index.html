@@ -443,15 +443,16 @@ div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-ra
 .seg-btn.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent-d);border-radius:2px;}
 /* ── 업데이트 알림 팝업 (버터크림·피치코랄) ── */
 @keyframes verPop{from{opacity:0;transform:translateY(12px) scale(.965)}to{opacity:1;transform:none}}
-#verPopup,#latePopup{position:fixed;inset:0;z-index:100000;background:rgba(58,38,32,0.42);align-items:center;justify-content:center;padding:22px;}
+#verPopup,#latePopup,#groupRestrictPopup{position:fixed;inset:0;z-index:100000;background:rgba(58,38,32,0.42);align-items:center;justify-content:center;padding:22px;}
 #latePopup{z-index:100020;}
-#verPopup .ver-card,#latePopup .ver-card{width:100%;max-width:330px;background:linear-gradient(180deg,#FFFBF2 0%,#FFF1E4 100%);border:1px solid #F3DFCE;border-radius:24px;box-shadow:0 18px 48px rgba(226,112,90,0.28);padding:24px 20px 18px;text-align:center;animation:verPop .26s ease-out;}
-#verPopup .ver-ico,#latePopup .ver-ico{width:56px;height:56px;margin:0 auto 12px;border-radius:18px;background:linear-gradient(135deg,#F2846E,#F9B49F);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 8px 20px rgba(226,112,90,0.3);}
-#verPopup .ver-t,#latePopup .ver-t{font-size:17px;font-weight:900;color:#3A2620;letter-spacing:-0.3px;}
-#verPopup .ver-d,#latePopup .ver-d{font-size:12.5px;color:#8C6759;line-height:1.6;margin-top:7px;}
-#verPopup .ver-btns,#latePopup .ver-btns{display:flex;gap:8px;margin-top:18px;}
-#verPopup .ver-later,#latePopup .ver-later{flex:1;padding:12px;background:#FFF1E4;color:#B0764F;border:1px solid #F3DFCE;border-radius:14px;font-size:13.5px;font-weight:800;}
-#verPopup .ver-now,#latePopup .ver-now{flex:1.35;padding:12px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;border:none;border-radius:14px;font-size:13.5px;font-weight:900;box-shadow:0 6px 16px rgba(226,112,90,0.3);}
+#groupRestrictPopup{z-index:100030;}
+#verPopup .ver-card,#latePopup .ver-card,#groupRestrictPopup .ver-card{width:100%;max-width:330px;background:linear-gradient(180deg,#FFFBF2 0%,#FFF1E4 100%);border:1px solid #F3DFCE;border-radius:24px;box-shadow:0 18px 48px rgba(226,112,90,0.28);padding:24px 20px 18px;text-align:center;animation:verPop .26s ease-out;}
+#verPopup .ver-ico,#latePopup .ver-ico,#groupRestrictPopup .ver-ico{width:56px;height:56px;margin:0 auto 12px;border-radius:18px;background:linear-gradient(135deg,#F2846E,#F9B49F);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 8px 20px rgba(226,112,90,0.3);}
+#verPopup .ver-t,#latePopup .ver-t,#groupRestrictPopup .ver-t{font-size:17px;font-weight:900;color:#3A2620;letter-spacing:-0.3px;}
+#verPopup .ver-d,#latePopup .ver-d,#groupRestrictPopup .ver-d{font-size:12.5px;color:#8C6759;line-height:1.6;margin-top:7px;}
+#verPopup .ver-btns,#latePopup .ver-btns,#groupRestrictPopup .ver-btns{display:flex;gap:8px;margin-top:18px;}
+#verPopup .ver-later,#latePopup .ver-later,#groupRestrictPopup .ver-later{flex:1;padding:12px;background:#FFF1E4;color:#B0764F;border:1px solid #F3DFCE;border-radius:14px;font-size:13.5px;font-weight:800;}
+#verPopup .ver-now,#latePopup .ver-now,#groupRestrictPopup .ver-now{flex:1.35;padding:12px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;border:none;border-radius:14px;font-size:13.5px;font-weight:900;box-shadow:0 6px 16px rgba(226,112,90,0.3);}
 #latePopup .ver-d b{color:#C4674A;}
 
 </style>
@@ -503,6 +504,18 @@ document.addEventListener('keydown',e=>{
     <div class="ver-btns">
       <button class="ver-later" onclick="dismissLatePopup()">확인</button>
       <button class="ver-now" id="latePopupGo" style="display:none" onclick="latePopupGoVote()">출근 투표 하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 방별 미소속 투표 차단 팝업 (연계방 멤버가 아닌 사원이 투표 참여를 시도) ══ -->
+<div id="groupRestrictPopup" style="display:none" role="dialog" aria-modal="true" aria-labelledby="groupRestrictPopupTitle" onclick="if(event.target===this) dismissGroupRestrictPopup()">
+  <div class="ver-card">
+    <div class="ver-ico">🚫</div>
+    <div class="ver-t" id="groupRestrictPopupTitle">참여할 수 없는 투표에요.</div>
+    <div class="ver-d" id="groupRestrictPopupDesc">연계방으로 입장해 주세요</div>
+    <div class="ver-btns">
+      <button class="ver-later" onclick="dismissGroupRestrictPopup()">확인</button>
     </div>
   </div>
 </div>
@@ -1337,7 +1350,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261201-2159';
+const APP_VERSION = '20261203-1135';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -6124,6 +6137,7 @@ function showIgIdError(err){
 async function submitVoteLinkNew(vid, silent, preData){
   const nick=CU?.name||'';
   if(!nick){ showToast('⚠️ 로그인 정보 확인이 필요해요 — 새로고침 후 다시 제출'); return; }
+  if(!(await canJoinVote(await dbGet(`votes/${vid}`)))) return false;   // 연계방 멤버만 링크 제출
   // ★계정 섞임 방지★ 링크 키 = 응답(castVote)의 myKey와 '반드시 동일'하게 CU.name 기준.
   //   예전엔 CU.key로 저장해서, 부계★ 세션인데 key가 본계로 잡히면 링크만 본계 슬롯으로 새어 계정이 섞였음.
   let key=CU?.name||CU?.key||'admin';
@@ -6167,6 +6181,7 @@ async function submitVoteLinkNew(vid, silent, preData){
 async function submitVoteLink(vid, isTupide=false){
   const nick=CU?.name||'';
   if(!nick){ showToast('⚠️ 로그인 정보 확인이 필요해요 — 새로고침 후 다시 제출'); return; }
+  if(!(await canJoinVote(await dbGet(`votes/${vid}`)))) return;   // 연계방 멤버만 링크 제출
   // ★계정 섞임 방지★ 링크 키 = 응답(castVote)의 myKey와 '반드시 동일'하게 CU.name 기준.
   //   예전엔 CU.key로 저장해서, 부계★ 세션인데 key가 본계로 잡히면 링크만 본계 슬롯으로 새어 계정이 섞였음.
   let key=CU?.name||CU?.key||'admin';
@@ -6212,6 +6227,7 @@ async function submitTupide2(vid){
   // ★ 핵심 수정: 링크만 저장하고 끝나던 버그 → 실제 선택지(투피드)도 같이 저장해야
   //   "선택지는 참여인데 링크는 투피드" 같은 불일치가 안 생김.
   const v = await dbGet(`votes/${vid}`);
+  if(!(await canJoinVote(v))) return;   // 연계방 멤버만 제출
   const myKey = CU?.name||CU?.key||'admin';
   const pending = window._pendingVote ? window._pendingVote[vid] : undefined;
   let tupideIdx = pending;
@@ -6944,6 +6960,7 @@ async function uploadImages(vid, input, targetNick){
   // 마감 체크
   const vCheck = await dbGet(`votes/${vid}`);
   if(vCheck?.closed){ showToast('마감된 투표입니다'); input.value=''; return; }
+  if(!(await canJoinVote(vCheck))){ input.value=''; return; }   // 연계방 멤버만 참여
 
   // ★ targetNick이 있으면 그 사람 몫으로 업로드 (관리자가 다른 사원 대신 첨부할 때 사용).
   //   본인이 아닌데 관리자도 아니면 차단.
@@ -7478,10 +7495,60 @@ async function reconcileTupide(group, dayKey, myKey){
   }catch(e){}
 }
 
+// ── 방별 투표 참여 제한 ─────────────────────────────────────────
+// 오락실 멤버 명단(threeone-room/members)의 이름은 '그룹명+닉네임' 형식이다.
+//   예) 좋아요에이스 / *좋아요에이스(맨 앞 * 표시) / 좋아요★에이스(★부계정)
+//   → 맨 앞의 '*'만 떼고 '그룹명+내 닉네임'과 '정확히 같을 때'만 그 방 멤버로 본다.
+//     '★'는 닉네임의 일부라 떼지 않는다('★에이스'와 '에이스'는 다른 사람).
+let _myVoteGroupCache = null;   // {t, set}
+async function getMyVoteGroupSet(){
+  const now = Date.now();
+  if(_myVoteGroupCache && (now - _myVoteGroupCache.t) < 60000) return _myVoteGroupCache.set;
+  const gm = await gameGet('members') || {};
+  const names = new Set();
+  Object.values(gm).forEach(m=>{
+    const nm = (typeof m === 'string' ? m : ((m && m.name) || '')).replace(/^\*+/, '').trim();
+    if(nm) names.add(nm);
+  });
+  const myName = (CU?.name || '').trim();
+  const set = new Set();
+  if(myName){ ['좋아요','댓글','시크릿'].forEach(g=>{ if(names.has(g + myName)) set.add(g); }); }
+  _myVoteGroupCache = {t: now, set};
+  return set;
+}
+function _voteGroupName(v){
+  try{ return (groups && v && v.group && groups[v.group] && groups[v.group].name) || ''; }catch(e){ return ''; }
+}
+// 로그인 사원이 이 투표의 연계방 멤버인지 확인. 아니면 안내 팝업을 띄우고 false.
+async function canJoinVote(v){
+  if(!v) return true;
+  if(CU?.role === 'admin') return true;                            // 관리자는 모든 방에서 그대로
+  const gName = _voteGroupName(v);
+  if(!['좋아요','댓글','시크릿'].includes(gName)) return true;      // 지정 3개 방 외에는 기존과 동일
+  try{
+    const set = await getMyVoteGroupSet();
+    if(set.has(gName)) return true;
+    showGroupRestrictPopup();
+    return false;
+  }catch(e){
+    console.warn('canJoinVote', e);
+    return true;                                                   // 명단 확인 실패 시 기존처럼 진행
+  }
+}
+function showGroupRestrictPopup(){
+  const el = document.getElementById('groupRestrictPopup');
+  if(el) el.style.display = 'flex';
+}
+function dismissGroupRestrictPopup(){
+  const el = document.getElementById('groupRestrictPopup');
+  if(el) el.style.display = 'none';
+}
+
 // 선택지 클릭: 봉사/노피드는 즉시 저장, 그 외(참여/완료/연차/투피드)는 임시선택만
 async function pickVoteOption(vid, optIdx){
   const v = await dbGet(`votes/${vid}`);
   if(!v){ showToast('투표를 찾을 수 없습니다'); return; }
+  if(!(await canJoinVote(v))) return;   // 연계방 멤버만 참여
   const optText = (v.options?.[optIdx]||'').toLowerCase();
   const isBonusOnly = optText.includes('봉사')||optText.includes('열정페이')||optText.includes('노피드')||optText.includes('재능기부');
   // 완료(마감) 투표는 링크 없이 선택지만 → 누르면 바로 저장
@@ -7519,6 +7586,7 @@ async function submitVote(vid){
   const pending = window._pendingVote ? window._pendingVote[vid] : undefined;
   const v = await dbGet(`votes/${vid}`);
   if(!v){ showToast('투표를 찾을 수 없습니다'); return; }
+  if(!(await canJoinVote(v))) return;   // 연계방 멤버만 제출
   const myKey = CU?.name||CU?.key||'admin';
   // 이미 저장된 선택이 있고 새 임시선택이 없으면 → 링크만 제출
   const already = v.responses?.[myKey];
@@ -7849,6 +7917,7 @@ async function castVote(vid,optIdx,skipRerender){
   const v=await dbGet(`votes/${vid}`);
   if(!v){showToast('투표를 찾을 수없습니다');window._castVoting=false;return;}
   if(v.closed){showToast('마감된 투표입니다');window._castVoting=false;return;}
+  if(!(await canJoinVote(v))){ window._castVoteOK=false; window._castVoting=false; return; }   // 연계방 멤버만 참여
 
   // 선택지 타입 판별
   const newOptText = (v.options?.[optIdx]||'').toLowerCase();
