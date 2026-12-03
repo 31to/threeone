@@ -1505,7 +1505,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261203-1455';
+const APP_VERSION = '20261203-1505';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -2076,7 +2076,7 @@ async function doLogin(role){
     }else{
       const name=document.getElementById('loginName').value.trim();
       if(!name){showToast('이름을 입력하세요');return;}
-      const mems=await dbGet('members');
+      const mems=await (async()=>{ try{ _dbCache.delete('members'); }catch(e){} return await dbGet('members'); })();   // 로그인은 항상 최신 명단으로 확인(방금 추가된 사원도 바로 입장)
       if(!mems){showToast('멤버 정보를 불러올 수 없습니다');return;}
       const entry=Object.entries(mems).find(([k,m])=>m.name===name);
       if(!entry){showToast('등록되지 않은 이름입니다');return;}
