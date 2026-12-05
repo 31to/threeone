@@ -1509,7 +1509,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261205-1450';
+const APP_VERSION = '20261205-1520';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -1699,7 +1699,9 @@ async function checkLatePopup(gid, force){
     const desc = document.getElementById('latePopupDesc');
     if(ov === 'include'){
       if(title) title.textContent = '열정페이 안내';
-      if(desc) desc.innerHTML = `<b>[${escH(gName)}]</b> 오늘 <b>열정페이 (봉사)</b> 대상자로 지정됐어요.<br>오늘 투표에서 <b>열정페이 (봉사)</b>로 참여해 주세요!`;
+      if(desc) desc.innerHTML = isSecret
+        ? `<b>[${escH(gName)}]</b> 오늘 <b>열정페이 (봉사)</b> 대상자로 지정됐어요.<br>오늘 <b>열정페이 (봉사)</b>로 참여해 주세요!`
+        : `<b>[${escH(gName)}]</b> 오늘 <b>열정페이 (봉사)</b> 대상자로 지정됐어요.<br>오늘 출근 투표에서 <b>열정페이 (봉사)</b>에 투표해 주세요!`;
     } else {
       if(title) title.textContent = '지각 안내';
       if(desc) desc.innerHTML = `<b>[${escH(gName)}]</b> 어제 퇴근 투표를 하지 않아 지각으로 표시돼 있어요.<br>오늘 출근 투표에서 <b>열정페이 (봉사)</b>에 투표해 주세요!`;
@@ -9020,7 +9022,10 @@ function _passionCandHtml(gid){
   let list = c.cands.filter(n=>!used.has(n));
   if(q) list = list.filter(n=>n.toLowerCase().indexOf(q) >= 0);
   const total = list.length, shown = list.slice(0, 30);
-  if(!shown.length) return `<span style="font-size:11px;color:#8C6759">${q?'검색 결과가 없어요':'추가할 사원이 없어요'}</span>`;
+  if(!shown.length){
+    if(q && c.cands.some(n=>used.has(n) && n.toLowerCase().indexOf(q)>=0)) return `<span style="font-size:11px;color:#8C6759">이미 지정된 사원이에요</span>`;
+    return `<span style="font-size:11px;color:#8C6759">${q?'검색 결과가 없어요':'추가할 사원이 없어요'}</span>`;
+  }
   let h = shown.map(n=>`<button onclick="setPassionOverride('${gid}','${_jsq(n)}','include')" style="background:#FFFFFF;border:1px solid #F3DFCE;border-radius:999px;padding:5px 11px;font-size:11px;font-weight:700;color:#3A2620;cursor:pointer">+ ${escH(n)}</button>`).join('');
   if(total > shown.length) h += `<span style="font-size:10.5px;color:#8C6759;width:100%;padding-top:2px">… 닉네임을 더 입력해 좁혀 주세요 (${shown.length}/${total})</span>`;
   return h;
@@ -9077,9 +9082,9 @@ function _passionPanelHtml(gid){
     h += `</div>`;
   }
   h += `<div style="margin-top:8px">`;
-  h += `<input id="passionSearch_${gid}" type="text" inputmode="search" value="${escH(c.q||'')}" oninput="_passionFilter('${gid}', this.value)" placeholder="닉네임 검색 (예: ${escH((c.cands[0]||'닉네임'))})" style="width:100%;box-sizing:border-box;padding:8px 11px;border:1px solid #F3DFCE;border-radius:10px;background:#FFFFFF;font-size:12px;color:#3A2620;outline:none">`;
+  h += `<input id="passionSearch_${gid}" type="text" inputmode="search" value="${escH(c.q||'')}" oninput="_passionFilter('${gid}', this.value)" placeholder="닉네임 검색" style="width:100%;box-sizing:border-box;padding:8px 11px;border:1px solid #F3DFCE;border-radius:10px;background:#FFFFFF;font-size:12px;color:#3A2620;outline:none">`;
   h += `</div>`;
-  h += `<div id="passionCands_${gid}" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:150px;overflow-y:auto">${_passionCandHtml(gid)}</div>`;
+  h += `<div id="passionCands_${gid}" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:168px;overflow-y:auto;padding-bottom:2px">${_passionCandHtml(gid)}</div>`;
   h += `</div>`;
 
   h += `<div style="font-size:10px;color:#B0764F;margin-top:10px;line-height:1.5">지정·면제는 오늘(${md}) 하루만 적용돼요. 해제하면 기본 판정으로 돌아가요.</div>`;
@@ -9116,6 +9121,7 @@ async function setPassionOverride(gid, name, mode){
     }
   }catch(e){ console.warn('setPassionOverride', e); showToast('저장에 실패했어요. 다시 시도해 주세요'); return; }
   if(mode === 'clear') delete c.ovs[name]; else c.ovs[name] = mode;
+  if(mode === 'include') c.q = '';      // 지정하면 검색어를 비워 목록을 처음 상태로
   _passionRender(gid);
   try{
     showToast(mode==='include' ? `${name}님을 오늘 대상자로 지정했어요`
