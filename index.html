@@ -1509,7 +1509,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261205-1520';
+const APP_VERSION = '20261205-1600';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -3988,19 +3988,98 @@ async function deleteSales(key){
 }
 
 // ══════════════════════════════════════════════
-// ── 영업건 전송 (사원) / 영업건 확인 (관리자) ──
-//   DB: crew31/salesSubmissions/{pushKey} = {sender, senderGroup, text, createdAt, read}
+// ══════════════════════════════════════════════
+// ── 영업건 전송 (사원) / 영업건 접수·주식지급 (관리자) ──
+//   DB: crew31/salesSubmissions/{pushKey} = {sender, senderGroup, text, fields, createdAt, read, paidStock, paidRoom, paidAt}
 //   기존 sales(영업 리스트) 탭과는 완전히 별개 노드 — 서로 충돌 없음
 // ══════════════════════════════════════════════
-const SALES_NOTICE_TEXT = [
-  '1) 영업사원 닉네임 :',
-  '2) 회사명/ 제품명 : ',
-  '3) 협업 조건 :',
-  '4) 선정 인원 :',
-  '5) 결제 기한 : (리스트 받아야하는일자)',
-  '+ 특이사항 (생략가능)',
-  '6) 주식지급방 :'
+// ── 영업건: 공통 유틸 ──
+const SALES_ROOMS = ['좋아요','댓글','시크릿','누적'];
+const SALES_PAY_ROOMS = ['좋아요','댓글','시크릿'];
+const SALES_WEEK = '일월화수목금토';
+const SALES_GUIDE_TEXT = [
+  '1) 회사 · 제품',
+  '2) 협업 조건',
+  '3) 선정 인원',
+  '4) 특이사항 (생략가능)',
+  '5) 결제 기한 (달력에서 선택)',
+  '6) 주식지급방 (좋아요 · 댓글 · 시크릿 · 누적)',
+  '',
+  '· 영업주식은 한 달에 최대 5주까지 지급돼요.',
+  '· 5주를 다 받으면 그 달은 \'누적\'으로만 접수됩니다.'
 ].join('\n');
+
+function salesKSTDateStr(ts){
+  const n = (ts===undefined||ts===null) ? Date.now() : Number(ts);
+  const d = new Date((isNaN(n)?Date.now():n) + 9*3600*1000);
+  return d.toISOString().slice(0,10);
+}
+function salesMonthKeyOf(ts){ return salesKSTDateStr(ts).slice(0,7); }
+function salesTodayKST(){ return salesKSTDateStr(Date.now()); }
+function salesThisMonthKey(){ return salesTodayKST().slice(0,7); }
+function salesWeekdayOf(ymd){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd||''));
+  if(!m) return '';
+  const wd = new Date(Date.UTC(+m[1], +m[2]-1, +m[3])).getUTCDay();
+  return SALES_WEEK[wd] || '';
+}
+function salesDateLabel(ymd){            // 2026-12-05 → 2026년 12월 5일 (토)
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd||''));
+  if(!m) return '';
+  const wd = salesWeekdayOf(ymd);
+  return `${+m[1]}년 ${+m[2]}월 ${+m[3]}일${wd?` (${wd})`:''}`;
+}
+function salesShortDate(ymd){            // 2026-12-05 → 12/5 토
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd||''));
+  if(!m) return '';
+  const wd = salesWeekdayOf(ymd);
+  return `${+m[2]}/${+m[3]}${wd?` ${wd}`:''}`;
+}
+function salesTimeLabel(ts){
+  if(!ts) return '';
+  const d = new Date(Number(ts) + 9*3600*1000);
+  return `${+String(salesKSTDateStr(ts)).slice(5,7)}/${+String(salesKSTDateStr(ts)).slice(8,10)} ${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`;
+}
+// 영업건 저장 형식 (신형 fields / 과거 1~6번 자유텍스트) → 표시·지급용 항목으로 통일
+function salesParseText(text){
+  const t = String(text||'');
+  const pick = (re)=>{ const m = t.match(re); return m ? String(m[1]||'').trim() : ''; };
+  const company = pick(/2\)\s*회사명\s*\/?\s*제품명\s*[:：]\s*(.+)/);
+  const condition = pick(/3\)\s*협업\s*조건\s*[:：]\s*(.+)/);
+  const count = pick(/4\)\s*선정\s*인원\s*[:：]\s*(.+)/);
+  const deadlineText = pick(/5\)\s*결제\s*기한\s*[:：]\s*(.+)/);
+  const note = pick(/특이사항[^:：\n]*[:：]\s*(.+)/);
+  const roomRaw = pick(/6\)\s*주식\s*지급\s*방\s*[:：]?\s*(.*)/);
+  const room = SALES_ROOMS.find(r=>roomRaw.indexOf(r)>=0) || '';
+  let deadline = '';
+  const dm = deadlineText.match(/(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/);
+  if(dm) deadline = `${dm[1]}-${String(dm[2]).padStart(2,'0')}-${String(dm[3]).padStart(2,'0')}`;
+  return { company, condition, count, note, deadline, deadlineText, room, _legacy:true };
+}
+function salesFieldsOf(x){
+  if(!x) return salesParseText('');
+  const f = x.fields;
+  if(f && typeof f === 'object' && (f.company || f.condition || f.deadline || f.room)){
+    return {
+      company: f.company || '',
+      condition: f.condition || '',
+      count: f.count || '',
+      note: f.note || '',
+      deadline: f.deadline || '',
+      deadlineText: f.deadlineText || (f.deadline ? salesDateLabel(f.deadline) : ''),
+      room: f.room || '',
+      _legacy: false
+    };
+  }
+  return salesParseText(x.text);
+}
+function salesHasBody(f){ return !!(f && (f.company || f.condition || f.count || f.deadlineText)); }
+function salesStatusOf(x){
+  if(!x || x.read !== true) return { key:'pending', label:'지급 대기', bg:'#FBF0DA', fg:'#A9812F' };
+  if(String(x.paidRoom||'') === '누적') return { key:'accum', label:'누적 완료', bg:'#F1EAE2', fg:'#8C7563' };
+  if(x.paidStock === true) return { key:'paid', label:'지급 완료', bg:'#E8F8EF', fg:'#3F9C71' };
+  return { key:'read', label:'확인 완료', bg:'#EFEFEF', fg:'#8A8A8A' };
+}
 
 let _salesSubCache = {t:0, data:null};
 function _salesClearCache(){ _salesSubCache={t:0,data:null}; }
@@ -4018,6 +4097,21 @@ async function dbGetSalesSubmissions(){
 async function getSalesUnreadCount(){
   try{ const l = await dbGetSalesSubmissions(); return l.filter(x=>x.read!==true).length; }
   catch(e){ return 0; }
+}
+// 이번 달(KST) 그 사원이 보낸 영업건 수 — 월 5건 제한의 기준 (지급 여부와 무관, 남아 있는 발송 내역 기준)
+function salesMonthlySentCount(list, name){
+  const mk = salesThisMonthKey();
+  return (list||[]).filter(x=>{
+    if(!x || x.sender !== name) return false;
+    return salesMonthKeyOf(x.createdAt) === mk;
+  }).length;
+}
+async function getMonthlySalesSentCount(name){
+  try{
+    _salesClearCache();
+    const list = await dbGetSalesSubmissions();
+    return salesMonthlySentCount(list, name);
+  }catch(e){ return 0; }
 }
 // 사원이 속한 그룹(부서) 이름 — 오락실 멤버 닉네임 규칙(그룹명+닉네임)으로 찾고, 없으면 지금 보고 있는 그룹
 async function getMyGroupName(){
@@ -4039,31 +4133,57 @@ async function getMyGroupName(){
   }catch(e){}
   try{ return (groups[_currentDept] && groups[_currentDept].name) || ''; }catch(e){ return ''; }
 }
+// 오락실 지급 사유 '영업건'의 만료일수 (없으면 30일)
+async function salesReasonDays(label, dflt){
+  try{
+    const raw = await gameGet('stockReasons');
+    const arr = Array.isArray(raw) ? raw : (raw ? Object.values(raw) : []);
+    const hit = arr.find(r=>r && r.label === label);
+    if(hit && typeof hit.days === 'number') return hit.days;
+  }catch(e){}
+  return dflt;
+}
+// 방이름+닉네임으로 오락실 멤버 찾기 (맨 앞 * 무시)
+function salesFindGameMember(gameMembers, room, nick){
+  const clean = s => String(s||'').replace(/^\*/,'');
+  const entries = Object.entries(gameMembers||{}).filter(([k,m])=>m && m.name);
+  const want = String(room||'') + String(nick||'');
+  let hit = entries.find(([k,m])=>clean(m.name) === want);
+  if(hit) return hit;
+  const sameNick = entries.filter(([k,m])=>clean(m.name) === String(nick||''));
+  if(String(room||'') === '' && sameNick.length === 1) return sameNick[0];
+  return null;
+}
 
 // ── 사원 화면: 더보기 → 영업건전송 ──
 async function loadSalesSendPage(){
   const mb = document.getElementById('mainBody'); if(!mb) return;
   const myName = CU?.name || '';
   const isAdmin = CU?.role === 'admin';
-  let mine = [];
-  try{ const all = await dbGetSalesSubmissions(); mine = all.filter(x=>x.sender===myName).slice(0,5); }catch(e){}
-  const _fmt = ts => { if(!ts) return ''; const d=new Date(ts); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+  let mine = [], paidCount = 0;
+  try{
+    const all = await dbGetSalesSubmissions();
+    mine = all.filter(x=>x.sender===myName).slice(0,5);
+    paidCount = salesMonthlySentCount(all, myName);
+  }catch(e){}
+  const left = Math.max(0, 5 - paidCount);
 
   let html = `<div style="padding:16px 16px 90px">`;
   html += `<div style="background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px 18px 16px;box-shadow:0 3px 14px rgba(180,115,85,0.06)">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
       <span style="font-size:20px">💌</span>
       <div>
-        <div style="font-size:15px;font-weight:900;color:var(--text)">영업건 안내</div>
-        <div style="font-size:11px;color:var(--text3);margin-top:2px">아래 양식대로 작성해 보내 주세요</div>
+        <div style="font-size:15px;font-weight:900;color:var(--text)">영업건 보내기</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px">항목만 채우면 관리자에게 바로 전송돼요</div>
       </div>
     </div>
-    <div style="background:#FFF8F1;border:1px dashed #F0CBB4;border-radius:14px;padding:14px 15px;font-size:13px;line-height:1.95;color:var(--text);white-space:pre-wrap;word-break:break-word">${escH(SALES_NOTICE_TEXT)}</div>
-    <div style="display:flex;gap:8px;margin-top:12px">
-      <button onclick="copySalesTemplate()" style="flex:1;padding:11px 8px;background:#FFF1E8;color:#B4614A;border:1px solid #F3D6C5;border-radius:12px;font-size:12.5px;font-weight:800;cursor:pointer">📋 양식 복사</button>
-      <button onclick="openSalesCompose(true)" style="flex:1;padding:11px 8px;background:#FFF1E8;color:#B4614A;border:1px solid #F3D6C5;border-radius:12px;font-size:12.5px;font-weight:800;cursor:pointer">✏️ 양식 채워서 쓰기</button>
+    <div style="background:#FFF8F1;border:1px dashed #F0CBB4;border-radius:14px;padding:13px 15px;font-size:12.5px;line-height:1.9;color:var(--text2);white-space:pre-wrap;word-break:break-word">${escH(SALES_GUIDE_TEXT)}</div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:12px;padding:10px 12px;border-radius:12px;background:${left>0?'#FFF4EE':'#F7F2EC'}">
+      <span style="font-size:12px;font-weight:800;color:${left>0?'#D9694F':'#A99889'}">이번 달 보낸 영업건</span>
+      <span style="margin-left:auto;font-size:13px;font-weight:900;color:${left>0?'#D9694F':'#A99889'}">${paidCount} / 5건</span>
     </div>
-    <button onclick="openSalesCompose(false)" style="width:100%;margin-top:10px;padding:15px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:900;letter-spacing:-0.2px;cursor:pointer;box-shadow:0 6px 16px rgba(226,112,90,0.28)">영업건보내기</button>
+    ${left>0?'':`<div style="margin-top:6px;font-size:11px;color:#B08636;font-weight:700;line-height:1.6">이번 달 영업건을 5건 보내 '누적'만 선택할 수 있어요</div>`}
+    <button onclick="openSalesCompose()" style="width:100%;margin-top:12px;padding:15px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:900;letter-spacing:-0.2px;cursor:pointer;box-shadow:0 6px 16px rgba(226,112,90,0.28)">영업건보내기</button>
   </div>`;
 
   if(isAdmin){
@@ -4081,13 +4201,16 @@ async function loadSalesSendPage(){
     html += `<div style="text-align:center;padding:26px 10px;color:var(--text3);font-size:12.5px;background:#fff;border:1px solid var(--border);border-radius:16px">아직 보낸 영업건이 없어요</div>`;
   } else {
     mine.forEach(x=>{
-      const done = x.read===true;
+      const f = salesFieldsOf(x);
+      const st = salesStatusOf(x);
       html += `<div style="background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:8px">
-        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
-          <span style="font-size:10.5px;font-weight:800;color:${done?'#5DB88A':'#E8664F'};background:${done?'#EFFBF4':'#FFF1ED'};padding:2px 8px;border-radius:999px">${done?'확인됨':'확인 대기'}</span>
-          <span style="font-size:11px;color:var(--text3);margin-left:auto">${_fmt(x.createdAt)}</span>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap">
+          <span style="font-size:10.5px;font-weight:800;color:${st.fg};background:${st.bg};padding:2px 8px;border-radius:999px">${st.label}</span>
+          ${f.room?`<span style="font-size:10px;font-weight:800;color:#D9694F;background:#FFF0E6;padding:2px 8px;border-radius:999px">${escH(f.room)}</span>`:''}
+          <span style="font-size:11px;color:var(--text3);margin-left:auto">${salesTimeLabel(x.createdAt)}</span>
         </div>
-        <div style="font-size:12.5px;color:var(--text2);line-height:1.6;white-space:pre-wrap;word-break:break-word">${escH(x.text||'')}</div>
+        <div style="font-size:13px;font-weight:800;color:var(--text);line-height:1.5;word-break:break-word">${escH(f.company || (x.text||''))}</div>
+        ${f.deadlineText?`<div style="font-size:11.5px;color:var(--text2);margin-top:3px">결제 기한 · ${escH(f.deadlineText)}</div>`:''}
       </div>`;
     });
   }
@@ -4095,84 +4218,122 @@ async function loadSalesSendPage(){
   mb.innerHTML = html;
 }
 
-async function copySalesTemplate(){
-  try{
-    await navigator.clipboard.writeText(SALES_NOTICE_TEXT);
-    showToast('📋 양식을 복사했어요');
-  }catch(e){
-    try{
-      const ta=document.createElement('textarea'); ta.value=SALES_NOTICE_TEXT;
-      ta.style.cssText='position:fixed;top:-1000px;left:-1000px;opacity:0';
-      document.body.appendChild(ta); ta.focus(); ta.select();
-      document.execCommand('copy'); ta.remove();
-      showToast('📋 양식을 복사했어요');
-    }catch(e2){ showToast('복사가 안 되면 길게 눌러 복사해 주세요'); }
-  }
-}
-
-function openSalesCompose(withTemplate){
+// ── 사원: 영업건 작성 모달 (항목별 입력) ──
+let _salesRoomSel = '';
+async function openSalesCompose(){
   if(!CU){ showToast('로그인이 필요합니다'); return; }
+  const already = await getMonthlySalesSentCount(CU.name);
+  const locked = already >= 5;
+  _salesRoomSel = locked ? '누적' : '';
   let m = document.getElementById('salesComposeModal');
   if(!m){
     m = document.createElement('div');
     m.id = 'salesComposeModal';
-    m.style.cssText = 'position:fixed;inset:0;background:rgba(45,20,30,0.35);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);z-index:10002;display:flex;align-items:center;justify-content:center;padding:20px';
+    m.style.cssText = 'position:fixed;inset:0;background:rgba(45,20,30,0.35);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);z-index:10002;display:flex;align-items:center;justify-content:center;padding:16px';
     document.body.appendChild(m);
   }
   m.onclick = e => { if(e.target===m) closeSalesCompose(); };
   const myName = CU.name || '';
-  m.innerHTML = `<div style="background:#fff;border-radius:22px;padding:20px 18px;max-width:400px;width:100%;box-shadow:0 16px 44px rgba(226,112,90,0.25);max-height:88vh;display:flex;flex-direction:column">
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+  const lbl = 'font-size:12.5px;font-weight:800;color:var(--text);margin:14px 0 6px';
+  const inp = 'width:100%;box-sizing:border-box;padding:12px 13px;border:1.5px solid var(--border);border-radius:12px;font-size:14px;background:#FFFDFA;color:var(--text);outline:none';
+  const pill = (r)=>{
+    const on = _salesRoomSel === r;
+    const dis = locked && r !== '누적';
+    return `<button id="salesRoomBtn_${r}" onclick="${dis?'':`salesPickRoom('${r}')`}" ${dis?'disabled':''} style="flex:1;padding:11px 4px;border-radius:12px;font-size:13px;font-weight:900;border:1.5px solid ${on?'#E8705A':'#F0DFD1'};background:${on?'linear-gradient(135deg,#F2846E,#E8705A)':'#fff'};color:${on?'#fff':(dis?'#D8CBC2':'#8C6759')};cursor:${dis?'not-allowed':'pointer'};opacity:${dis?'0.55':'1'}">${r}</button>`;
+  };
+  m.innerHTML = `<div style="background:#fff;border-radius:22px;padding:18px 16px;max-width:420px;width:100%;box-shadow:0 16px 44px rgba(226,112,90,0.25);max-height:92vh;display:flex;flex-direction:column">
+    <div style="display:flex;align-items:center;gap:8px">
       <span style="font-size:19px">💌</span>
       <span style="font-size:15.5px;font-weight:900;color:var(--text)">영업건 보내기</span>
       <button onclick="closeSalesCompose()" style="margin-left:auto;background:none;border:none;font-size:18px;color:#C9B5A6;cursor:pointer;line-height:1">✕</button>
     </div>
-    <div style="font-size:11px;color:var(--text3);margin-bottom:10px">${escH(myName)}님 이름으로 전송됩니다</div>
-    <div style="display:flex;gap:6px;margin-bottom:8px">
-      <button onclick="fillSalesComposeTemplate()" style="padding:7px 11px;background:#FFF1E8;color:#B4614A;border:1px solid #F3D6C5;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer">양식 채우기</button>
-      <button onclick="copySalesTemplate()" style="padding:7px 11px;background:#FFF1E8;color:#B4614A;border:1px solid #F3D6C5;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer">양식 복사</button>
+    <div style="font-size:11px;color:var(--text3);margin-top:4px">${escH(myName)}님 이름으로 전송됩니다</div>
+    <div style="overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;margin:0 -2px;padding:0 2px">
+      <div style="${lbl}">1) 회사 · 제품 <span style="color:var(--accent)">*</span></div>
+      <input id="salesFCompany" placeholder="예: 이설하 3시간보기권" autocomplete="off" style="${inp}">
+      <div style="${lbl}">2) 협업 조건 <span style="color:var(--accent)">*</span></div>
+      <input id="salesFCondition" placeholder="예: 간식제공" autocomplete="off" style="${inp}">
+      <div style="${lbl}">3) 선정 인원 <span style="color:var(--accent)">*</span></div>
+      <input id="salesFCount" placeholder="예: 1" inputmode="numeric" autocomplete="off" style="${inp}">
+      <div style="${lbl}">4) 특이사항 <span style="font-size:10.5px;font-weight:700;color:var(--text3)">(생략가능)</span></div>
+      <input id="salesFNote" placeholder="예: 평택으로와야함" autocomplete="off" style="${inp}">
+      <div style="${lbl}">5) 결제 기한 <span style="color:var(--accent)">*</span></div>
+      <input id="salesFDeadline" type="date" onchange="salesDeadlinePreview(this.value)" style="${inp}">
+      <div id="salesDeadlinePreview" style="font-size:12px;font-weight:800;color:var(--accent-d);margin-top:6px;min-height:16px"></div>
+      <div style="${lbl}">6) 주식지급방 <span style="color:var(--accent)">*</span></div>
+      <div style="display:flex;gap:6px">${SALES_ROOMS.map(pill).join('')}</div>
+      ${locked?`<div style="margin-top:9px;background:#FBF3E4;border:1px solid #F0DFC0;border-radius:11px;padding:10px 12px;font-size:11.5px;font-weight:800;color:#A9812F;line-height:1.6">이번 달 영업건을 5건 보내 '누적'만 선택할 수 있어요</div>`
+        :`<div style="margin-top:9px;font-size:11px;color:var(--text3);line-height:1.6">이번 달 ${already}/5건 보냄 · ${5-already}건 남았어요</div>`}
     </div>
-    <textarea id="salesComposeText" placeholder="예: 1) 영업사원 닉네임 : 불주먹&#10;2) 회사명/ 제품명 : ..." style="width:100%;box-sizing:border-box;flex:1;min-height:200px;padding:13px;border:1px solid var(--border);border-radius:14px;font-size:13px;line-height:1.7;background:#FFFDFA;color:var(--text);outline:none;resize:vertical;font-family:'Pretendard',sans-serif"></textarea>
-    <div style="display:flex;gap:8px;margin-top:12px">
+    <div style="display:flex;gap:8px;margin-top:14px">
       <button onclick="closeSalesCompose()" style="flex:1;padding:13px;border:none;border-radius:14px;background:#F6F1EC;color:var(--text2);font-size:14px;font-weight:800;cursor:pointer">취소</button>
       <button id="salesComposeSendBtn" onclick="sendSalesSubmission()" style="flex:1.4;padding:13px;border:none;border-radius:14px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;font-size:14px;font-weight:900;cursor:pointer">영업건보내기</button>
     </div>
   </div>`;
   m.style.display = 'flex';
-  try{
-    const ta = document.getElementById('salesComposeText');
-    if(ta && withTemplate){ ta.value = SALES_NOTICE_TEXT + '\n'; }
-    if(ta) setTimeout(()=>{ try{ ta.focus(); }catch(e){} }, 120);
-  }catch(e){}
+  setTimeout(()=>{ try{ document.getElementById('salesFCompany')?.focus(); }catch(e){} }, 150);
 }
-function fillSalesComposeTemplate(){
-  const ta = document.getElementById('salesComposeText');
-  if(!ta) return;
-  if(ta.value.trim()){
-    ta.value = SALES_NOTICE_TEXT + '\n' + ta.value;
-  } else {
-    ta.value = SALES_NOTICE_TEXT + '\n';
-  }
-  try{ ta.focus(); }catch(e){}
+function salesPickRoom(r){
+  if(!SALES_ROOMS.includes(r)) return;
+  _salesRoomSel = r;
+  SALES_ROOMS.forEach(x=>{
+    const b = document.getElementById('salesRoomBtn_'+x);
+    if(!b) return;
+    const on = x === r;
+    b.style.border = `1.5px solid ${on?'#E8705A':'#F0DFD1'}`;
+    b.style.background = on ? 'linear-gradient(135deg,#F2846E,#E8705A)' : '#fff';
+    b.style.color = on ? '#fff' : (b.disabled ? '#D8CBC2' : '#8C6759');
+  });
+}
+function salesDeadlinePreview(v){
+  const el = document.getElementById('salesDeadlinePreview');
+  if(el) el.textContent = v ? salesDateLabel(v) : '';
 }
 function closeSalesCompose(){
   const m = document.getElementById('salesComposeModal'); if(m) m.style.display='none';
 }
 async function sendSalesSubmission(){
-  const ta = document.getElementById('salesComposeText');
-  const text = (ta?.value || '').trim();
-  if(!text){ showToast('보낼 내용을 입력하세요'); return; }
   if(!CU){ showToast('로그인이 필요합니다'); return; }
+  const company = (document.getElementById('salesFCompany')?.value || '').trim();
+  const condition = (document.getElementById('salesFCondition')?.value || '').trim();
+  const count = (document.getElementById('salesFCount')?.value || '').trim();
+  const note = (document.getElementById('salesFNote')?.value || '').trim();
+  const deadline = (document.getElementById('salesFDeadline')?.value || '').trim();
+  if(!company){ showToast('회사 · 제품을 입력해 주세요'); return; }
+  if(!condition){ showToast('협업 조건을 입력해 주세요'); return; }
+  if(!count){ showToast('선정 인원을 입력해 주세요'); return; }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(deadline)){ showToast('결제 기한을 달력에서 선택해 주세요'); return; }
+  if(!_salesRoomSel){ showToast('주식지급방을 선택해 주세요'); return; }
   const btn = document.getElementById('salesComposeSendBtn');
   if(btn){ btn.disabled=true; btn.style.opacity='0.6'; btn.textContent='전송 중...'; }
   try{
+    // 전송 직전 이번 달 5주 확인 — 넘었으면 누적으로만 저장
+    const paidNow = await getMonthlySalesSentCount(CU.name);
+    let room = _salesRoomSel;
+    if(paidNow >= 5 && room !== '누적'){
+      room = '누적';
+      showToast('이번 달 5주를 받아 누적으로 접수돼요');
+    }
+    const deadlineText = salesDateLabel(deadline);
     const senderGroup = await getMyGroupName();
+    const text = [
+      '1) 영업사원 닉네임 : ' + (CU.name || ''),
+      '2) 회사명/ 제품명 : ' + company,
+      '3) 협업 조건 : ' + condition,
+      '4) 선정 인원 : ' + count,
+      '5) 결제 기한 : ' + deadlineText,
+      '+ 특이사항 (생략가능)' + (note ? ' : ' + note : ''),
+      '6) 주식지급방 : ' + room
+    ].join('\n');
     const res = await dbPush('salesSubmissions', {
       sender: CU.name || '',
       senderGroup: senderGroup || '',
-      text: text,
+      text,
+      fields: { company, condition, count, note, deadline, deadlineText, room },
       createdAt: Date.now(),
-      read: false
+      read: false,
+      paidStock: false,
+      paidRoom: null
     });
     if(!res || !res.name){ throw new Error('저장 실패'); }
     _salesClearCache();
@@ -4187,7 +4348,7 @@ async function sendSalesSubmission(){
   }
 }
 
-// ── 관리자: 하트 뱃지 / 로그인 팝업 / 영업건 목록 ──
+// ── 관리자: 하트 뱃지 / 로그인 팝업 ──
 async function updateSalesBadges(){
   const isAdmin = CU?.role==='admin';
   const heart = document.getElementById('salesHeart');
@@ -4264,72 +4425,299 @@ function salesPopupGo(){
   const m=document.getElementById('salesArriveModal'); if(m) m.style.display='none';
   openSalesListModal();
 }
+
+// ── 관리자: 영업건 접수 · 주식지급 페이지 ──
+let _salesAdminFilter = 'all';     // all | pending | done
+let _salesAccOpen = null;          // Set<'YYYY-MM-DD'> / null = 아직 초기화 안 됨
+let _salesBusy = false;
+
 async function openSalesListModal(){
   if(CU?.role!=='admin'){ showToast('관리자 전용 메뉴입니다'); return; }
   _salesPopupAck();
-  let m = document.getElementById('salesListModal');
-  if(!m){
-    m = document.createElement('div');
-    m.id = 'salesListModal';
-    m.style.cssText = 'position:fixed;inset:0;background:rgba(45,20,30,0.4);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);z-index:10004;display:flex;align-items:center;justify-content:center;padding:14px';
-    document.body.appendChild(m);
-  }
-  m.style.display='flex';
-  m.onclick = e => { if(e.target===m) m.style.display='none'; };
-  await renderSalesListModal();
-}
-async function renderSalesListModal(){
-  const m = document.getElementById('salesListModal'); if(!m) return;
-  const list = await dbGetSalesSubmissions();
-  const unread = list.filter(x=>x.read!==true).length;
-  const _fmt = ts => { if(!ts) return ''; const d=new Date(ts); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
-  let itemsHtml = '';
-  if(!list.length){
-    itemsHtml = `<div style="text-align:center;padding:40px 10px;color:#B5A398;font-size:13px">도착한 영업건이 없어요</div>`;
-  } else {
-    list.forEach(x=>{
-      const done = x.read===true;
-      const key = String(x._key||'').replace(/'/g,'');
-      itemsHtml += `<div style="background:${done?'#FCFAF7':'#fff'};border:1px solid ${done?'#F0E9E1':'#F6D9C9'};border-radius:16px;padding:13px 14px;margin-bottom:9px">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px">
-          <span style="font-size:13px;font-weight:900;color:var(--text)">${escH(x.sender||'이름없음')}</span>
-          ${x.senderGroup?`<span style="font-size:10px;font-weight:800;color:#B4614A;background:#FFF1E8;padding:1px 7px;border-radius:999px">${escH(x.senderGroup)}</span>`:`<span style="font-size:10px;font-weight:800;color:#B5A398;background:#F6F1EC;padding:1px 7px;border-radius:999px">부서 미지정</span>`}
-          ${done?`<span style="font-size:9.5px;font-weight:800;color:#5DB88A;background:#EFFBF4;padding:1px 7px;border-radius:999px">확인완료</span>`:`<span style="font-size:9.5px;font-weight:800;color:#fff;background:#FF5C5C;padding:1px 7px;border-radius:999px">새 영업건</span>`}
-          <span style="font-size:10.5px;color:#B5A398;margin-left:auto">${_fmt(x.createdAt)}</span>
+  let page = document.getElementById('salesAdminPage');
+  if(!page){
+    page = document.createElement('div');
+    page.id = 'salesAdminPage';
+    page.style.cssText = 'position:fixed;inset:0;z-index:10004;background:#FFF8F0;display:none;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top)';
+    document.body.appendChild(page);
+    page.innerHTML = `
+      <div style="flex-shrink:0;background:#FFF8F0;padding:12px 16px 12px;border-bottom:1px solid #F2E1D2">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <button onclick="closeSalesAdminPage()" aria-label="뒤로" style="width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid #F1E2D4;display:flex;align-items:center;justify-content:center;font-size:19px;color:#5A4034;cursor:pointer;line-height:1">‹</button>
+          <button onclick="renderSalesAdminPage()" aria-label="새로고침" style="width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid #F1E2D4;display:flex;align-items:center;justify-content:center;font-size:15px;color:#5A4034;cursor:pointer;line-height:1">↻</button>
         </div>
-        <div style="font-size:12.5px;color:var(--text2);line-height:1.65;white-space:pre-wrap;word-break:break-word;background:${done?'transparent':'#FFFDFA'};border-radius:10px;padding:${done?'0':'9px 10px'};${done?'':'border:1px solid #F7E7DC'}">${escH(x.text||'')}</div>
-        <div style="display:flex;gap:6px;margin-top:10px;justify-content:flex-end">
-          ${done?'':`<button onclick="salesMarkRead('${key}')" style="padding:7px 12px;background:#F0FBF5;color:#3F9C71;border:1px solid #CBEDDC;border-radius:9px;font-size:11.5px;font-weight:800;cursor:pointer">확인완료</button>`}
-          <button onclick="salesDeleteSubmission('${key}')" style="padding:7px 12px;background:#FAF7F4;color:#A99889;border:1px solid #EDE4DA;border-radius:9px;font-size:11.5px;font-weight:700;cursor:pointer">삭제</button>
+        <div style="font-size:24px;font-weight:900;color:#3A2620;letter-spacing:-0.8px;line-height:1.2">떠리원 <span style="color:#E8705A">31</span></div>
+        <div style="font-size:12px;color:#B99A88;margin-top:3px">영업건 접수 · 주식지급 관리</div>
+        <div style="display:flex;gap:4px;margin-top:14px;padding:4px;background:#F8E7D8;border-radius:999px">
+          <button onclick="salesAdminGoSend()" style="flex:1;padding:12px 8px;border:none;border-radius:999px;background:transparent;color:#8C6759;font-size:13.5px;font-weight:900;cursor:pointer">영업건 보내기</button>
+          <button style="flex:1;padding:12px 8px;border:none;border-radius:999px;background:#fff;color:#E8705A;font-size:13.5px;font-weight:900;box-shadow:0 2px 8px rgba(180,115,85,0.14);cursor:default">관리자 페이지</button>
         </div>
-      </div>`;
-    });
-  }
-  m.innerHTML = `<div style="background:#FFFBF7;border-radius:24px;max-width:430px;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 16px 44px rgba(120,60,40,0.3)">
-    <div style="display:flex;align-items:center;gap:8px;padding:16px 18px 10px;flex-shrink:0">
-      <span style="font-size:19px">💌</span>
-      <div style="flex:1;min-width:0">
-        <div style="font-size:15.5px;font-weight:900;color:var(--text)">받은 영업건</div>
-        <div style="font-size:11px;color:var(--text3);margin-top:1px">총 ${list.length}건${unread>0?` · 미확인 ${unread}건`:''}</div>
       </div>
-      <button onclick="document.getElementById('salesListModal').style.display='none'" style="background:none;border:none;font-size:19px;color:#C9B5A6;cursor:pointer;line-height:1;padding:4px">✕</button>
+      <div id="salesAdminBody" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 40px;background-image:radial-gradient(#F0DCC8 1px,transparent 1px);background-size:14px 14px"></div>`;
+  }
+  page.style.display = 'flex';
+  await renderSalesAdminPage();
+}
+function closeSalesAdminPage(){
+  const p = document.getElementById('salesAdminPage'); if(p) p.style.display='none';
+  try{ if(_currentTab==='more') loadMorePage(); }catch(e){}
+}
+function salesAdminGoSend(){
+  closeSalesAdminPage();
+  openSalesCompose();
+}
+function setSalesAdminFilter(f){
+  _salesAdminFilter = (_salesAdminFilter === f) ? 'all' : f;
+  renderSalesAdminBody();
+}
+async function renderSalesAdminPage(){
+  await renderSalesAdminBody();
+}
+async function renderSalesAdminBody(){
+  const body = document.getElementById('salesAdminBody'); if(!body) return;
+  const sc = body.scrollTop;
+  let list = [];
+  try{ _salesClearCache(); list = await dbGetSalesSubmissions(); }catch(e){ list = []; }
+  const pending = list.filter(x=>x.read!==true).length;
+  const done = list.length - pending;
+
+  const card = (key, label, cnt)=>{
+    const on = _salesAdminFilter === key;
+    return `<button onclick="setSalesAdminFilter('${key}')" style="flex:1;padding:13px 6px 11px;border-radius:16px;background:${on?'#FDEDE6':'#fff'};border:1.5px solid ${on?'#E8836B':'#F2E1D2'};cursor:pointer;text-align:center;box-shadow:${on?'0 3px 12px rgba(226,112,90,0.12)':'none'}">
+      <div style="font-size:20px;font-weight:900;color:${on?'#E8705A':'#3A2620'};line-height:1.15">${cnt}</div>
+      <div style="font-size:11.5px;font-weight:800;color:${on?'#E8705A':'#A99889'};margin-top:2px">${label}</div>
+    </button>`;
+  };
+  let html = `<div style="display:flex;gap:8px;margin-bottom:14px">
+    ${card('all','전체',list.length)}
+    ${card('pending','지급 대기',pending)}
+    ${card('done','지급 완료',done)}
+  </div>`;
+
+  let shown = list;
+  if(_salesAdminFilter === 'pending') shown = list.filter(x=>x.read!==true);
+  if(_salesAdminFilter === 'done') shown = list.filter(x=>x.read===true);
+
+  if(!shown.length){
+    html += `<div style="text-align:center;padding:46px 12px;color:#B99A88;font-size:13px;background:#fff;border:1px solid #F2E1D2;border-radius:18px;line-height:1.8">${list.length?'해당하는 영업건이 없어요':'도착한 영업건이 없어요'}</div>`;
+    body.innerHTML = html;
+    return;
+  }
+
+  // 날짜별 그룹
+  const byDate = {};
+  shown.forEach(x=>{
+    const ds = salesKSTDateStr(x.createdAt);
+    (byDate[ds] = byDate[ds] || []).push(x);
+  });
+  const dates = Object.keys(byDate).sort((a,b)=>b.localeCompare(a));
+  if(_salesAccOpen === null){
+    _salesAccOpen = new Set();
+    dates.forEach(ds=>{ if(byDate[ds].some(x=>x.read!==true)) _salesAccOpen.add(ds); });
+    if(_salesAccOpen.size === 0 && dates.length) _salesAccOpen.add(dates[0]);
+  }
+
+  dates.forEach(ds=>{
+    const items = byDate[ds];
+    const pend = items.filter(x=>x.read!==true).length;
+    const open = _salesAccOpen.has(ds);
+    html += `<div style="background:#fff;border:1px solid #F2E1D2;border-radius:18px;margin-bottom:10px;overflow:hidden;box-shadow:0 2px 10px rgba(180,115,85,0.05)">
+      <div onclick="toggleSalesAcc('${ds}')" style="display:flex;align-items:center;gap:7px;padding:14px 15px;cursor:pointer">
+        <span style="font-size:15px;font-weight:900;color:#3A2620">${salesShortDate(ds)}</span>
+        <span style="font-size:11.5px;color:#B99A88;font-weight:700;margin-left:2px">${items.length}건</span>
+        ${pend>0?`<span style="font-size:11px;font-weight:900;color:#A9812F;background:#FBF0DA;padding:2px 9px;border-radius:999px">대기 ${pend}</span>`:''}
+        <span id="salesAccArrow_${ds}" style="margin-left:auto;font-size:15px;color:#C2A796;transition:transform 0.15s;display:inline-block;transform:rotate(${open?'0':'180'}deg)">⌃</span>
+      </div>
+      <div id="salesAccBody_${ds}" style="display:${open?'block':'none'};padding:0 11px 12px">`;
+    items.forEach(x=>{ html += salesCardHtml(x); });
+    html += `</div></div>`;
+  });
+  body.innerHTML = html;
+  body.scrollTop = sc;
+}
+function toggleSalesAcc(ds){
+  if(!_salesAccOpen) _salesAccOpen = new Set();
+  const b = document.getElementById('salesAccBody_'+ds);
+  const a = document.getElementById('salesAccArrow_'+ds);
+  if(!b) return;
+  const open = b.style.display !== 'none';
+  if(open){ b.style.display='none'; _salesAccOpen.delete(ds); }
+  else { b.style.display='block'; _salesAccOpen.add(ds); }
+  if(a) a.style.transform = `rotate(${open?'180':'0'}deg)`;
+}
+function salesCardHtml(x){
+  const key = String(x._key||'').replace(/'/g,'');
+  const f = salesFieldsOf(x);
+  const st = salesStatusOf(x);
+  const sender = x.sender || '이름없음';
+  const myRow = (label, val, first)=>`<div style="display:flex;gap:10px;padding:8px 12px;${first?'':'border-top:1px solid #F7EBE0'}">
+      <div style="width:72px;flex-shrink:0;font-size:11.5px;font-weight:700;color:#B99A88">${label}</div>
+      <div style="flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#3A2620;line-height:1.5;word-break:break-word;white-space:pre-wrap">${val}</div>
+    </div>`;
+  let table = '';
+  if(salesHasBody(f)){
+    const roomCell = f.room ? `<span style="display:inline-block;padding:2px 10px;border-radius:999px;background:#FFF0E6;color:#D9694F;font-size:11.5px;font-weight:900">${escH(f.room)}</span>` : '<span style="color:#C2A796">-</span>';
+    table = `<div style="border:1px solid #F5E7DA;border-radius:13px;overflow:hidden;background:#FFFDFA;margin-top:9px">
+      ${myRow('회사 · 제품', escH(f.company||'-'), true)}
+      ${myRow('협업 조건', escH(f.condition||'-'))}
+      ${myRow('선정 인원', escH(f.count||'-'))}
+      ${myRow('특이사항', escH(f.note||'-'))}
+      ${myRow('결제 기한', escH(f.deadlineText||'-'))}
+      ${myRow('주식지급방', roomCell)}
+    </div>`;
+  } else {
+    table = `<div style="border:1px solid #F5E7DA;border-radius:13px;background:#FFFDFA;margin-top:9px;padding:11px 12px;font-size:12.5px;color:#6B4E42;line-height:1.7;white-space:pre-wrap;word-break:break-word">${escH(x.text||'내용 없음')}</div>`;
+  }
+
+  let foot = '';
+  if(x.read !== true){
+    if(f.room === '누적'){
+      foot = `<button onclick="salesConfirmGrant('${key}')" style="width:100%;margin-top:11px;padding:13px;border-radius:13px;border:1px solid #EBDCCB;background:#F8F1E8;color:#8C6759;font-size:14px;font-weight:900;cursor:pointer">확인 (누적 · 지급 없음)</button>`;
+    } else if(SALES_PAY_ROOMS.includes(f.room)){
+      foot = `<button onclick="salesConfirmGrant('${key}')" style="width:100%;margin-top:11px;padding:13px;border-radius:13px;border:none;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 5px 14px rgba(226,112,90,0.26)">확인 (주식 지급)</button>`;
+    } else {
+      foot = `<button onclick="salesConfirmGrant('${key}')" style="width:100%;margin-top:11px;padding:13px;border-radius:13px;border:1px solid #EBDCCB;background:#F8F1E8;color:#8C6759;font-size:13.5px;font-weight:900;cursor:pointer">확인 완료 (지급방 미지정)</button>
+        <div style="font-size:10.5px;color:#C2A796;margin-top:6px;text-align:center">주식지급방 정보가 없어 주식은 지급되지 않아요</div>`;
+    }
+  } else {
+    const when = x.paidAt ? ` · ${salesTimeLabel(x.paidAt)}` : '';
+    foot = `<div style="display:flex;align-items:center;gap:8px;margin-top:10px">
+      <span style="font-size:10.5px;color:#B99A88;font-weight:700">${st.label}${when}</span>
+      <button onclick="salesDeleteSubmission('${key}')" style="margin-left:auto;padding:7px 13px;border-radius:9px;background:#FAF7F4;color:#A99889;border:1px solid #EDE4DA;font-size:11.5px;font-weight:700;cursor:pointer">삭제</button>
+    </div>`;
+  }
+
+  return `<div class="sales-card" data-key="${key}" data-sender="${escH(sender)}" data-status="${st.key}" style="background:#fff;border:1px solid #F5E1D1;border-radius:16px;padding:12px 12px 13px;margin-top:9px;box-shadow:0 2px 8px rgba(180,115,85,0.05)">
+    <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+      <span style="font-size:14px;font-weight:900;color:#3A2620">– ${escH(sender)}</span>
+      <span style="font-size:10.5px;font-weight:900;color:${st.fg};background:${st.bg};padding:2px 9px;border-radius:999px">${st.label}</span>
+      <span style="font-size:10.5px;color:#BFA397;margin-left:auto">${salesTimeLabel(x.createdAt)}</span>
     </div>
-    ${unread>0?`<div style="padding:0 18px 10px;flex-shrink:0"><button onclick="salesMarkAllRead()" style="width:100%;padding:10px;background:#fff;border:1px solid #F3D6C5;border-radius:12px;color:#B4614A;font-size:12.5px;font-weight:800;cursor:pointer">모두 확인 (${unread}건)</button></div>`:''}
-    <div style="padding:0 14px 16px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1">${itemsHtml}</div>
+    ${table}
+    ${foot}
   </div>`;
 }
+
+// 확인(주식 지급) / 누적 확인
+async function salesConfirmGrant(key){
+  if(!CU || CU.role!=='admin'){ showToast('관리자 전용 메뉴입니다'); return; }
+  if(_salesBusy) return;
+  let list = [];
+  try{ _salesClearCache(); list = await dbGetSalesSubmissions(); }catch(e){}
+  const item = list.find(x=>String(x._key)===String(key));
+  if(!item){ showToast('영업건을 찾지 못했어요'); return; }
+  if(item.read === true){ showToast('이미 처리된 영업건이에요'); return; }
+  const f = salesFieldsOf(item);
+  const room = f.room || '';
+  const sender = item.sender || '';
+  const company = f.company || '(회사 미기재)';
+
+  // 1) 누적 — 주식 지급 없이 확인 완료만
+  if(room === '누적'){
+    if(!confirm(`누적 건으로 확인 처리할까요?\n\n보낸 사람: ${sender}\n회사 · 제품: ${company}\n\n(오락실 주식은 지급되지 않아요)`)) return;
+    _salesBusy = true;
+    try{
+      const ok = await dbUpdate(`salesSubmissions/${key}`, { read:true, paidStock:false, paidRoom:'누적', paidAt:Date.now(), paidBy:CU.name||'관리자' });
+      if(!ok) throw new Error('mark fail');
+      _salesClearCache();
+      showToast('✅ 누적 완료로 확인했어요 (주식 지급 없음)');
+    }catch(e){
+      showToast('확인 처리에 실패했어요 — 다시 시도해 주세요');
+    }
+    _salesBusy = false;
+    await renderSalesAdminBody();
+    try{ updateSalesBadges(); }catch(e){}
+    if(_currentTab==='more'){ try{ loadMorePage(); }catch(e){} }
+    return;
+  }
+
+  // 2) 지급방 정보가 없는 과거 건 — 확인만
+  if(!SALES_PAY_ROOMS.includes(room)){
+    if(!confirm(`주식지급방 정보가 없는 영업건이에요.\n주식 지급 없이 '확인 완료'로만 처리할까요?\n\n보낸 사람: ${sender}\n회사 · 제품: ${company}`)) return;
+    _salesBusy = true;
+    try{
+      const ok = await dbUpdate(`salesSubmissions/${key}`, { read:true, paidStock:false, paidRoom:'', paidAt:Date.now(), paidBy:CU.name||'관리자' });
+      if(!ok) throw new Error('mark fail');
+      _salesClearCache();
+      showToast('확인 완료로 처리했어요 (주식 지급 없음)');
+    }catch(e){ showToast('확인 처리에 실패했어요'); }
+    _salesBusy = false;
+    await renderSalesAdminBody();
+    try{ updateSalesBadges(); }catch(e){}
+    return;
+  }
+
+  // 3) 좋아요·댓글·시크릿 — 오락실 주식 1주 지급
+  _salesBusy = true;
+  try{
+    const gm = await gameGet('members');
+    if(!gm){ showToast('오락실 명단을 불러오지 못했어요'); _salesBusy=false; return; }
+    const hit = salesFindGameMember(gm, room, sender);
+    if(!hit){
+      showToast(`오락실 [${room}]에서 '${sender}'님을 찾지 못했어요 — 지급하지 않았어요`);
+      alert(`오락실 [${room}] 방에서 '${sender}'님을 찾지 못했어요.\n주식을 지급하지 않았고, 영업건도 '대기' 상태로 그대로 두었어요.\n\n(오락실 닉네임: ${room}${sender})`);
+      _salesBusy = false;
+      return;
+    }
+    const gKey = hit[0];
+    const gName = String((hit[1]&&hit[1].name)||'').replace(/^\*/,'');
+    if(!confirm(`[${room}] ${gName}님에게 오락실 주식 1주를 지급하고 확인 완료할까요?\n\n회사 · 제품: ${company}`)){
+      _salesBusy = false; return;
+    }
+    const days = await salesReasonDays('영업건', 30);
+    const kd = new Date(); kd.setHours(kd.getHours()+9);
+    const today = kd.toISOString().slice(0,10);
+    let expiry = null;
+    if(days > 0){
+      const e = new Date(kd); e.setDate(e.getDate()+days);
+      expiry = e.toISOString().slice(0,10);
+    }
+    const nowT = Date.now();
+    const logId = 'sales_' + nowT + '_' + Math.random().toString(36).slice(2,6);
+    const okStock = await gameUpdate('members', { [`${gKey}/stock`]: {'.sv':{'increment':1}} });
+    if(!okStock){
+      showToast('⚠️ 주식 지급에 실패했어요 — 대기 상태로 두었어요');
+      _salesBusy = false;
+      return;
+    }
+    const okLog = await gameUpdate('stockLog', {
+      [`${gKey}/${logId}`]: { type:'give', amount:1, date:today, time:nowT, memo:'영업건 · ' + company, reason:'영업건', expiry, remaining:1 }
+    });
+    let okMark = await dbUpdate(`salesSubmissions/${key}`, { read:true, paidStock:true, paidRoom:room, paidAt:nowT, paidBy:CU.name||'관리자' });
+    if(!okMark){
+      await new Promise(r=>setTimeout(r,700));
+      okMark = await dbUpdate(`salesSubmissions/${key}`, { read:true, paidStock:true, paidRoom:room, paidAt:nowT, paidBy:CU.name||'관리자' });
+    }
+    _salesClearCache();
+    if(!okMark){
+      alert(`주식 1주는 지급됐는데 영업건의 '확인' 표시가 저장되지 않았어요.\n새로고침한 뒤 이 건은 '확인(주식 지급)'을 다시 누르지 말고 삭제하거나 관리자에게 알려 주세요.`);
+    } else {
+      showToast(`✅ ${gName}님 주식 1주 지급 완료${okLog?'':''}`);
+      if(!okLog) showToast('주식은 지급됐는데 내역 기록은 실패했을 수 있어요');
+    }
+  }catch(e){
+    console.error('salesConfirmGrant', e);
+    showToast('지급 처리 중 오류가 났어요');
+  }
+  _salesBusy = false;
+  await renderSalesAdminBody();
+  try{ updateSalesBadges(); }catch(e){}
+  if(_currentTab==='more'){ try{ loadMorePage(); }catch(e){} }
+}
+
 async function salesMarkRead(key){
   if(!CU || CU.role!=='admin'){ showToast('관리자 전용 메뉴입니다'); return; }
   try{
     await dbSet(`salesSubmissions/${key}/read`, true);
     _salesClearCache();
-    await renderSalesListModal();
+    await renderSalesAdminBody();
     updateSalesBadges();
     if(_currentTab==='more') loadMorePage();
   }catch(e){ showToast('처리에 실패했어요'); }
 }
 async function salesMarkAllRead(){
   if(!CU || CU.role!=='admin'){ showToast('관리자 전용 메뉴입니다'); return; }
+  if(!confirm('대기 중인 영업건을 모두 확인 처리할까요?\n(주식 지급 없이 확인 표시만 됩니다. 지급은 건별로 \'확인 (주식 지급)\'을 눌러 주세요.)')) return;
   try{
     const list = await dbGetSalesSubmissions();
     const targets = list.filter(x=>x.read!==true);
@@ -4338,7 +4726,7 @@ async function salesMarkAllRead(){
     }
     _salesClearCache();
     showToast(`✅ ${targets.length}건 확인 완료`);
-    await renderSalesListModal();
+    await renderSalesAdminBody();
     updateSalesBadges();
     if(_currentTab==='more') loadMorePage();
   }catch(e){ showToast('처리에 실패했어요'); }
@@ -4350,7 +4738,7 @@ async function salesDeleteSubmission(key){
     await dbDelete(`salesSubmissions/${key}`);
     _salesClearCache();
     showToast('🗑️ 삭제했어요');
-    await renderSalesListModal();
+    await renderSalesAdminBody();
     updateSalesBadges();
     if(_currentTab==='more') loadMorePage();
   }catch(e){ showToast('삭제에 실패했어요'); }
