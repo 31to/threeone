@@ -1510,7 +1510,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261205-2050';
+const APP_VERSION = '20261205-2055';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -4303,7 +4303,9 @@ async function openSalesCompose(editKey){
       <div style="${lbl}">6) 주식지급방 <span style="color:var(--accent)">*</span></div>
       <div style="display:flex;gap:6px">${SALES_ROOMS.map(pill).join('')}</div>
       ${stockLeft>0?`<div style="margin-top:9px;font-size:11px;color:var(--text3);line-height:1.6">이번 달 총 ${totalSent}건 보냄 · 주식 지급 5건 중 ${stockLeft}건 남음${editKey?' (수정해도 건수는 그대로예요)':''}</div>`
-        :`<div style="margin-top:9px;background:#FBF3E4;border:1px solid #F0DFC0;border-radius:11px;padding:10px 12px;font-size:11.5px;font-weight:800;color:#A9812F;line-height:1.6">이번 달 총 ${totalSent}건 보냄 · 주식 지급 5건을 다 채워 '누적'으로만 접수돼요</div>`}
+        :(locked
+          ? `<div style="margin-top:9px;background:#FBF3E4;border:1px solid #F0DFC0;border-radius:11px;padding:10px 12px;font-size:11.5px;font-weight:800;color:#A9812F;line-height:1.6">이번 달 총 ${totalSent}건 보냄 · 주식 지급 5건을 다 채워 '누적'으로만 접수돼요</div>`
+          : `<div style="margin-top:9px;font-size:11px;color:var(--text3);line-height:1.6">이번 달 총 ${totalSent}건 보냄 · 주식 지급 5건을 다 채웠어요${editKey?' (수정해도 건수는 그대로예요)':''}</div>`)}
     </div>
     <div style="display:flex;gap:8px;margin-top:14px">
       <button onclick="closeSalesCompose()" style="flex:1;padding:13px;border:none;border-radius:14px;background:#F6F1EC;color:var(--text2);font-size:14px;font-weight:800;cursor:pointer">취소</button>
