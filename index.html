@@ -1510,7 +1510,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261205-2046';
+const APP_VERSION = '20261205-2050';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -4298,7 +4298,7 @@ async function openSalesCompose(editKey){
       <div style="${lbl}">4) 특이사항 <span style="font-size:10.5px;font-weight:700;color:var(--text3)">(생략가능)</span></div>
       <input id="salesFNote" placeholder="예: 팔로워 1,000 이상 우대" autocomplete="off" style="${inp}">
       <div style="${lbl}">5) 결제 기한 <span style="color:var(--accent)">*</span></div>
-      <input id="salesFDeadline" type="date" onchange="salesDeadlinePreview(this.value)" style="${inp};max-width:100%;min-width:0;-webkit-appearance:none;appearance:none">
+      <input id="salesFDeadline" type="date" onchange="salesDeadlinePreview(this.value)" style="${inp};max-width:100%;min-width:0">
       <div id="salesDeadlinePreview" style="font-size:12px;font-weight:800;color:var(--accent-d);margin-top:6px;min-height:16px"></div>
       <div style="${lbl}">6) 주식지급방 <span style="color:var(--accent)">*</span></div>
       <div style="display:flex;gap:6px">${SALES_ROOMS.map(pill).join('')}</div>
