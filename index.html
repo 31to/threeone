@@ -1509,7 +1509,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261205-1610';
+const APP_VERSION = '20261205-1630';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -1630,6 +1630,7 @@ function _todayLiveStartVid(gid, votes){
 //   · include(지정): 어느 방이든(시크릿 포함) 그 사원이 투표 화면에 들어오면 팝업을 띄운다
 //   · 키가 없으면 기본 판정(좋아요·댓글 = 어제 지각이면 팝업, 시크릿 = 자동 판정 없음)
 const PASSION_PATH = 'passionOverrides';
+const _PASSION_ROOMS = ['좋아요','댓글','시크릿'];   // 오락실 명단 접두사 = 방 이름
 function _pKeyName(name){ return String(name||'').trim().replace(/[.#$\[\]\/]/g,'_'); }
 function _pPath(today, gid, name){ return `${PASSION_PATH}/${today}/${gid}/${_pKeyName(name)}`; }
 // HTML 속성(onclick 등) 안의 JS 문자열용 이스케이프
@@ -1637,6 +1638,22 @@ function _jsq(s){ return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g
 async function dbGetPassionOv(today, gid, name){
   if(!today || !gid || !name) return '';
   try{ const v = await dbGet(_pPath(today, gid, name)); return (v==='include'||v==='exclude') ? v : ''; }catch(e){ return ''; }
+}
+// 내 이름(CU.name)으로 오늘 이 방의 지정/면제를 찾는다 — 오락실 명부 이름 규칙(*인사팀·방 접두사)을
+// 떼어 낸 닉네임으로 비교하므로 '*댓글알잘딱'처럼 '*'가 붙은 이름으로 로그인해도 '알잘딱' 지정과 매칭된다.
+async function _passionOvForMe(today, gid, name){
+  const key = _passionKey(name);
+  if(!key) return '';
+  let res = '';
+  try{
+    const node = await dbGet(`${PASSION_PATH}/${today}/${gid}`) || {};
+    Object.entries(node).forEach(([k,v])=>{
+      if(_passionKey(k) !== key) return;
+      if(v === 'include') res = 'include';
+      else if(v === 'exclude' && res !== 'include') res = 'exclude';
+    });
+  }catch(e){}
+  return res;
 }
 
 async function checkLatePopup(gid, force){
@@ -1656,7 +1673,7 @@ async function checkLatePopup(gid, force){
     if(verEl && verEl.style.display === 'flex') return;
 
     // ① 관리자가 오늘 이 방에서 정한 지정/면제를 먼저 본다 (오늘 하루만 유효)
-    const ov = await dbGetPassionOv(today, gid, myName);
+    const ov = await _passionOvForMe(today, gid, myName);
     if(ov === 'exclude') return;                     // 면제 → 팝업 없음
 
     // ② 시크릿 방은 카톡방 사진 인증을 쓰므로 '자동 지각 판정'에서 제외한다.
@@ -9359,59 +9376,110 @@ async function buildStatusWeeks(gid, votes, attendance, crewMembers, attManual, 
 // ══════════════════════════════════════════════
 const _passionCtx = {};
 
+// 오락실 명단 이름 규칙: [*]방이름[★]닉네임  ·  '*' = 인사팀(관리자) 표식, '★' = 부계정
+//   → 후보는 '이 방'에 그 방 이름으로 등록된 사원만, 이름은 '*'·방 접두사를 떼어 보여 준다.
+function _roomLabelOf(gid, gName){
+  const g = String(gName||'').trim();
+  if(_PASSION_ROOMS.includes(g)) return g;
+  return ({g1:'좋아요', g2:'댓글', g3:'시크릿'})[gid] || g;
+}
+// 원본 이름 → 화면에 보여 줄 닉네임 (맨 앞 '*' 제거 + 방 접두사 제거, '★' 부계정 표시는 유지)
+function _passionLabel(name, room){
+  let s = String(name==null?'':name).trim().replace(/^\*+/,'').trim();
+  const rooms = room ? [room] : _PASSION_ROOMS;
+  for(const r of rooms){ if(r && s.startsWith(r)){ s = s.slice(r.length).trim(); break; } }
+  return s;
+}
+// 매칭 키: '★'는 그대로 두고 '*'·방 접두사·공백·대소문자만 정리 (별표로 계정이 구분되므로 ★는 남긴다)
+function _passionKey(name){
+  return _passionLabel(name, '').replace(/\s+/g,'').toLowerCase();
+}
+// 이 방 오락실 명단만 후보로 (방 접두사가 없는 다른 방 사원은 제외)
+async function _passionRoomRoster(room){
+  const out = [], seen = new Set();
+  let failed = false;
+  try{
+    const gm = await gameGet('members');
+    if(!gm || !Object.keys(gm).length){ failed = true; }
+    else Object.values(gm).forEach(m=>{
+      if(!m || !m.name) return;
+      if(!String(m.name).replace(/^\*+/,'').trim().startsWith(room)) return;
+      const label = _passionLabel(m.name, room);
+      if(!label) return;
+      const key = _passionKey(label);
+      if(seen.has(key)) return;
+      seen.add(key); out.push(label);
+    });
+  }catch(e){ console.warn('passion roster', e); failed = true; }
+  out.sort((a,b)=>a.localeCompare(b,'ko'));
+  return { cands: out, failed };
+}
+// 오늘 이 방의 지정/면제 목록 (표시 이름으로 정리, 같은 사원 중복 제거)
+function _passionOvList(c, kind){
+  const out = [], seen = new Set();
+  Object.entries(c.ovs||{}).forEach(([k,v])=>{
+    if(v !== kind) return;
+    const label = _passionLabel(k, '') || k;
+    const key = _passionKey(label);
+    if(seen.has(key)) return;
+    seen.add(key); out.push({ label });
+  });
+  return out.sort((a,b)=>a.label.localeCompare(b.label,'ko'));
+}
+// 이 사원(원본 이름이든 닉네임이든)이 오늘 이 방에서 지정/면제됐는지
+function _passionOvOf(c, name){
+  const key = _passionKey(name);
+  let res = '';
+  Object.entries(c.ovs||{}).forEach(([k,v])=>{
+    if(_passionKey(k) !== key) return;
+    if(v === 'include') res = 'include';
+    else if(v === 'exclude' && res !== 'include') res = 'exclude';
+  });
+  return res;
+}
+
 async function _passionBuildCtx(gid, gName, weeks, crewMembers){
   const today = _todayLocalStr();
   const yesterday = _localDateStrShift(-1);
+  const room = _roomLabelOf(gid, gName);
   const isSecret = (gid === 'g3') || String(gName||'').indexOf('시크릿') >= 0;
 
-  // 어제 자동 지각자 (현황 표와 완전히 같은 판정 결과를 그대로 씀)
-  const lateNames = [];
+  // 어제 자동 지각자 (현황 표와 완전히 같은 판정 결과를 그대로 씀) → '*'·방 접두사를 뗀 닉네임으로 표시
+  const lateNames = [], seenLate = new Set();
   try{
     const ym = (weeks && weeks[getWeekKey(yesterday)] && weeks[getWeekKey(yesterday)].members) || {};
     Object.entries(ym).forEach(([n, md])=>{
       if(!n || n === '관리자') return;
-      if(md && md[yesterday] === '지각') lateNames.push(n);
+      if(!(md && md[yesterday] === '지각')) return;
+      const label = _passionLabel(n, '') || n;
+      const key = _passionKey(label);
+      if(seenLate.has(key)) return;
+      seenLate.add(key); lateNames.push(label);
     });
   }catch(e){}
   lateNames.sort((a,b)=>a.localeCompare(b,'ko'));
 
-  // 지정 후보 닉네임: members 전체 (시크릿은 시크릿 명단을 앞에)
-  const cands = [], seen = new Set();
-  if(isSecret){
-    try{
-      const gm = await gameGet('members') || {};
-      Object.values(gm).forEach(m=>{
-        if(!m || !m.name) return;
-        const bare = String(m.name).replace(/[*★]/g,'');
-        if(!bare.startsWith('시크릿')) return;
-        const nick = bare.replace(/^시크릿/,'').trim();
-        if(nick && !seen.has(nick)){ seen.add(nick); cands.push(nick); }
-      });
-    }catch(e){}
-  }
-  Object.values(crewMembers||{}).forEach(m=>{
-    const n = String((m && m.name) || '').trim();
-    if(!n || seen.has(n)) return;
-    seen.add(n); cands.push(n);
-  });
+  // 대상자 후보 = 이 방 오락실 명단에 그 방 이름으로 등록된 사원만 (다른 방·인사팀 별표 이름 혼입 방지)
+  const { cands, failed: rosterFailed } = await _passionRoomRoster(room);
 
   // 오늘 이 방의 저장된 지정/면제
   const ovsRaw = await dbGet(`${PASSION_PATH}/${today}/${gid}`) || {};
   const ovs = {};
   Object.entries(ovsRaw||{}).forEach(([n,v])=>{ if(v==='include'||v==='exclude') ovs[n] = v; });
 
-  _passionCtx[gid] = { today, yesterday, gName, isSecret, lateNames, cands, ovs, q:'' };
+  _passionCtx[gid] = { today, yesterday, gName, room, isSecret, lateNames, cands, rosterFailed, ovs, q:'' };
 }
 
 function _passionCandHtml(gid){
   const c = _passionCtx[gid]; if(!c) return '';
   const q = String(c.q||'').trim().toLowerCase();
-  const used = new Set(Object.keys(c.ovs).filter(n=>c.ovs[n]==='include'));
-  let list = c.cands.filter(n=>!used.has(n));
+  if(c.rosterFailed && !c.cands.length) return `<span style="font-size:11px;color:#8C6759">오락실 명단을 불러오지 못했어요. 잠시 후 다시 열어 주세요</span>`;
+  const used = new Set(_passionOvList(c,'include').map(e=>_passionKey(e.label)));
+  let list = c.cands.filter(n=>!used.has(_passionKey(n)));
   if(q) list = list.filter(n=>n.toLowerCase().indexOf(q) >= 0);
   const total = list.length, shown = list.slice(0, 30);
   if(!shown.length){
-    if(q && c.cands.some(n=>used.has(n) && n.toLowerCase().indexOf(q)>=0)) return `<span style="font-size:11px;color:#8C6759">이미 지정된 사원이에요</span>`;
+    if(q && c.cands.some(n=>used.has(_passionKey(n)) && n.toLowerCase().indexOf(q)>=0)) return `<span style="font-size:11px;color:#8C6759">이미 지정된 사원이에요</span>`;
     return `<span style="font-size:11px;color:#8C6759">${q?'검색 결과가 없어요':'추가할 사원이 없어요'}</span>`;
   }
   let h = shown.map(n=>`<button onclick="setPassionOverride('${gid}','${_jsq(n)}','include')" style="background:#FFFFFF;border:1px solid #F3DFCE;border-radius:999px;padding:5px 11px;font-size:11px;font-weight:700;color:#3A2620;cursor:pointer">+ ${escH(n)}</button>`).join('');
@@ -9423,9 +9491,10 @@ function _passionPanelHtml(gid){
   const c = _passionCtx[gid]; if(!c) return '';
   const { today, isSecret, lateNames, ovs, gName } = c;
   const md = today.slice(5,7) + '/' + today.slice(8,10);
-  const esc = Object.keys(ovs).filter(n=>ovs[n]==='exclude').sort((a,b)=>a.localeCompare(b,'ko'));
-  const inc = Object.keys(ovs).filter(n=>ovs[n]==='include').sort((a,b)=>a.localeCompare(b,'ko'));
-  const excOnly = esc.filter(n=>!lateNames.includes(n));
+  const escEnt = _passionOvList(c,'exclude');
+  const incEnt = _passionOvList(c,'include');
+  const lateKeySet = new Set(lateNames.map(n=>_passionKey(n)));
+  const excOnly = escEnt.filter(e=>!lateKeySet.has(_passionKey(e.label)));
   const btnEx = (n)=>`<button onclick="setPassionOverride('${gid}','${_jsq(n)}','exclude')" style="background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;border:none;border-radius:999px;padding:5px 11px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap">면제</button>`;
   const btnUndoEx = (n)=>`<button onclick="setPassionOverride('${gid}','${_jsq(n)}','clear')" style="background:#FFF1E4;color:#B0764F;border:1px solid #F3DFCE;border-radius:999px;padding:5px 11px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap">면제취소</button>`;
   const btnUndoIn = (n)=>`<button onclick="setPassionOverride('${gid}','${_jsq(n)}','clear')" style="background:#FFF1E4;color:#B0764F;border:1px solid #F3DFCE;border-radius:999px;padding:3px 9px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap">해제</button>`;
@@ -9445,7 +9514,7 @@ function _passionPanelHtml(gid){
       h += `<div style="font-size:11px;color:#8C6759;padding:5px 0">어제 지각한 사원이 없어요.</div>`;
     } else {
       h += lateNames.map(n=>{
-        const excused = ovs[n] === 'exclude';
+        const excused = _passionOvOf(c, n) === 'exclude';
         return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #F3DFCE">`
           + `<span style="flex:1;min-width:0;font-size:12px;font-weight:700;color:#3A2620;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escH(n)}</span>`
           + `${excused ? `<span style="font-size:10px;font-weight:800;color:#5DB88A">면제됨</span>${btnUndoEx(n)}` : btnEx(n)}`
@@ -9455,18 +9524,18 @@ function _passionPanelHtml(gid){
     if(excOnly.length){
       h += `<div style="margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">`;
       h += `<span style="font-size:10.5px;color:#8C6759">지각은 아니지만 면제로 둔 사원</span>`;
-      excOnly.forEach(n=>{ h += `<span style="display:inline-flex;align-items:center;gap:5px;background:#FFFFFF;border:1px solid #F3DFCE;border-radius:999px;padding:2px 3px 2px 9px"><span style="font-size:11px;font-weight:700;color:#3A2620">${escH(n)}</span>${btnUndoEx(n)}</span>`; });
+      excOnly.forEach(e=>{ h += `<span style="display:inline-flex;align-items:center;gap:5px;background:#FFFFFF;border:1px solid #F3DFCE;border-radius:999px;padding:2px 3px 2px 9px"><span style="font-size:11px;font-weight:700;color:#3A2620">${escH(e.label)}</span>${btnUndoEx(e.label)}</span>`; });
       h += `</div>`;
     }
   }
 
   // ── 모든 방: 대상자 추가(지정) + 지정자 해제 ──
   h += `<div style="margin-top:12px;padding-top:10px;border-top:1px solid #F3DFCE">`;
-  h += `<div style="display:flex;align-items:center;gap:6px"><span style="font-size:11px;font-weight:900;color:#B0764F">${isSecret?'대상자 지정':'대상자 추가(지정)'}</span><span style="font-size:10.5px;font-weight:800;color:#C4674A">${inc.length}명</span></div>`;
+  h += `<div style="display:flex;align-items:center;gap:6px"><span style="font-size:11px;font-weight:900;color:#B0764F">${isSecret?'대상자 지정':'대상자 추가(지정)'}</span><span style="font-size:10.5px;font-weight:800;color:#C4674A">${incEnt.length}명</span></div>`;
   h += `<div style="font-size:10.5px;color:#8C6759;line-height:1.5;margin-top:2px">지정한 사원은 이 방에 들어오면 오늘 열정페이 안내 팝업이 떠요.</div>`;
-  if(inc.length){
+  if(incEnt.length){
     h += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px">`;
-    inc.forEach(n=>{ h += `<span style="display:inline-flex;align-items:center;gap:5px;background:#FFFFFF;border:1px solid #F3DFCE;border-radius:999px;padding:3px 4px 3px 10px"><span style="font-size:11.5px;font-weight:800;color:#3A2620">${escH(n)}</span>${btnUndoIn(n)}</span>`; });
+    incEnt.forEach(e=>{ h += `<span style="display:inline-flex;align-items:center;gap:5px;background:#FFFFFF;border:1px solid #F3DFCE;border-radius:999px;padding:3px 4px 3px 10px"><span style="font-size:11.5px;font-weight:800;color:#3A2620">${escH(e.label)}</span>${btnUndoIn(e.label)}</span>`; });
     h += `</div>`;
   }
   h += `<div style="margin-top:8px">`;
@@ -9497,24 +9566,29 @@ async function setPassionOverride(gid, name, mode){
   if(CU?.role !== 'admin'){ showToast('관리자 전용'); return; }
   const c = _passionCtx[gid];
   if(!c){ showToast('잠시 후 다시 시도해 주세요'); return; }
-  name = String(name||'').trim();
-  if(!name) return;
-  const path = _pPath(c.today, gid, name);
+  const label = _passionLabel(name, c.room) || String(name||'').trim();
+  if(!label) return;
+  const key = _passionKey(label);
+  // 같은 사원의 예전 저장 키(예: '*댓글알잘딱')도 함께 찾아 정리 → 이름이 바뀌어 중복되지 않게
+  const keyed = Object.entries(c.ovs||{})
+    .filter(([k,v])=>(v==='include'||v==='exclude') && _passionKey(k)===key)
+    .map(([k])=>k);
   try{
     if(mode === 'clear'){
-      await dbDelete(path);
+      for(const k of keyed){ await dbDelete(_pPath(c.today, gid, k)); delete c.ovs[k]; }
     } else {
-      const ok = await dbSet(path, mode);
+      for(const k of keyed){ if(k === label) continue; await dbDelete(_pPath(c.today, gid, k)); delete c.ovs[k]; }
+      const ok = await dbSet(_pPath(c.today, gid, label), mode);
       if(!ok){ showToast('저장에 실패했어요. 다시 시도해 주세요'); return; }
+      c.ovs[label] = mode;
     }
   }catch(e){ console.warn('setPassionOverride', e); showToast('저장에 실패했어요. 다시 시도해 주세요'); return; }
-  if(mode === 'clear') delete c.ovs[name]; else c.ovs[name] = mode;
   if(mode === 'include') c.q = '';      // 지정하면 검색어를 비워 목록을 처음 상태로
   _passionRender(gid);
   try{
-    showToast(mode==='include' ? `${name}님을 오늘 대상자로 지정했어요`
-             : mode==='exclude' ? `${name}님을 오늘 면제했어요`
-             : `${name}님 지정을 해제했어요`);
+    showToast(mode==='include' ? `${label}님을 오늘 대상자로 지정했어요`
+             : mode==='exclude' ? `${label}님을 오늘 면제했어요`
+             : `${label}님 지정을 해제했어요`);
   }catch(e){}
 }
 
