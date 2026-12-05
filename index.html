@@ -321,8 +321,9 @@ div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-ra
 .mn-badge{background:#E8664F;color:#fff;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;}
 .mn-sec{font-size:11px;font-weight:800;color:var(--text3);padding:2px 22px 7px;letter-spacing:0.2px;}
 /* ── 하트 플로팅 버튼(FAB) — 하단 탭바 위 · 버터크림·피치코랄 ── */
-#heartFab{position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom, 0px));display:flex;flex-direction:column-reverse;align-items:center;gap:10px;z-index:70;}
-#heartFab .hfHeart{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;box-sizing:border-box;filter:drop-shadow(0 6px 12px rgba(226,112,90,0.26));}
+/* 빈 영역(#heartFab 박스)이 뒤쪽 버튼 탭을 가로채지 않도록 컨테이너는 통과, 하트만 탭 받음 */
+#heartFab{position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom, 0px));display:flex;flex-direction:column-reverse;align-items:center;gap:10px;z-index:70;pointer-events:none;}
+#heartFab .hfHeart{position:relative;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;box-sizing:border-box;filter:drop-shadow(0 6px 12px rgba(226,112,90,0.26));}
 #heartFab .hfHeart svg{position:absolute;inset:0;width:100%;height:100%;display:block;}
 #heartFab .hfLbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Pretendard',sans-serif;font-weight:800;letter-spacing:-0.4px;padding-bottom:6px;pointer-events:none;}
 #heartFab .hfTrig{width:62px;height:57px;}
@@ -1509,7 +1510,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261205-1930';
+const APP_VERSION = '20261205-1931';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
