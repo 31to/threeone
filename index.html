@@ -458,6 +458,13 @@ div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-ra
 #verPopup .ver-later,#latePopup .ver-later,#groupRestrictPopup .ver-later{flex:1;padding:12px;background:#FFF1E4;color:#B0764F;border:1px solid #F3DFCE;border-radius:14px;font-size:13.5px;font-weight:800;}
 #verPopup .ver-now,#latePopup .ver-now,#groupRestrictPopup .ver-now{flex:1.35;padding:12px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;border:none;border-radius:14px;font-size:13.5px;font-weight:900;box-shadow:0 6px 16px rgba(226,112,90,0.3);}
 #latePopup .ver-d b{color:#C4674A;}
+/* ── 영업건 모달 '5) 결제 기한' 달력칸 (iOS WebKit <input type=date> 오른쪽 넘침 방지) ── */
+/* 래퍼가 1~4번 입력칸과 같은 테두리·배경·여백을 갖고, 안쪽 date input은 테두리 없이 폭만 100%로 채운다. */
+.salesDateWrap{display:block;position:relative;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.salesDateWrap>input[type="date"]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:0;margin:0;border:none;background:transparent;font:inherit;font-size:14px;line-height:normal;color:var(--text);text-align:left;outline:none;-webkit-appearance:none;appearance:none}
+.salesDateWrap>input[type="date"]::-webkit-date-and-time-value{text-align:left;margin:0;padding:0}
+.salesDateWrap>input[type="date"]::-webkit-datetime-edit{text-align:left}
+.salesDateWrap>input[type="date"]::-webkit-calendar-picker-indicator{display:none;-webkit-appearance:none;appearance:none;opacity:0;width:0;margin:0;padding:0}
 
 </style>
 
@@ -1510,7 +1517,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261205-2055';
+const APP_VERSION = '20261205-2110';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -4298,7 +4305,9 @@ async function openSalesCompose(editKey){
       <div style="${lbl}">4) 특이사항 <span style="font-size:10.5px;font-weight:700;color:var(--text3)">(생략가능)</span></div>
       <input id="salesFNote" placeholder="예: 팔로워 1,000 이상 우대" autocomplete="off" style="${inp}">
       <div style="${lbl}">5) 결제 기한 <span style="color:var(--accent)">*</span></div>
-      <input id="salesFDeadline" type="date" onchange="salesDeadlinePreview(this.value)" style="${inp};max-width:100%;min-width:0">
+      <label class="salesDateWrap" for="salesFDeadline" style="${inp}">
+        <input id="salesFDeadline" type="date" onchange="salesDeadlinePreview(this.value)">
+      </label>
       <div id="salesDeadlinePreview" style="font-size:12px;font-weight:800;color:var(--accent-d);margin-top:6px;min-height:16px"></div>
       <div style="${lbl}">6) 주식지급방 <span style="color:var(--accent)">*</span></div>
       <div style="display:flex;gap:6px">${SALES_ROOMS.map(pill).join('')}</div>
