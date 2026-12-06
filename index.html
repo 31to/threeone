@@ -1345,8 +1345,21 @@ async function gameGet(p){
   // 명단(members)은 거의 안 바뀌므로 60초까지 재사용 → 멤버 탭 오갈 때 45KB를 매번 받지 않음
   const ttl = (p==='members') ? 60000 : 12000;
   if(hit && (now-hit.t)<ttl) return await hit.pr;
-  const pr=(async()=>{try{const r=await fetch(`${GAME_DB}/${p}.json`);return await r.json();}catch{return null;}})();
-  _gameGetCache.set(p,{t:now,pr});return await pr;
+  const pr=(async()=>{
+    try{
+      const r=await fetch(`${GAME_DB}/${p}.json`);
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      return await r.json();
+    }catch(e){
+      return null;
+    }
+  })();
+  _gameGetCache.set(p,{t:now,pr});
+  const val=await pr;
+  // 실패(null)는 캐시에서 지워 다음 호출이 바로 다시 시도하게 한다 — 실패한 60초짜리 null을 재사용하면
+  // 멤버 명단이 비어 보여 정상 사원이 '참여할 수 없는 투표'로 잘못 막힌다.
+  if(val===null){ try{ if(_gameGetCache.get(p) && _gameGetCache.get(p).pr===pr) _gameGetCache.delete(p); }catch{} }
+  return val;
 }
 
 async function cleanExpiredVoteImages(){
@@ -1517,7 +1530,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261205-2110';
+const APP_VERSION = '20261206-2205';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -8301,7 +8314,15 @@ async function getMyVoteGroupSet(){
   const now = Date.now();
   const who = (CU?.name || '');
   if(_myVoteGroupCache && _myVoteGroupCache.who === who && (now - _myVoteGroupCache.t) < 60000) return _myVoteGroupCache.set;
-  const gm = await gameGet('members') || {};
+  let gm = await gameGet('members');
+  if(!gm || typeof gm !== 'object' || Object.keys(gm).length === 0){
+    // 일시적인 네트워크 실패일 수 있으니 캐시를 비우고 한 번만 더 시도
+    try{ _gameGetCache.delete('members'); }catch(e){}
+    await new Promise(res=>setTimeout(res,300));
+    gm = await gameGet('members');
+  }
+  // 명단을 못 읽었으면 빈 Set을 60초간 캐시하지 않고 실패로 넘긴다 → canJoinVote가 catch에서 기존처럼 진행(true)
+  if(!gm || typeof gm !== 'object' || Object.keys(gm).length === 0) throw new Error('members empty or unavailable');
   const names = new Set();
   Object.values(gm).forEach(m=>{
     const nm = (typeof m === 'string' ? m : ((m && m.name) || '')).replace(/^\*+/, '').trim();
