@@ -871,8 +871,8 @@ function enterApp(){
   if(!isAdmin){
     document.getElementById('headerPrizesWrap').style.display='';
     document.getElementById('headerStockWrap').style.display='';
-    refreshHeaderPrizes();
-    refreshHeaderStock();
+    // 사원 본인 것만 만료 체크(관리자 전체 스캔 없이도 날짜가 지나면 자동 소멸) → 끝난 뒤 헤더 수량 갱신
+    runMyExpiryChecks().then(()=>{refreshHeaderPrizes();refreshHeaderStock();});
   }else{
     document.getElementById('headerStockWrap').style.display='none';
     document.getElementById('headerPrizesWrap').style.display='none';
@@ -880,7 +880,8 @@ function enterApp(){
   loadNotice();showPage('gacha');
   checkUpdateBanner();
   // 만료일 자동 소멸 체크
-  // 만료 체크는 관리자만 실행 (모든 참여자가 전체 데이터 스캔하던 것 방지)
+  // 사원은 로그인 직후 본인 것만(runMyExpiryChecks) → 관리자가 로그인하지 않아도 날짜가 지나면 소멸
+  // 관리자는 기존대로 전체 데이터 스캔
   if(currentUser && currentUser.role==='admin'){
     setTimeout(()=>checkExpiredPrizes(),1500);
     setTimeout(()=>checkExpiredStock(),2000);
@@ -1069,6 +1070,143 @@ async function checkExpiredLeave(){
     if(changed>0)showToast(`⏰ 만료된 연차 ${changed}건 자동 소진됐습니다`);
   }catch(e){console.warn('checkExpiredLeave error',e);}
 }
+
+// ── 사원 본인 만료 자동 소멸 (로그인한 본인 1명분만 — 관리자가 오락실에 로그인하지 않아도 날짜가 지나면 소멸) ──
+// 위 관리자용 checkExpiredStock/checkExpiredLeave/checkExpiredPrizes 와 같은 판정·같은 기록 방식을 쓰고,
+// 대상만 currentUser.key 한 명으로 줄였다. (관리자 로그인 시의 전체 스캔은 그대로 둔다)
+async function runMyExpiryChecks(){
+  if(!currentUser||currentUser.role!=='member'||!currentUser.key)return;
+  // 결과 토스트가 매번 반복되지 않도록, 묶어서 한 번만 보여준다
+  const key=currentUser.key;
+  window._lastMyExpiryCheck=Date.now();
+  let changed=0;
+  try{changed+=await checkMyExpiredStock(key);}catch(e){console.warn('checkMyExpiredStock error',e);}
+  try{changed+=await checkMyExpiredLeave(key);}catch(e){console.warn('checkMyExpiredLeave error',e);}
+  try{changed+=await checkMyExpiredPrizes(key);}catch(e){console.warn('checkMyExpiredPrizes error',e);}
+  if(changed>0)showToast(`⏰ 만료된 보상 ${changed}건이 자동 소멸됐습니다`);
+  return changed;
+}
+
+async function checkMyExpiredStock(key){
+  if(!key)return 0;
+  if(isSpinning){setTimeout(()=>checkMyExpiredStock(key),3000);return 0;}
+  const logs=await fbGet(`stockLog/${key}`);
+  if(!logs)return 0;
+  const today=new Date();today.setHours(0,0,0,0);
+  const todayTs=today.getTime();
+  const isExpired=(expiry)=>{
+    if(!expiry)return false;
+    const m=String(expiry).match(/(\d{2,4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);
+    if(!m)return false;
+    let year=parseInt(m[1]);if(year<100)year+=2000;
+    const expDate=new Date(year,parseInt(m[2])-1,parseInt(m[3])+1,0,0,0,0); // 만료일 다음날 00:00
+    return todayTs>=expDate.getTime();
+  };
+  let validRemaining=0;
+  const expiredGives=[];
+  for(const [lid,l] of Object.entries(logs)){
+    if(!l||l.type!=='give'||l.deducted)continue;
+    const rem=(typeof l.remaining==='number')?l.remaining:(l.amount||0);
+    if(l.expiry&&isExpired(l.expiry)){
+      expiredGives.push({lid,l,rem:Math.max(0,rem)});
+    }else{
+      validRemaining+=Math.max(0,rem);
+    }
+  }
+  if(!expiredGives.length)return 0;
+  let current=await fbGet(`members/${key}/stock`)||0;
+  // 유효 지급분으로 설명되지 않는 잔액만 만료 대상 (관리자 전체 체크와 동일 규칙)
+  let expirable=Math.max(0,current-validRemaining);
+  let changed=0;
+  for(const {lid,l,rem} of expiredGives){
+    // 관리자·다른 기기가 동시에 처리했을 수 있으니 마감 여부를 한 번 더 확인
+    const fresh=await fbGet(`stockLog/${key}/${lid}`);
+    if(!fresh||fresh.deducted)continue;
+    const deductAmt=Math.min(rem,expirable,current);
+    if(deductAmt>0){
+      await fbSet(`members/${key}/stock`,{'.sv':{'increment':-deductAmt}});
+      const _reasonPrefix=l.memo?`${l.memo} · `:'';
+      await fbPush(`stockLog/${key}`,{type:'deduct',amount:deductAmt,date:getKSTDate(),time:Date.now(),memo:`${_reasonPrefix}만료 자동소멸(${l.expiry})`});
+      expirable-=deductAmt;current-=deductAmt;changed++;
+    }
+    await fbSet(`stockLog/${key}/${lid}/remaining`,0);
+    await fbSet(`stockLog/${key}/${lid}/deducted`,true);
+  }
+  return changed;
+}
+
+async function checkMyExpiredLeave(key){
+  if(!key)return 0;
+  const logs=await fbGet(`leaveLog/${key}`);
+  if(!logs)return 0;
+  const today=new Date();today.setHours(0,0,0,0);
+  const todayTs=today.getTime();
+  let changed=0;
+  for(const [lid,l] of Object.entries(logs)){
+    if(!l||l.type!=='give'||l.deducted||!l.expiry)continue;
+    const m=String(l.expiry).match(/(\d{2,4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);
+    if(!m)continue;
+    let year=parseInt(m[1]);if(year<100)year+=2000;
+    const expDate=new Date(year,parseInt(m[2])-1,parseInt(m[3])+1,0,0,0,0);
+    if(todayTs<expDate.getTime())continue;
+    const fresh=await fbGet(`leaveLog/${key}/${lid}`);
+    if(!fresh||fresh.deducted)continue;
+    const current=await fbGet(`memberLeave/${key}`)||0;
+    const deductAmt=Math.min(l.amount||0,current);
+    if(deductAmt>0){
+      await fbSet(`memberLeave/${key}`,current-deductAmt);
+      await fbPush(`leaveLog/${key}`,{type:'deduct',amount:deductAmt,date:getKSTDate(),time:Date.now(),memo:`만료 자동소진(${l.expiry})`});
+    }
+    await fbSet(`leaveLog/${key}/${lid}/deducted`,true);
+    changed++;
+  }
+  return changed;
+}
+
+async function checkMyExpiredPrizes(key){
+  if(!key)return 0;
+  if(isSpinning){setTimeout(()=>checkMyExpiredPrizes(key),3000);return 0;}
+  const raw=await fbGet(`memberPrizes/${key}`);
+  if(!raw)return 0;
+  const arr=toArray(raw);
+  const today=new Date();today.setHours(0,0,0,0);
+  const todayTs=today.getTime();
+  const expiredTimes=[];
+  arr.forEach((p)=>{
+    if(!p||p.deducted)return;
+    const memo=(p.memo||'').trim();
+    if(!memo)return;
+    const m=memo.match(/(\d{2,4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);
+    if(!m)return;
+    let year=parseInt(m[1]);if(year<100)year+=2000;
+    const month=parseInt(m[2])-1;
+    const day=parseInt(m[3]);
+    const expDate=new Date(year,month,day+1,0,0,0,0);
+    if(todayTs>=expDate.getTime())expiredTimes.push({time:p.time,name:p.name,expStr:`${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`});
+  });
+  if(!expiredTimes.length)return 0;
+  const fresh=toArray(await fbGet(`memberPrizes/${key}`));
+  const memName=(currentUser&&currentUser.name)||'';
+  let modified=false,changed=0;
+  expiredTimes.forEach(ex=>{
+    const idx=fresh.findIndex(p=>p&&!p.deducted&&p.time===ex.time&&p.name===ex.name);
+    if(idx>=0){
+      fresh[idx]={...fresh[idx],deducted:true,deductDate:ex.expStr,deductReason:`만료일(${ex.expStr}) 자동 소멸`};
+      modified=true;changed++;
+      fbPush('history',{name:memName,prize:ex.name,emoji:fresh[idx].emoji||'',time:Date.now(),type:'deduct',memo:`만료 자동소멸(${ex.expStr})`});
+    }
+  });
+  if(modified)await fbSet(`memberPrizes/${key}`,fresh);
+  return changed;
+}
+
+// 앱을 다시 열었을 때(백그라운드 → 전면)도 본인 만료 체크 — 10분에 한 번만
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible')return;
+  if(!currentUser||currentUser.role!=='member'||!currentUser.key)return;
+  if(Date.now()-(window._lastMyExpiryCheck||0)<10*60*1000)return;
+  runMyExpiryChecks().then(n=>{if(n>0){refreshHeaderPrizes();refreshHeaderStock();}});
+});
 
 async function refreshHeaderPrizes(){
   if(!currentUser||currentUser.role==='admin')return;
@@ -1426,15 +1564,15 @@ async function loadHistory(){
     ]);
     const ev=[];
     if(stockLogRaw)Object.values(stockLogRaw).forEach(s=>{
-      ev.push({t:s.time||0,cat:'주식',key:'주식',give:s.type!=='deduct',amt:s.amount||0,unit:'주',label:'💰 주식',memo:s.memo||'',date:s.date||''});
+      ev.push({t:s.time||0,cat:'주식',key:'주식',give:s.type!=='deduct',amt:s.amount||0,unit:'주',label:'💰 주식',memo:s.memo||'',date:s.date||'',expiry:s.expiry||''});
     });
     if(leaveLog)Object.values(leaveLog).forEach(l=>{
       const dts=parseYMDtoTs(l.date||'');
-      ev.push({t:l.time||(dts||0),cat:'연차',key:'연차',give:l.type!=='deduct',amt:Math.abs(l.amount||1),unit:'일',label:'🏖️ 연차',memo:l.memo||'',date:(l.date?fmtYMDtoMD(l.date):''),dateOnly:!l.time});
+      ev.push({t:l.time||(dts||0),cat:'연차',key:'연차',give:l.type!=='deduct',amt:Math.abs(l.amount||1),unit:'일',label:'🏖️ 연차',memo:l.memo||'',date:(l.date?fmtYMDtoMD(l.date):''),dateOnly:!l.time,expiry:l.expiry||''});
     });
     toArray(prizesRaw).forEach(p=>{
       const ky='경품:'+p.name;
-      ev.push({t:p.time||0,cat:'경품',key:ky,give:true,amt:1,unit:'개',label:`${p.emoji||'🎁'} ${p.name}`,memo:p.memo||'',date:fmtMD(p.time)});
+      ev.push({t:p.time||0,cat:'경품',key:ky,give:true,amt:1,unit:'개',label:`${p.emoji||'🎁'} ${p.name}`,memo:p.memo||'',date:fmtMD(p.time),expiry:p.expiry||''});
       if(p.deducted){
         const dts=parseYMDtoTs(p.deductDate||p.usedDate||'');
         ev.push({t:(dts!=null?dts+86399000:(p.time||0)+1),cat:'경품',key:ky,give:false,amt:1,unit:'개',label:`${p.emoji||'🎁'} ${p.name}`,memo:p.deductReason||'사용',date:fmtYMDtoMD(p.deductDate||p.usedDate||''),dateOnly:true});
@@ -1496,6 +1634,8 @@ function renderUnified(f){
           <div><span style="color:${col};font-weight:800;font-size:13px;">${sign}${e.amt}${e.unit}</span></div>
           <div style="font-size:11px;color:${col};margin-top:2px;">직전 ${e.prev}${e.unit} → ${sign}${e.amt} → 잔여 ${e.now}${e.unit}</div>
           ${e.memo?`<div style="font-size:10px;color:rgba(255,215,0,0.75);margin-top:2px;">📝 ${escHtml(e.memo)}</div>`:''}
+          ${(e.give&&e.expiry)?`<div style="margin-top:4px;"><span style="display:inline-block;font-size:10px;font-weight:700;color:#FFD700;background:rgba(255,215,0,0.14);border:1px solid rgba(255,215,0,0.42);border-radius:6px;padding:1px 6px;white-space:nowrap;">📅 만료 ${escHtml(e.expiry)}</span></div>`:''}
+          ${(e.give&&e.cat==='주식'&&!e.expiry)?`<div style="margin-top:4px;"><span style="display:inline-block;font-size:10px;font-weight:700;color:rgba(255,255,255,0.45);background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);border-radius:6px;padding:1px 6px;white-space:nowrap;">📅 만료일 없음</span></div>`:''}
         </div>
         <span style="color:rgba(255,255,255,0.35);font-size:10px;white-space:nowrap;margin-left:8px;">${when}</span>
       </div>`;
