@@ -1535,7 +1535,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261208-0105';
+const APP_VERSION = '20261208-0205';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -1604,6 +1604,7 @@ document.addEventListener('visibilitychange', ()=>{
 //  · 관리자 계정에는 띄우지 않는다.
 //  · 오늘 그 그룹 출근 투표에서 이미 '열정페이(봉사)'를 고른 상태면 띄우지 않는다.
 //  · 같은 날 · 같은 그룹에서는 한 번만 띄운다(세션 저장).
+//  · 오늘 그 그룹 '출근 투표'가 올라온 뒤에만 띄운다(오전에 전날 퇴근 투표를 하러 온 사원 배려).
 // ══════════════════════════════════════════════
 let _latePopupInfo = null;   // {gid, date, vid} — '출근 투표 하기' 버튼이 쓸 정보
 let _lateInflight = {};      // gid → 확인 중 (같은 그룹 동시 중복 조회 방지)
@@ -1712,10 +1713,16 @@ async function checkLatePopup(gid, force){
     const votes = await dbGetVotesForGroup(gid);   // 방금 투표 화면이 읽은 목록(캐시) 그대로 재사용
     if(!CU || CU.role === 'admin' || _currentDept !== gid) return;   // 읽는 사이 바뀌었으면 중단
 
+    // ③ 오늘 이 방 출근 투표가 올라온 뒤에만 안내 팝업을 띄운다.
+    //    (관리자가 새벽에 열정페이 대상자를 미리 넣어 둬도, 오전에 전날 퇴근 투표를 하러 온 사원에게
+    //     오늘 안내가 먼저 뜨지 않도록. 출근 투표 전에는 추가 DB 조회도 하지 않는다.)
+    const liveVid = _todayLiveStartVid(gid, votes);
+    if(!liveVid) return;
+
     const pick = _myTodayStartPick(gid, votes);
     if(pick && /봉사|열정페이/.test(pick)) return;    // 이미 열정페이로 투표 완료 → 띄우지 않음(지정자 포함)
 
-    // ③ '지정(include)'이 아니면 어제 지각인지 확인한다 (좋아요·댓글 기본 판정)
+    // ④ '지정(include)'이 아니면 어제 지각인지 확인한다 (좋아요·댓글 기본 판정)
     if(ov !== 'include'){
       // ★다운로드 절약★ 어제가 속한 '한 주'의 '내 기록'만 받는다(수백 바이트). 실패해도 폴백으로 동작.
       const wkYesterday = getWeekKey(yesterday);
@@ -1735,7 +1742,6 @@ async function checkLatePopup(gid, force){
       if(val !== '지각') return;                     // 어제 지각이 아니면 팝업 없음
     }
 
-    const liveVid = _todayLiveStartVid(gid, votes);
     _latePopupInfo = { gid, date: yesterday, vid: liveVid };
     const gName = (groups[gid] && groups[gid].name) || gid;
     const title = document.getElementById('latePopupTitle');
