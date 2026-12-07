@@ -1530,7 +1530,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261206-2205';
+const APP_VERSION = '20261207-1510';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -9422,8 +9422,13 @@ async function buildStatusWeeks(gid, votes, attendance, crewMembers, attManual, 
           const _sp = specialStartV[k];
           if(_sp){
             // 투피드는 '완료=인증사진 업로드'까지 해야 인정. 사진 올렸으면(hasImgDay) OR 완료투표 응답(didEndV) → 풀컬러 '투피드'.
-            // 둘 다 없고 완료투표가 이미 마감됐으면 → '투피드·미완료'(반투명, 카운트 제외). 노피드/봉사는 시작선택만으로 확정.
-            if(_sp==='투피드' && !noEndVote && !endOpenByDate[date] && !didEndV[k] && !hasImgDay[k]) dmap[date]='투피드·미완료';
+            // 둘 다 없고 완료투표가 이미 마감됐으면 → '투피드·미완료'(반투명, 카운트 제외).
+            // 봉사·노피드도 퇴근 투표를 마감까지 안 했으면(응답·사진 모두 없음) → '지각'.
+            //   (소윤님 규칙 2026-12-07: "봉사나 노피드도 퇴근투표 안 하면 지각 · 전날 열정페이였는데 퇴근투표 누락하면 이틀 열정페이")
+            //   단, 퇴근 투표가 아예 없는 날(noEndVote)이거나 아직 진행 중(endOpenByDate)이면 시작선택만으로 확정.
+            const _missedEnd = !noEndVote && !endOpenByDate[date] && !didEndV[k] && !hasImgDay[k];
+            if(_missedEnd && _sp==='투피드') dmap[date]='투피드·미완료';
+            else if(_missedEnd && (_sp==='봉사'||_sp==='노피드')) dmap[date]='지각';
             else dmap[date]=_sp;
             return;
           }
@@ -9438,8 +9443,9 @@ async function buildStatusWeeks(gid, votes, attendance, crewMembers, attManual, 
             // 그 외(완료투표 진행 중 / 완료함 등) → 참여로 (성급한 지각 잔존 방지)
             else dmap[date]='참여';
           } else if(['봉사','투피드','노피드'].includes(val)){
-            // 완료투표 있는 날인데 완료(사진·완료응답) 안 함 → 미완료(연하게). 단, 마감된 뒤에만(진행 중이면 보류)
-            if(!noEndVote && !endOpenByDate[date] && !didEndV[k] && !hasImgDay[k]) dmap[date] = val+'·미완료';
+            // 완료투표 있는 날인데 완료(사진·완료응답) 안 함 → 미완료. 단, 마감된 뒤에만(진행 중이면 보류)
+            // 투피드는 연하게 '투피드·미완료', 봉사·노피드는 퇴근 투표를 못 했으므로 '지각' (buildStatusWeeks 시작선택 분기와 같은 기준)
+            if(!noEndVote && !endOpenByDate[date] && !didEndV[k] && !hasImgDay[k]) dmap[date] = (val==='투피드') ? val+'·미완료' : '지각';
           }
         });
       });
