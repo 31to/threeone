@@ -650,6 +650,11 @@ document.addEventListener('keydown',e=>{
       <span class="hfSales" id="salesBadgeHeart"></span>
       <span class="hfLbl" style="color:#B4515B">영업</span>
     </div>
+    <!-- ▌📢 개인 알림 (관리자 전용) — 사원에게 팝업 알림 보내기 ▌ -->
+    <div class="hfHeart hfAct" id="noticeHeart" style="display:none" onclick="document.getElementById('heartFab').classList.remove('open');openMemberNoticesAdmin()">
+      <svg viewBox="0 0 24 24"><path fill="rgba(255,235,206,0.98)" stroke="#F2CFA9" stroke-width="0.8" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <span class="hfLbl" style="color:#96602A">개인 알림</span>
+    </div>
     <div class="hfHeart hfAct" id="adminHeart" style="display:none">
       <svg viewBox="0 0 24 24"><path fill="rgba(232,112,90,0.95)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
       <span class="hfLbl" id="adminSwitchLbl" style="color:#fff;text-shadow:0 1px 2px rgba(190,70,40,0.35)">관리자</span>
@@ -1530,7 +1535,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261207-2225';
+const APP_VERSION = '20261208-0040';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -2394,6 +2399,10 @@ async function enterApp(){
   setTimeout(()=>{ try{ startSalesPolling(); }catch(e){} }, 2200);
   // 새 공지 빨간불 체크
   setTimeout(checkNoticeDot, 1400);
+  // 📢 관리자 개인 알림 — 관리자 하트 노출 / 사원은 접속 직후 미확인 알림 팝업
+  const _mnHeartEl = document.getElementById('noticeHeart');
+  if(_mnHeartEl) _mnHeartEl.style.display = (CU.role==='admin') ? '' : 'none';
+  setTimeout(()=>{ try{ if(CU && CU.role==='member') checkMemberNotices({force:true}); }catch(e){} }, 1500);
 
   // 관리자 탭 표시
   document.querySelectorAll('.admin-tab').forEach(el=>{
@@ -2797,6 +2806,11 @@ async function loadMorePage(){
   let html=`<div style="padding:12px 0 20px">`;
   html+=`<div class="mn-sec">${isAdmin?'관리자 메뉴':'관리 메뉴'}</div>`;
   html+=`<div class="mn-card">`;
+  if(isAdmin){
+    html+=row('📢','개인 알림','사원에게 팝업 알림 보내기·읽음 확인',"openMemberNoticesAdmin()");
+  } else {
+    html+=row('📢','받은 알림','인사팀 개인 알림 확인',"openMemberNoticeInbox()");
+  }
   html+=row('⚠️','경고', isAdmin?'그룹별 경고 관리':'내 경고 기록 확인',"goTab('warn')");
   if(isAdmin){
     html+=row('📋','현황','주차별 출근·제출 현황',"goTab('status')");
@@ -2883,6 +2897,8 @@ function goTab(tab){
 
   if(tab==='notice')loadNoticePage();
   if(tab==='home')loadHome();
+  // 📢 투표 탭으로 들어올 때마다 본인 미확인 알림 확인(본인 경로 1개만 조회)
+  if(tab==='home' && CU && CU.role==='member') setTimeout(()=>{ try{ checkMemberNotices({}); }catch(e){} }, 500);
   if(tab==='calendar')renderCalendar();
   if(tab==='leave')loadLeave();
   if(tab==='members')loadMembersPage();
@@ -6897,6 +6913,8 @@ function showIgIdError(err){
   else showBigAlert('🚫','아이디 형식 오류','인스타그램 아이디는 영문·숫자·\n밑줄(_)·마침표(.)만 가능해요.\n(예: narin_a.to)');
 }
 async function submitVoteLinkNew(vid, silent, preData){
+  // 📢 관리자 개인 알림 잠금 — 확인 전까지 링크 제출 불가
+  if(CU?.role!=='admin' && (await _mnBlockIfLocked())) return false;
   const nick=CU?.name||'';
   if(!nick){ showToast('⚠️ 로그인 정보 확인이 필요해요 — 새로고침 후 다시 제출'); return; }
   // ★ 인스타 /share/ 단축링크 차단 (새 링크 제출 경로 공통) — 팝업 안내 후 DB에 쓰지 않음
@@ -6946,6 +6964,8 @@ async function submitVoteLinkNew(vid, silent, preData){
 }
 
 async function submitVoteLink(vid, isTupide=false){
+  // 📢 관리자 개인 알림 잠금 — 확인 전까지 링크 제출 불가
+  if(CU?.role!=='admin' && (await _mnBlockIfLocked())) return;
   const nick=CU?.name||'';
   if(!nick){ showToast('⚠️ 로그인 정보 확인이 필요해요 — 새로고침 후 다시 제출'); return; }
   // ★ 인스타 /share/ 단축링크 차단
@@ -6984,6 +7004,8 @@ async function submitVoteLink(vid, isTupide=false){
 
 // 투피드 변경 시 2번째 링크만 추가 제출 (1번은 잠금 유지)
 async function submitTupide2(vid){
+  // 📢 관리자 개인 알림 잠금 — 확인 전까지 링크 제출 불가
+  if(CU?.role!=='admin' && (await _mnBlockIfLocked())) return;
   const nick=CU?.name||'';
   if(!nick){ showToast('⚠️ 로그인 정보 확인이 필요해요 — 새로고침 후 다시 제출'); return; }
   // ★계정 섞임 방지★ 링크 키 = 응답(castVote)의 myKey와 '반드시 동일'하게 CU.name 기준.
@@ -7792,6 +7814,8 @@ async function getParticipantCount(v){
 }
 
 async function uploadImages(vid, input, targetNick){
+  // 📢 관리자 개인 알림 잠금 — 확인 전까지 사진 제출 불가
+  if(CU?.role!=='admin' && (await _mnBlockIfLocked())){ try{ input.value=''; }catch(e){} return; }
   const files = Array.from(input.files);
   if(!files.length) return;
   // 마감 체크
@@ -8787,6 +8811,8 @@ async function clearDrawHistory(){
 }
 
 async function castVote(vid,optIdx,skipRerender){
+  // 📢 관리자 개인 알림 잠금 — 확인 전까지 투표 불가 (알림 팝업 다시 띄움)
+  if(CU?.role!=='admin' && (await _mnBlockIfLocked())){ window._castVoteOK=false; return; }
   // 이전 호출이 에러로 안 풀렸어도 3초 지나면 무시 (영구 잠김 방지)
   const nowTs = Date.now();
   if(window._castVoting && (nowTs - (window._castVotingAt||0)) < 3000) return;
@@ -11515,6 +11541,8 @@ function openLinkModal(vid){
 }
 function closeLinkModal(){document.getElementById('linkModal').classList.remove('active');}
 async function submitLink(){
+  // 📢 관리자 개인 알림 잠금 — 확인 전까지 링크 제출 불가
+  if(CU?.role!=='admin' && (await _mnBlockIfLocked())){ closeLinkModal(); return; }
   const vid=document.getElementById('linkVoteId').value;
   const nick=document.getElementById('linkNick').value.trim();
   const url=document.getElementById('linkUrl').value.trim();
@@ -11888,6 +11916,388 @@ function clearNotiList(){
   localStorage.removeItem(NOTI_KEY);
   updateNotiBadge();
   loadNotiPage();
+}
+
+// ══════════════════════════════════════════════════════════════
+// ── 📢 관리자 개인 알림 (crew31/memberNotices/{닉네임}/{알림id}) ──
+//   · 사원은 '본인 닉네임 경로 1개'만 읽는다 → 전체 조회 없음(다운로드 절약)
+//   · 관리자는 [📢 개인 알림] 화면을 열 때만 memberNotices 전체를 읽는다
+//   · 잠금(lock) ON 알림은 사원이 확인하기 전까지 투표·링크 제출·사진 제출을 막는다
+// ══════════════════════════════════════════════════════════════
+const MN_ROOT='memberNotices';
+const MN_TEMPLATES=[
+  {label:'💬 카톡방 멘션 확인', text:'카톡방에 멘션 남겼어요. 확인하고 답장 부탁드려요!'},
+  {label:'📸 퇴근 인증 누락',   text:'퇴근 인증(투표)이 아직 안 올라왔어요. 확인 후 제출 부탁드려요!'},
+  {label:'✏️ 수정 요청 확인',   text:'수정 요청드린 부분 확인해서 반영해 주세요. 감사합니다!'},
+  {label:'🗳️ 투표 참여 부탁',   text:'오늘 투표 참여가 아직 없어요. 확인 후 참여 부탁드려요!'}
+];
+const _MN_SAFE={'.':'．','#':'＃','$':'＄','[':'［',']':'］','/':'／'};
+function _mnKey(name){ return String(name||'').replace(/[.#$\[\]\/]/g, c=>_MN_SAFE[c]||c); }
+function _mnKst(ts){
+  if(!ts) return '';
+  try{
+    const d=new Date(Number(ts)+9*3600*1000), p=n=>String(n).padStart(2,'0');
+    return `${p(d.getUTCMonth()+1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+  }catch(e){ return ''; }
+}
+function _mnIsMember(){ return !!(CU && CU.role==='member' && CU.name); }
+function _mnIsAdmin(){ return !!(CU && CU.role==='admin'); }
+
+// ── 사원: 본인 닉네임 경로 1개만 조회 (미확인 포함 전체) ──
+async function _mnMine(force){
+  if(!_mnIsMember()) return [];
+  const p=`${MN_ROOT}/${_mnKey(CU.name)}`;
+  if(force){ try{ _dbCache.delete(p); }catch(e){} }
+  let d=null;
+  try{ d=await dbGet(p); }catch(e){ return []; }
+  if(!d || typeof d!=='object') return [];
+  return Object.entries(d)
+    .filter(([k,v])=>v && typeof v==='object' && !v.deleted)
+    .map(([k,v])=>({...v, id:v.id||k}))
+    .sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+}
+
+// ── 사원: 미확인 알림이 있으면 팝업 / 잠금 알림이 있으면 투표 차단 ──
+async function checkMemberNotices(opts){
+  opts=opts||{};
+  if(!_mnIsMember()) return 0;
+  const unread=(await _mnMine(!!opts.force)).filter(n=>!n.readAt);
+  if(!unread.length){ if(!opts.blocked) hideMemberNoticePopup(); return 0; }
+  showMemberNoticePopup(unread, !!opts.blocked);
+  return unread.length;
+}
+// 투표·링크 제출 직전 호출: 잠금 ON 미확인 알림이 있으면 true(진행 중단)
+async function _mnBlockIfLocked(){
+  if(!_mnIsMember()) return false;
+  let unread=[];
+  try{ unread=(await _mnMine(false)).filter(n=>!n.readAt); }catch(e){ return false; }
+  if(!unread.some(n=>n.lock)) return false;
+  showMemberNoticePopup(unread, true);
+  return true;
+}
+function _mnCardHtml(n){
+  const lock=!!n.lock, need=!!n.needReply;
+  return `<div data-card="${n.id}" style="background:#fff;border:1.5px solid ${lock?'#F2C4B3':'#F3E1D3'};border-radius:18px;padding:14px;margin-bottom:10px;box-sizing:border-box;width:100%">
+    ${lock?`<div style="display:inline-flex;align-items:center;gap:4px;background:#FDEDE6;color:#D9694F;font-size:10.5px;font-weight:900;padding:4px 9px;border-radius:999px;margin-bottom:8px">🔒 확인 전까지 투표 잠금</div>`:''}
+    <div style="font-size:13.5px;color:#3A2620;line-height:1.68;white-space:pre-wrap;word-break:break-word">${escH(n.msg||'')}</div>
+    <div style="font-size:10.5px;color:#BFA397;margin-top:8px">${escH(n.by||'인사팀')} · ${_mnKst(n.createdAt)}</div>
+    ${need?`<input class="fi" data-reply="${n.id}" placeholder="한 줄 답장을 적어주세요 (필수)" maxlength="120" style="margin-top:10px;padding:11px 13px;font-size:13px">`:''}
+    <button onclick="ackMemberNotice(this.dataset.id)" data-id="${n.id}" style="width:100%;margin-top:11px;padding:13px;border:none;border-radius:14px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;font-size:14.5px;font-weight:900;cursor:pointer">${need?'답장 보내고 확인':'확인했어요'}</button>
+  </div>`;
+}
+function showMemberNoticePopup(list, blocked){
+  const unread=(list||[]).slice();
+  if(!unread.length){ hideMemberNoticePopup(); return; }
+  window._mnQueue=unread;
+  window._mnBlocked=!!blocked;
+  const ids=unread.map(n=>n.id).join(',');
+  let m=document.getElementById('memberNoticeModal');
+  if(!m){
+    m=document.createElement('div');
+    m.id='memberNoticeModal';
+    m.style.cssText='position:fixed;inset:0;background:rgba(45,20,30,0.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:10006;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box';
+    document.body.appendChild(m);
+  }
+  m.style.display='flex';
+  // 같은 내용으로 이미 떠 있으면 다시 그리지 않음 (답장 입력 중 글자 보존)
+  if(window._mnShownIds===ids && !!window._mnShownBlocked===!!blocked && m.dataset.ready==='1') return;
+  window._mnShownIds=ids; window._mnShownBlocked=!!blocked; m.dataset.ready='1';
+  const anyLock=unread.some(n=>n.lock);
+  const note=anyLock
+    ? '🔒 확인을 눌러야 투표할 수 있어요'
+    : '확인하고 투표를 이어가 주세요';
+  m.innerHTML=`<div style="background:#FFF8F0;border-radius:22px;width:100%;max-width:352px;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(120,60,40,0.3);box-sizing:border-box">
+    <div style="flex-shrink:0;padding:17px 18px 12px;text-align:center;border-bottom:1px solid #F3E1D3">
+      <div style="font-size:28px;line-height:1;margin-bottom:6px">📢</div>
+      <div style="font-size:16px;font-weight:900;color:#3A2620">인사팀 알림 <span id="mnCount" style="color:#E8705A">${unread.length}</span>건</div>
+      <div id="mnNote" style="font-size:11.5px;color:${anyLock?'#D9694F':'#B99A88'};font-weight:800;margin-top:5px;line-height:1.5">${note}</div>
+    </div>
+    <div style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 4px;min-height:0">${unread.map(_mnCardHtml).join('')}</div>
+    <div style="flex-shrink:0;padding:10px 14px 14px">
+      <button onclick="laterMemberNotices()" style="width:100%;padding:12px;border:none;border-radius:14px;background:#F6EDE4;color:#8C6759;font-size:13px;font-weight:800;cursor:pointer">나중에 볼게요</button>
+    </div>
+  </div>`;
+}
+function hideMemberNoticePopup(){
+  const m=document.getElementById('memberNoticeModal');
+  if(m){ m.style.display='none'; m.dataset.ready='0'; }
+  window._mnShownIds=''; window._mnQueue=[]; window._mnBlocked=false;
+}
+function laterMemberNotices(){ hideMemberNoticePopup(); }
+
+// 사원: 확인(+답장) → readAt 기록. 잠금은 서버가 아니라 '읽음 여부'로 판정하므로 바로 풀린다.
+async function ackMemberNotice(id){
+  if(!_mnIsMember() || !id) return;
+  const n=(window._mnQueue||[]).find(x=>x.id===id);
+  if(!n){ hideMemberNoticePopup(); return; }
+  const card=document.querySelector(`#memberNoticeModal [data-card="${id}"]`);
+  const inp=card?card.querySelector('input[data-reply]'):null;
+  const reply=inp?(inp.value||'').trim():'';
+  if(n.needReply && !reply){ showToast('✍️ 한 줄 답장을 적어주세요'); try{ inp.focus(); }catch(e){} return; }
+  const btn=card?card.querySelector('button[data-id]'):null;
+  if(btn){ btn.disabled=true; btn.style.opacity='0.65'; btn.textContent='저장 중...'; }
+  const wasLocked=!!n.lock;
+  let ok=false;
+  try{ ok=await dbUpdate(`${MN_ROOT}/${_mnKey(CU.name)}/${id}`, {readAt:Date.now(), reply:reply}); }catch(e){ ok=false; }
+  if(!ok){
+    showToast('저장 실패 — 잠시 후 다시 눌러주세요');
+    if(btn){ btn.disabled=false; btn.style.opacity='1'; btn.textContent=n.needReply?'답장 보내고 확인':'확인했어요'; }
+    return;
+  }
+  if(card) card.remove();
+  try{ _dbCache.delete(`${MN_ROOT}/${_mnKey(CU.name)}`); }catch(e){}   // 방금 쓴 읽음 상태를 바로 반영(투표 즉시 해제)
+  window._mnQueue=(window._mnQueue||[]).filter(x=>x.id!==id);
+  window._mnShownIds=window._mnQueue.map(x=>x.id).join(',');
+  const cntEl=document.getElementById('mnCount'); if(cntEl) cntEl.textContent=window._mnQueue.length;
+  if(!window._mnQueue.length){
+    hideMemberNoticePopup();
+    showToast(wasLocked ? '✅ 확인 완료! 이제 투표할 수 있어요' : '✅ 확인했어요');
+  } else {
+    const noteEl=document.getElementById('mnNote');
+    if(noteEl){
+      const anyLock=window._mnQueue.some(x=>x.lock);
+      noteEl.textContent=anyLock?'🔒 확인을 눌러야 투표할 수 있어요':'확인하고 투표를 이어가 주세요';
+      noteEl.style.color=anyLock?'#D9694F':'#B99A88';
+    }
+    showToast('✅ 확인했어요');
+  }
+}
+// 사원: 더보기>받은 알림 에서 다시 열기
+async function openMemberNoticeInbox(){
+  if(_mnIsAdmin()){ openMemberNoticesAdmin(); return; }
+  const n=await checkMemberNotices({force:true});
+  if(!n) showToast('📭 새 알림이 없어요');
+}
+
+// ══════════════════════════════════════════════════════════════
+// ── 관리자: 📢 개인 알림 보내기 / 발송 내역 ──
+// ══════════════════════════════════════════════════════════════
+let _mnAdminTab='compose';
+let _mnTargets=new Set();
+let _mnSearch='';
+let _mnMemberNames=null;
+
+async function openMemberNoticesAdmin(){
+  if(!_mnIsAdmin()){ showToast('관리자 전용 메뉴입니다'); return; }
+  let page=document.getElementById('mnAdminPage');
+  if(!page){
+    page=document.createElement('div');
+    page.id='mnAdminPage';
+    page.style.cssText='position:fixed;inset:0;z-index:10005;background:#FFF8F0;display:none;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top)';
+    document.body.appendChild(page);
+    page.innerHTML=`
+      <div style="flex-shrink:0;background:#FFF8F0;padding:12px 16px 12px;border-bottom:1px solid #F2E1D2">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <button onclick="closeMnAdminPage()" aria-label="뒤로" style="width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid #F1E2D4;display:flex;align-items:center;justify-content:center;font-size:19px;color:#5A4034;cursor:pointer;line-height:1">‹</button>
+          <button onclick="_mnRefreshAdmin()" aria-label="새로고침" style="width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid #F1E2D4;display:flex;align-items:center;justify-content:center;font-size:15px;color:#5A4034;cursor:pointer;line-height:1">↻</button>
+        </div>
+        <div style="font-size:24px;font-weight:900;color:#3A2620;letter-spacing:-0.8px;line-height:1.2">떠리원 <span style="color:#E8705A">31</span></div>
+        <div style="font-size:12px;color:#B99A88;margin-top:3px">📢 개인 알림 · 관리자 → 사원</div>
+        <div style="display:flex;gap:4px;margin-top:14px;padding:4px;background:#F8E7D8;border-radius:999px">
+          <button id="mnTabCompose" onclick="mnAdminSetTab('compose')">알림 보내기</button>
+          <button id="mnTabList" onclick="mnAdminSetTab('list')">발송 내역</button>
+        </div>
+      </div>
+      <div id="mnAdminBody" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 40px;background-image:radial-gradient(#F0DCC8 1px,transparent 1px);background-size:14px 14px"></div>`;
+  }
+  page.style.display='flex';
+  mnAdminSetTab(_mnAdminTab||'compose');
+}
+function closeMnAdminPage(){
+  const p=document.getElementById('mnAdminPage'); if(p) p.style.display='none';
+  try{ if(_currentTab==='more') loadMorePage(); }catch(e){}
+}
+function _mnRefreshAdmin(){
+  if(_mnAdminTab==='list'){ try{ _dbCache.delete(MN_ROOT); }catch(e){} renderMnAdminList(); }
+  else { _mnMemberNames=null; renderMnAdminCompose(); }
+}
+function mnAdminSetTab(t){
+  _mnAdminTab=(t==='list')?'list':'compose';
+  const c=document.getElementById('mnTabCompose'), l=document.getElementById('mnTabList');
+  const on='flex:1;padding:12px 8px;border:none;border-radius:999px;background:#fff;color:#E8705A;font-size:13.5px;font-weight:900;box-shadow:0 2px 8px rgba(180,115,85,0.14);cursor:default';
+  const off='flex:1;padding:12px 8px;border:none;border-radius:999px;background:transparent;color:#8C6759;font-size:13.5px;font-weight:900;cursor:pointer';
+  if(c) c.style.cssText=(_mnAdminTab==='compose')?on:off;
+  if(l) l.style.cssText=(_mnAdminTab==='list')?on:off;
+  if(_mnAdminTab==='list') renderMnAdminList(); else renderMnAdminCompose();
+}
+
+async function renderMnAdminCompose(){
+  const body=document.getElementById('mnAdminBody'); if(!body) return;
+  if(!_mnMemberNames || !_mnMemberNames.length){
+    body.innerHTML=`<div style="text-align:center;padding:34px 12px;color:#B99A88;font-size:13px">사원 명단 불러오는 중...</div>`;
+    let mems=null;
+    try{ mems=await dbGet('members')||{}; }catch(e){ mems={}; }
+    _mnMemberNames=Object.values(mems||{}).map(m=>m&&m.name).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko'));
+    if(!_mnMemberNames.length){
+      body.innerHTML=`<div style="text-align:center;padding:40px 12px;color:#B99A88;font-size:13px;background:#fff;border:1px solid #F2E1D2;border-radius:18px;line-height:1.8">사원 명단을 불러오지 못했어요.<br>오른쪽 위 ↻ 로 다시 시도해 주세요.</div>`;
+      return;
+    }
+  }
+  const optStyle='display:flex;align-items:center;gap:10px;background:#FFFDFA;border:1.5px solid #F2E1D2;border-radius:14px;padding:12px 13px;cursor:pointer';
+  body.innerHTML=`
+    <div style="background:#fff;border:1px solid #F2E1D2;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(180,115,85,0.05)">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:9px">
+        <span style="font-size:13.5px;font-weight:900;color:#3A2620">대상 사원</span>
+        <span id="mnTargetCount" style="font-size:11px;font-weight:900;color:#fff;background:#E8705A;border-radius:999px;padding:2px 8px;line-height:1.5">0</span>
+        <button onclick="mnClearTargets()" style="margin-left:auto;border:none;background:none;color:#B99A88;font-size:11.5px;font-weight:800;cursor:pointer">선택 해제</button>
+      </div>
+      <input class="fi" id="mnSearchInput" placeholder="닉네임 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="mnSetSearch(this.value)" style="padding:11px 14px;font-size:14px">
+      <div id="mnChips"></div>
+      <div id="mnMemberList" style="margin-top:10px;max-height:214px;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid #F3E1D3;border-radius:14px;background:#FFFDFA"></div>
+    </div>
+    <div style="background:#fff;border:1px solid #F2E1D2;border-radius:18px;padding:14px;margin-bottom:12px">
+      <div style="font-size:13.5px;font-weight:900;color:#3A2620;margin-bottom:9px">자주 쓰는 멘트</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        ${MN_TEMPLATES.map((t,i)=>`<button onclick="mnUseTpl(${i})" style="padding:9px 11px;border:1.5px solid #F3D9C8;border-radius:12px;background:#FFF8F0;color:#B4614A;font-size:12px;font-weight:800;cursor:pointer;line-height:1.4">${t.label}</button>`).join('')}
+      </div>
+    </div>
+    <div style="background:#fff;border:1px solid #F2E1D2;border-radius:18px;padding:14px;margin-bottom:12px">
+      <div style="font-size:13.5px;font-weight:900;color:#3A2620;margin-bottom:9px">알림 내용</div>
+      <textarea id="mnComposeMsg" placeholder="사원 화면에 팝업으로 뜰 내용을 적어주세요" maxlength="400" style="width:100%;min-height:92px;padding:12px;border-radius:14px;border:1.5px solid #F3E1D3;background:#FFFDFA;font-size:13.5px;color:#3A2620;line-height:1.6;resize:vertical;box-sizing:border-box;font-family:inherit;outline:none" onfocus="this.style.borderColor='#F2846E'" onblur="this.style.borderColor='#F3E1D3'"></textarea>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:11px">
+        <label style="${optStyle}"><input type="checkbox" id="mnOptLock" checked style="width:20px;height:20px;accent-color:#E8705A;flex-shrink:0"><span style="flex:1;font-size:13px;font-weight:800;color:#3A2620;line-height:1.4">🔒 확인 전까지 투표 잠금</span></label>
+        <label style="${optStyle}"><input type="checkbox" id="mnOptReply" style="width:20px;height:20px;accent-color:#E8705A;flex-shrink:0"><span style="flex:1;font-size:13px;font-weight:800;color:#3A2620;line-height:1.4">✍️ 한 줄 답장 필수</span></label>
+      </div>
+    </div>
+    <button id="mnSendBtn" onclick="mnSendNotices()" style="width:100%;padding:15px;border:none;border-radius:16px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;font-size:15.5px;font-weight:900;box-shadow:0 6px 18px rgba(226,112,90,0.3);cursor:pointer">📢 알림 보내기</button>
+    <div style="text-align:center;font-size:10.5px;color:#C2A796;margin-top:10px;line-height:1.7">보낸 알림은 사원 홈·투표 화면에 팝업으로 떠요.<br>잠금 ON이면 확인 전까지 투표할 수 없어요.</div>`;
+  mnRenderChips();
+  mnRenderMemberList();
+}
+function mnSetSearch(v){ _mnSearch=v||''; mnRenderMemberList(); }
+function mnClearTargets(){ _mnTargets.clear(); mnRenderChips(); mnRenderMemberList(); }
+function mnToggleTarget(name){
+  if(!name) return;
+  if(_mnTargets.has(name)) _mnTargets.delete(name); else _mnTargets.add(name);
+  mnRenderChips(); mnRenderMemberList();
+}
+function mnUseTpl(i){
+  const t=MN_TEMPLATES[i]; if(!t) return;
+  const ta=document.getElementById('mnComposeMsg'); if(!ta) return;
+  ta.value=t.text;
+  try{ ta.focus(); }catch(e){}
+}
+function mnRenderChips(){
+  const box=document.getElementById('mnChips');
+  const arr=[..._mnTargets];
+  if(box){
+    box.innerHTML = arr.length
+      ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px">`+arr.map(n=>`<button onclick="mnToggleTarget(this.dataset.nm)" data-nm="${escH(n)}" style="display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border:none;border-radius:999px;background:#FDEDE6;color:#D9694F;font-size:12px;font-weight:900;cursor:pointer;max-width:100%"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px">${escH(n)}</span><span style="font-size:10px;opacity:0.7">✕</span></button>`).join('')+`</div>`
+      : `<div style="font-size:11.5px;color:#C2A796;margin-top:8px">아직 선택한 사원이 없어요</div>`;
+  }
+  const cnt=document.getElementById('mnTargetCount'); if(cnt) cnt.textContent=arr.length;
+  const btn=document.getElementById('mnSendBtn'); if(btn && !btn.disabled) btn.textContent=`📢 알림 보내기${arr.length?` (${arr.length}명)`:''}`;
+}
+function mnRenderMemberList(){
+  const box=document.getElementById('mnMemberList'); if(!box) return;
+  const all=_mnMemberNames||[];
+  const q=(_mnSearch||'').trim().toLowerCase();
+  const list=q?all.filter(n=>n.toLowerCase().includes(q)):all;
+  const shown=list.slice(0,80);
+  if(!shown.length){ box.innerHTML=`<div style="padding:18px 12px;text-align:center;color:#C2A796;font-size:12.5px">검색 결과가 없어요</div>`; return; }
+  box.innerHTML=shown.map(n=>{
+    const sel=_mnTargets.has(n);
+    return `<button onclick="mnToggleTarget(this.dataset.nm)" data-nm="${escH(n)}" style="width:100%;display:flex;align-items:center;gap:9px;padding:10px 11px;border:none;border-bottom:1px solid #F7EBE0;background:${sel?'#FDEDE6':'#fff'};text-align:left;cursor:pointer;box-sizing:border-box">
+      <span style="width:19px;height:19px;border-radius:6px;border:1.6px solid ${sel?'#E8705A':'#E3CFC0'};background:${sel?'#E8705A':'#fff'};color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;line-height:1">${sel?'✓':''}</span>
+      <span style="flex:1;min-width:0;font-size:13px;font-weight:800;color:${sel?'#D9694F':'#3A2620'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escH(n)}</span>
+    </button>`;
+  }).join('') + (list.length>shown.length?`<div style="padding:10px 12px;text-align:center;color:#C2A796;font-size:11.5px">외 ${list.length-shown.length}명 — 검색으로 좁혀주세요</div>`:'');
+}
+
+async function mnSendNotices(){
+  if(!_mnIsAdmin()){ showToast('관리자 전용'); return; }
+  const targets=[..._mnTargets];
+  if(!targets.length){ showToast('대상 사원을 선택해 주세요'); return; }
+  const ta=document.getElementById('mnComposeMsg');
+  const msg=(ta?ta.value:'').trim();
+  if(!msg){ showToast('보낼 메시지를 입력해 주세요'); try{ ta.focus(); }catch(e){} return; }
+  const lockEl=document.getElementById('mnOptLock'), replyEl=document.getElementById('mnOptReply');
+  const lock=!!(lockEl&&lockEl.checked), needReply=!!(replyEl&&replyEl.checked);
+  const btn=document.getElementById('mnSendBtn');
+  if(btn){ btn.disabled=true; btn.textContent='보내는 중...'; }
+  const id='n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const base={id:id, msg:msg, lock:lock, needReply:needReply, createdAt:Date.now(), by:CU.name||'인사팀', readAt:null, reply:''};
+  let ok=0, fail=0;
+  for(const nick of targets){
+    let r=false;
+    try{ r=await dbSet(`${MN_ROOT}/${_mnKey(nick)}/${id}`, {...base, to:nick}); }catch(e){ r=false; }
+    if(r) ok++; else fail++;
+  }
+  if(btn){ btn.disabled=false; }
+  if(!ok){
+    showToast('❌ 발송 실패 — 네트워크 확인 후 다시');
+    if(btn) btn.textContent=`📢 알림 보내기 (${targets.length}명)`;
+    return;
+  }
+  _mnTargets.clear();
+  if(ta) ta.value='';
+  showToast(`📢 ${ok}명에게 알림을 보냈어요${fail?` (${fail}명 실패)`:''}`);
+  mnAdminSetTab('list');
+}
+
+async function renderMnAdminList(){
+  const body=document.getElementById('mnAdminBody'); if(!body) return;
+  body.innerHTML=`<div style="text-align:center;padding:34px 12px;color:#B99A88;font-size:13px">불러오는 중...</div>`;
+  let all=null, fetchOk=false;
+  try{ const r=await fetch(`${DB}/${MN_ROOT}.json`); if(r.ok){ all=await r.json(); fetchOk=true; } }catch(e){ fetchOk=false; }
+  if(!fetchOk){
+    body.innerHTML=`<div style="text-align:center;padding:40px 12px;color:#B99A88;font-size:13px;background:#fff;border:1px solid #F2E1D2;border-radius:18px;line-height:1.8">발송 내역을 불러오지 못했어요.<br>오른쪽 위 ↻ 로 다시 시도해 주세요.</div>`;
+    return;
+  }
+  const map={};
+  Object.entries(all||{}).forEach(([nick,byId])=>{
+    if(!byId || typeof byId!=='object') return;
+    Object.entries(byId).forEach(([nid,n])=>{
+      if(!n || typeof n!=='object') return;
+      const g=map[nid]=map[nid]||{id:nid, msg:n.msg||'', lock:!!n.lock, needReply:!!n.needReply, createdAt:n.createdAt||0, by:n.by||'인사팀', targets:[]};
+      g.targets.push({nick:nick, readAt:n.readAt||0, reply:n.reply||''});
+    });
+  });
+  const list=Object.values(map).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  if(!list.length){
+    body.innerHTML=`<div style="text-align:center;padding:46px 12px;color:#B99A88;font-size:13px;background:#fff;border:1px solid #F2E1D2;border-radius:18px;line-height:1.8">아직 보낸 알림이 없어요</div>`;
+    return;
+  }
+  body.innerHTML=`<div style="font-size:11.5px;color:#B99A88;font-weight:800;margin:0 2px 10px">총 ${list.length}건 · 최근 순</div>`+list.map(_mnAdminCardHtml).join('');
+}
+function _mnAdminCardHtml(g){
+  const unread=g.targets.filter(t=>!t.readAt).length;
+  const readN=g.targets.length-unread;
+  const rows=g.targets.slice().sort((a,b)=>(a.readAt||0)-(b.readAt||0)).map(t=>{
+    const st=t.readAt
+      ? `<span style="flex-shrink:0;font-size:10.5px;font-weight:900;color:#3E8E68;background:#EAF6EF;border-radius:999px;padding:3px 8px;line-height:1.5;white-space:nowrap">✅ 읽음 ${_mnKst(t.readAt)}</span>`
+      : `<span style="flex-shrink:0;font-size:10.5px;font-weight:900;color:#A9812F;background:#FBF0DA;border-radius:999px;padding:3px 8px;line-height:1.5;white-space:nowrap">⏳ 미확인</span>`;
+    return `<div style="display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-top:1px solid #F7EBE0">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12.5px;font-weight:900;color:#3A2620;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escH(t.nick)}</div>
+        ${t.reply?`<div style="font-size:11.5px;color:#8C6759;margin-top:3px;line-height:1.5;white-space:pre-wrap;word-break:break-word">↩ ${escH(t.reply)}</div>`:''}
+      </div>${st}
+    </div>`;
+  }).join('');
+  return `<div style="background:#fff;border:1px solid #F2E1D2;border-radius:18px;padding:14px;margin-bottom:10px;box-shadow:0 2px 10px rgba(180,115,85,0.05)">
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+      <span style="font-size:11px;font-weight:900;color:#B99A88">${_mnKst(g.createdAt)}</span>
+      ${g.lock?`<span style="font-size:10px;font-weight:900;color:#D9694F;background:#FDEDE6;border-radius:999px;padding:2px 8px">🔒 잠금</span>`:''}
+      ${g.needReply?`<span style="font-size:10px;font-weight:900;color:#8C6759;background:#F6EDE4;border-radius:999px;padding:2px 8px">✍️ 답장</span>`:''}
+      <span style="margin-left:auto;font-size:11px;font-weight:900;color:${unread?'#A9812F':'#3E8E68'}">${unread?`미확인 ${unread}`:`모두 읽음 ${readN}`}</span>
+    </div>
+    <div style="border:1px solid #F5E7DA;border-radius:13px;background:#FFFDFA;padding:11px 12px;font-size:12.5px;color:#3A2620;line-height:1.65;white-space:pre-wrap;word-break:break-word">${escH(g.msg||'')}</div>
+    <div style="margin-top:8px">${rows}</div>
+    <button onclick="mnDeleteGroup('${g.id}')" style="width:100%;margin-top:10px;padding:11px;border-radius:13px;border:1px solid #EEDCD0;background:#FFF6F1;color:#B4614A;font-size:12.5px;font-weight:900;cursor:pointer">알림 삭제</button>
+  </div>`;
+}
+async function mnDeleteGroup(id){
+  if(!_mnIsAdmin()) return;
+  let all=null;
+  try{ const r=await fetch(`${DB}/${MN_ROOT}.json`); if(r.ok) all=await r.json(); }catch(e){ all=null; }
+  const paths=[];
+  Object.entries(all||{}).forEach(([nick,byId])=>{ if(byId && byId[id]) paths.push(`${MN_ROOT}/${_mnKey(nick)}/${id}`); });
+  if(!paths.length){ showToast('이미 삭제된 알림이에요'); renderMnAdminList(); return; }
+  if(!confirm(`이 알림을 삭제할까요?\n${paths.length}명에게 보낸 알림이 모두 사라져요.`)) return;
+  for(const p of paths){ try{ await dbDelete(p); }catch(e){} }
+  try{ _dbCache.clear(); }catch(e){}
+  showToast('🗑️ 알림을 삭제했어요');
+  renderMnAdminList();
 }
 </script>
 <div id="imgViewer" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9999;flex-direction:column;align-items:center;justify-content:center" onclick="closeImgViewer()">
