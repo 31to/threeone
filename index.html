@@ -1530,7 +1530,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261207-1510';
+const APP_VERSION = '20261207-1530';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -6123,8 +6123,28 @@ function _startNoticeSlide(gid, count){
 }
 function goNoticeTab(){ goTab('notice'); }
 
+// '이번 주 참여' 동그라미 카드의 하루 표시 (순수 함수 — 단위 검증용)
+// 상태값(현황 판정/출석 DB) → {done: 참여로 침?, mark: 툴팁에 쓸 값}
+//  [2026-11-29 확정] 원본 crew31 attendance 값 분류 — 소윤님이 정한 정확한 기준
+//   · 참여한 날(동그라미 채움): 참여 · 완료 · 투피드 · 지각 · 공게 · 프패(연차) · 당직 · 노피드(재능기부) · 확인증
+//   · 참여하지 않은 날(동그라미 비움): 봉사(열정페이) · 누락 · 미참여 · 결근 · 투피드·미완료 · 아무것도 투표하지 않은 날(기록 없음)
+const ATT_OK = new Set(['참여','완료','투피드','지각','공게','프패','당직','노피드','확인증']);
+const ATT_NO = new Set(['봉사','누락','미참여','결근']);
+function weekCardMarksFrom(statusMap){
+  const done = {};   // 날짜 → 참여로 인정된 값
+  const mark = {};   // 날짜 → 그날 기록된 값(참여 아니어도: 프패·당직 등)
+  Object.entries(statusMap||{}).forEach(([d,val])=>{
+    const v = (typeof val==='string') ? val.trim() : '';
+    if(!v) return;
+    mark[d]=v;
+    if(ATT_NO.has(v)) return;  // 봉사(열정페이)·누락·미참여·결근은 툴팁에만 남기고 참여로 치지 않음
+    if(ATT_OK.has(v)) done[d]=v;
+  });
+  return {done, mark};
+}
+
 async function loadHeaderWeeklyAtt(){
-  // '이번 주 참여' 동그라미 카드 (#weekCard) — 지금 보고 있는 그룹의 attendance DB (이번 주 · 내 기록)
+  // '이번 주 참여' 동그라미 카드 (#weekCard) — 지금 보고 있는 그룹의 이번 주(내 기록)
   const el = document.getElementById('weekCard');
   if(!el) return;
   try{
@@ -6134,27 +6154,35 @@ async function loadHeaderWeeklyAtt(){
     const gid = (_currentDept && groups && groups[_currentDept]) ? _currentDept : '';
     if(!gid){ el.style.display='none'; return; }
     const mondayStr = getWeekKey(_todayLocalStr());
-    // [2026-11-29 확정] 원본 crew31 attendance 값 분류 — 소윤님이 정한 정확한 기준
-    //  · 참여한 날(동그라미 채움): 참여 · 완료 · 투피드 · 지각 · 공게 · 프패(연차) · 당직 · 노피드(재능기부) · 확인증
-    //  · 참여하지 않은 날(동그라미 비움): 봉사(열정페이) · 누락 · 미참여 · 결근 · 아무것도 투표하지 않은 날(기록 없음)
-    const ATT_OK = new Set(['참여','완료','투피드','지각','공게','프패','당직','노피드','확인증']);
-    const ATT_NO = new Set(['봉사','누락','미참여','결근']);
     const week = await dbGet(`attendance/${gid}/${mondayStr}`);
     if(_currentDept !== gid) return; // 보는 그룹이 바뀌었으면 낡은 결과로 덮지 않음
     // 내 기록만 모으기 — '★경력직'과 '경력직'처럼 ★ 있는/없는 이름은 members에 따로 등록된 별개 계정이라 합치지 않는다(원본도 로그인 이름 그대로 조회)
     const my = myKey.trim();
-    const done = {};   // 날짜 → 참여로 인정된 값
-    const mark = {};   // 날짜 → 그날 기록된 값(참여 아니어도: 프패·당직 등)
-    Object.entries(week||{}).forEach(([nm,dm])=>{
-      if(String(nm||'').trim()!==my) return;
-      Object.entries(dm||{}).forEach(([d,val])=>{
-        const v = (typeof val==='string') ? val.trim() : '';
-        if(!v) return;
-        mark[d]=v;
-        if(ATT_NO.has(v)) return;  // 봉사(열정페이)·누락·미참여·결근은 툴팁에만 남기고 참여로 치지 않음
-        if(ATT_OK.has(v)) done[d]=v;
+    // [2026-12-07] 표시값을 현황 탭과 같은 판정(buildStatusWeeks)으로 통일 —
+    //   봉사·노피드로 출근하고 퇴근 투표를 마감까지 안 했으면 '지각'(참여로 침). 예전엔 DB의 '봉사'를 그대로 읽어 동그라미가 비어 보였다.
+    //   판정을 못 하면 예전처럼 이번 주 출석 DB 값만으로 그린다(화면이 비지 않게).
+    let myStatus = null;
+    try{
+      const [votes, attManual, crewMembers] = await Promise.all([
+        dbGetVotesForGroup(gid).catch(()=>null),
+        dbGetManualWeeks(gid, [mondayStr]).catch(()=>null),
+        dbGet('members').catch(()=>null)
+      ]);
+      if(_currentDept !== gid) return;
+      const wks = await buildStatusWeeks(gid, votes, week ? {[mondayStr]: week} : {}, crewMembers||{}, attManual, groups[gid]?.name);
+      const wm = (wks && wks[mondayStr] && wks[mondayStr].members) ? wks[mondayStr].members : null;
+      if(wm) myStatus = wm[my] || null;
+    }catch(e){ console.warn('weekCard status 판정 실패', e); }
+    if(_currentDept !== gid) return;
+    let sourceMap = myStatus;
+    if(!sourceMap){   // 폴백: 이번 주 출석 DB에서 내 값만
+      sourceMap = {};
+      Object.entries(week||{}).forEach(([nm,dm])=>{
+        if(String(nm||'').trim()!==my) return;
+        Object.assign(sourceMap, dm||{});
       });
-    });
+    }
+    const {done, mark} = weekCardMarksFrom(sourceMap);
     // 이번 주 월~일
     const mon = new Date(mondayStr+'T00:00:00');
     const wl=['월','화','수','목','금','토','일'];
@@ -10375,6 +10403,16 @@ function filterAttEdit(val, gid, mondayStr){
 }
 
 // ── 엑셀 다운로드 ──
+// 엑셀 한 주 표시값 — 현황 탭과 같은 판정(buildStatusWeeks)을 그대로 반환한다.
+//   봉사·노피드로 출근하고 퇴근 투표를 마감까지 안 한 날 → '지각', 투피드 미완료 → '투피드·미완료'
+//   수동 지정(attendanceManual) 칸과 '누락'은 buildStatusWeeks가 출석 DB 값을 그대로 남긴다.
+async function buildExcelWeekResults(gid, mondayStr, votes, attendance, crewMembers, attManual, gName){
+  const weeks = await buildStatusWeeks(gid, votes, attendance||{}, crewMembers, attManual, gName);
+  const src = (weeks && weeks[mondayStr] && weeks[mondayStr].members) ? weeks[mondayStr].members : {};
+  const out = {};
+  Object.entries(src).forEach(([mname, dm])=>{ out[mname] = Object.assign({}, dm||{}); });
+  return out;
+}
 async function downloadWeekExcel(gid, mondayStr) {
   showToast('⏳ 엑셀 생성 중...');
   try {
@@ -10419,29 +10457,40 @@ async function downloadWeekExcel(gid, mondayStr) {
       return a.name.localeCompare(b.name,'ko');
     });
 
-    // 멤버별 결과 (투표 + attendance 이전 데이터)
-    const memberResults = {};
+    // 멤버별 결과 — 현황 탭과 같은 판정(buildStatusWeeks)을 그대로 쓴다 (2026-12-07 통일)
+    //   · 봉사·노피드로 출근하고 퇴근 투표를 마감까지 안 한 날 → '지각' (현황과 동일)
+    //   · 투피드 미완료는 '투피드·미완료', 수동 지정(attendanceManual) 칸과 '누락'은 DB 값 그대로
+    //   · 판정을 못 하면 예전 방식(투표 응답 → 출석 DB)으로 폴백한다
     // crew31 members key → name 매핑
     const crewMembers = await dbGet('members')||{};
     const keyToName = {};
     Object.entries(crewMembers).forEach(([k,m])=>{ if(m.name) keyToName[k]=m.name; });
 
-    if(votes) {
-      Object.entries(votes).filter(([,v])=>!v.deleted&&v.group===gid&&v.date&&getWeekKey(v.date)===mondayStr)
-        .forEach(([,v])=>{
-          const opts=v.options||[];
-          Object.entries(v.responses||{}).forEach(([mkey,optIdx])=>{
-            const mname=keyToName[mkey]||mkey;
-            if(!memberResults[mname])memberResults[mname]={};
-            const r=mapVoteResult(opts[optIdx]||'');
-            if(!memberResults[mname][v.date]||r==='완료') memberResults[mname][v.date]=r;
+    let memberResults = null;
+    try{
+      const attManual = await dbGetManualWeeks(gid, [mondayStr]);
+      memberResults = await buildExcelWeekResults(gid, mondayStr, votes, attendance, crewMembers, attManual, gName);
+    }catch(e){ console.warn('엑셀 현황 판정 실패 → 기존 방식', e); memberResults = null; }
+
+    if(!memberResults){
+      memberResults = {};
+      if(votes) {
+        Object.entries(votes).filter(([,v])=>!v.deleted&&v.group===gid&&v.date&&getWeekKey(v.date)===mondayStr)
+          .forEach(([,v])=>{
+            const opts=v.options||[];
+            Object.entries(v.responses||{}).forEach(([mkey,optIdx])=>{
+              const mname=keyToName[mkey]||mkey;
+              if(!memberResults[mname])memberResults[mname]={};
+              const r=mapVoteResult(opts[optIdx]||'');
+              if(!memberResults[mname][v.date]||r==='완료') memberResults[mname][v.date]=r;
+            });
           });
-        });
+      }
+      Object.entries(att).forEach(([mname,dateMap])=>{
+        if(!memberResults[mname])memberResults[mname]={};
+        Object.assign(memberResults[mname], dateMap);
+      });
     }
-    Object.entries(att).forEach(([mname,dateMap])=>{
-      if(!memberResults[mname])memberResults[mname]={};
-      Object.assign(memberResults[mname], dateMap);
-    });
 
     // SheetJS로 xlsx 생성
     const XLSX = await import('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm');
