@@ -1530,7 +1530,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261207-2020';
+const APP_VERSION = '20261207-2225';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -7937,7 +7937,36 @@ async function saveMemo(vid){
 }
 
 async function cancelVote(vid){
-  return cancelVoteFor(vid, CU?.name||CU?.key||'admin', CU?.key||'admin');
+  // ★ 링크 저장(submitVoteLinkNew)과 동일하게 닉네임 기준 — 푸시키(CU.key)를 넘기면 엉뚱한 경로만 지워져
+  //   실제 votes/{vid}/links/{닉네임} 링크가 남고 취소 이력에 '(저장된 링크 없음)'으로 기록되던 버그 수정
+  return cancelVoteFor(vid, CU?.name||CU?.key||'admin', CU?.name||CU?.key||'admin');
+}
+// 한 사원의 이 투표 링크 후보 키를 모두 모은다.
+//  · 링크는 닉네임 키(submitVoteLinkNew)로 저장되고, 각 링크 값에 nick 이 들어있다.
+//  · 이름/넘겨받은 키/로그인 세션키 + v.links 의 nick 일치 항목까지(_1·_2 포함) 모아 옛 키·다른 키에 남은 링크도 놓치지 않는다.
+//  · 관리자가 남의 투표를 취소할 때는 세션 키(CU.key)를 넣지 않아 관리자 본인 링크를 지우지 않는다.
+async function _memberLinkKeys(vid, myKey, linkKey, v){
+  const _v = v || await dbGet(`votes/${vid}`) || {};
+  const _links = _v.links || {};
+  const bases=new Set([String(myKey), String(linkKey||myKey)]);
+  if(CU?.key && CU?.name && (bases.has(String(CU.key)) || bases.has(String(CU.name)))){
+    bases.add(String(CU.key)); bases.add(String(CU.name));
+  }
+  const keys=new Set();
+  Object.entries(_links).forEach(([lk,L])=>{
+    const base=String(lk).replace(/_[12]$/,'');
+    if(bases.has(base) || (L && String(L.nick||'')===String(myKey))) keys.add(lk);
+  });
+  const existed=[...keys];
+  bases.forEach(b=>{ keys.add(b); keys.add(b+'_1'); keys.add(b+'_2'); });
+  return {keys:[...keys], existed};
+}
+// 위 후보 중 실제로 있던 링크와 본인 기본키(_1·_2)를 삭제하고, 실제로 있던 키 목록을 돌려준다
+async function _deleteMemberLinks(vid, myKey, linkKey, v){
+  const info = await _memberLinkKeys(vid, myKey, linkKey, v);
+  const del=new Set([...info.existed, String(myKey), String(myKey)+'_1', String(myKey)+'_2']);
+  for(const k of del){ try{ await dbDelete(`votes/${vid}/links/${k}`); }catch(e){} }
+  return info.existed;
 }
 // 관리자가 특정 멤버의 투표 응답을 대신 취소
 async function adminCancelMemberVote(vid, memberName){
@@ -8009,9 +8038,17 @@ async function clearCancelLog(vid){
 async function cancelVoteFor(vid, myKey, linkKey){
   const key = linkKey || myKey;
   const v=await dbGet(`votes/${vid}`);
+  // ★ 삭제 전에 링크 후보 키를 먼저 모아 둔다 (이름·옛 키·링크 닉 기준) → 취소 이력에 기록하고 전부 삭제
+  const _linkInfo = v ? await _memberLinkKeys(vid, myKey, key, v) : {keys:[], existed:[]};
+  const _prevLinks=[];
+  _linkInfo.existed.forEach(k=>{ const L=v?.links?.[k]; if(L&&L.url && !_prevLinks.some(x=>x.url===L.url)) _prevLinks.push({url:L.url, id:L.id||'', type:L.type||'normal', key:k}); });
+  const _delLinks=async()=>{
+    const del=new Set([..._linkInfo.existed, String(myKey), String(myKey)+'_1', String(myKey)+'_2', String(key), String(key)+'_1', String(key)+'_2']);
+    for(const k of del){ try{ await dbDelete(`votes/${vid}/links/${k}`); }catch(e){} }
+  };
   if(!v || v.responses?.[myKey]===undefined) {
     // 응답이 없으면 링크만 정리하고 종료
-    if(v){ await dbDelete(`votes/${vid}/links/${key}`); await dbDelete(`votes/${vid}/links/${key}_1`); await dbDelete(`votes/${vid}/links/${key}_2`); }
+    if(v) await _delLinks();
     return;
   }
   let wasLeave=false, wasTupide=false;
@@ -8047,18 +8084,14 @@ async function cancelVoteFor(vid, myKey, linkKey){
   }
 
   await dbDelete(`votes/${vid}/responses/${myKey}`);
-  // 취소 이력 보존 (관리자 확인용): 삭제 전 링크·선택지 기록
+  // 취소 이력 보존 (관리자 확인용): 삭제 전 링크·선택지 기록 (위에서 모은 _prevLinks 사용)
   try{
-    const _prevLinks=[];
-    [key, key+'_1', key+'_2'].forEach(k=>{ const L=v.links?.[k]; if(L&&L.url) _prevLinks.push({url:L.url, id:L.id||'', type:L.type||'normal'}); });
     const _logId=String(myKey).replace(/[^a-zA-Z0-9가-힣]/g,'')+'_'+Date.now();
     await dbSet(`votes/${vid}/cancelLog/${_logId}`, { nick:myKey, opt:(v.options?.[v.responses?.[myKey]]||prevOptText||''), links:_prevLinks, at:Date.now(), by:(CU?.name||'?') });
   }catch(e){ console.warn('cancelLog',e); }
   // 취소 기록 — 이 투표 재선택은 노피드만 허용 (연차 차감/복구와 무관, 비관리자만)
   if(CU?.role!=='admin'){ try{ const _pc=v.canceled?.[myKey]; await dbSet(`votes/${vid}/canceled/${myKey}`, { count:((_pc&&_pc.count)||0)+1, at:Date.now() }); }catch(e){} }
-  await dbDelete(`votes/${vid}/links/${key}`);
-  await dbDelete(`votes/${vid}/links/${key}_1`);
-  await dbDelete(`votes/${vid}/links/${key}_2`);
+  await _delLinks();
 
   if(wasTupide){ await reconcileTupide(v.group, usedDate, myKey); }
   await recomputeAttendance(v.group, getTitleDate(v), myKey);
@@ -9001,13 +9034,9 @@ async function castVote(vid,optIdx,skipRerender){
       }catch(e){showToast('⚠️ 연차 복구 실패');}
     }
     // 투피드 → 다른 선택지: 링크 삭제 (경품 정합은 아래 reconcileTupide에서 처리)
+    // ★ 링크는 닉네임 키로 저장되므로 CU.key만 지우면 링크가 남는다 → 본인 링크를 닉네임 기준으로 전부 정리
     if(wasTupide && !isTupideOpt){
-      let key=CU?.key||'';
-  if(!key){ try{ const _c=await dbGet('members')||{}; const _f=Object.entries(_c).find(([kk,mm])=>mm&&mm.name===(CU?.name||'익명')); if(_f) key=_f[0]; }catch(e){} }
-  if(!key) key=(CU?.name||'익명')||'admin';   // 'admin' 공유 폴백 제거 → 멤버별 고유키 (링크 덮어쓰기/누락 방지)
-      await dbDelete(`votes/${vid}/links/${key}_1`);
-      await dbDelete(`votes/${vid}/links/${key}_2`);
-      await dbDelete(`votes/${vid}/links/${key}`);
+      try{ await _deleteMemberLinks(vid, myKey); }catch(e){ console.warn('link cleanup',e); }
     }
   }
 
@@ -9059,14 +9088,9 @@ async function castVote(vid,optIdx,skipRerender){
     const _isBonusOrNopid = newOptText.includes('봉사')||newOptText.includes('열정페이')||newOptText.includes('노피드')||newOptText.includes('재능기부');
     if(_isBonusOrNopid){
       try{
-        const _lk = CU?.key||'admin';
-        const _had = (await dbGet(`votes/${vid}/links/${_lk}`)) || (await dbGet(`votes/${vid}/links/${_lk}_1`)) || (await dbGet(`votes/${vid}/links/${_lk}_2`));
-        if(_had){
-          await dbDelete(`votes/${vid}/links/${_lk}`);
-          await dbDelete(`votes/${vid}/links/${_lk}_1`);
-          await dbDelete(`votes/${vid}/links/${_lk}_2`);
-          showToast('링크가 자동 삭제됐어요');
-        }
+        // ★ 링크는 닉네임 키로 저장된다 → CU.key만 보면 '있던 링크'를 못 찾아 자동 삭제도 건너뛰었다
+        const _existed = await _deleteMemberLinks(vid, myKey);
+        if(_existed.length) showToast('링크가 자동 삭제됐어요');
       }catch(e){}
     }
   }
