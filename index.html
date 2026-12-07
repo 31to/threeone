@@ -1535,7 +1535,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261208-0040';
+const APP_VERSION = '20261208-0052';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -11926,10 +11926,9 @@ function clearNotiList(){
 // ══════════════════════════════════════════════════════════════
 const MN_ROOT='memberNotices';
 const MN_TEMPLATES=[
-  {label:'💬 카톡방 멘션 확인', text:'카톡방에 멘션 남겼어요. 확인하고 답장 부탁드려요!'},
-  {label:'📸 퇴근 인증 누락',   text:'퇴근 인증(투표)이 아직 안 올라왔어요. 확인 후 제출 부탁드려요!'},
-  {label:'✏️ 수정 요청 확인',   text:'수정 요청드린 부분 확인해서 반영해 주세요. 감사합니다!'},
-  {label:'🗳️ 투표 참여 부탁',   text:'오늘 투표 참여가 아직 없어요. 확인 후 참여 부탁드려요!'}
+  {label:'좋아요방 카톡멘션확인', text:'좋아요방에 본인 닉네임 검색해서 멘션확인해주세요 !'},
+  {label:'댓글방 카톡멘션확인',   text:'댓글방에 본인 닉네임 검색해서 멘션확인해주세요 !'},
+  {label:'시크릿방 카톡멘션확인', text:'시크릿방에 본인 닉네임 검색해서 멘션확인해주세요 !'}
 ];
 const _MN_SAFE={'.':'．','#':'＃','$':'＄','[':'［',']':'］','/':'／'};
 function _mnKey(name){ return String(name||'').replace(/[.#$\[\]\/]/g, c=>_MN_SAFE[c]||c); }
@@ -12127,7 +12126,13 @@ async function renderMnAdminCompose(){
     body.innerHTML=`<div style="text-align:center;padding:34px 12px;color:#B99A88;font-size:13px">사원 명단 불러오는 중...</div>`;
     let mems=null;
     try{ mems=await dbGet('members')||{}; }catch(e){ mems={}; }
-    _mnMemberNames=Object.values(mems||{}).map(m=>m&&m.name).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko'));
+    // 대상 사원 = 인트라넷에 실제로 로그인하는 닉네임만
+    //  · 오락실 방 접두사(좋아요·댓글·시크릿, 앞에 ★/* 가 붙은 것 포함) 이름은 로그인 닉네임이 아니므로 제외
+    //  · 앞뒤 공백 제거 + Set 으로 중복 제거(★유니네 2건 → 1건) → 가나다순
+    const _mnRoomPrefix=/^[★*]?(좋아요|댓글|시크릿)/;
+    _mnMemberNames=[...new Set(
+      Object.values(mems||{}).map(m=>String((m&&m.name)||'').trim()).filter(n=>n && !_mnRoomPrefix.test(n))
+    )].sort((a,b)=>a.localeCompare(b,'ko'));
     if(!_mnMemberNames.length){
       body.innerHTML=`<div style="text-align:center;padding:40px 12px;color:#B99A88;font-size:13px;background:#fff;border:1px solid #F2E1D2;border-radius:18px;line-height:1.8">사원 명단을 불러오지 못했어요.<br>오른쪽 위 ↻ 로 다시 시도해 주세요.</div>`;
       return;
