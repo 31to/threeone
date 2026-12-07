@@ -1535,7 +1535,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261208-0052';
+const APP_VERSION = '20261208-0105';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -12124,15 +12124,32 @@ async function renderMnAdminCompose(){
   const body=document.getElementById('mnAdminBody'); if(!body) return;
   if(!_mnMemberNames || !_mnMemberNames.length){
     body.innerHTML=`<div style="text-align:center;padding:34px 12px;color:#B99A88;font-size:13px">사원 명단 불러오는 중...</div>`;
-    let mems=null;
-    try{ mems=await dbGet('members')||{}; }catch(e){ mems={}; }
-    // 대상 사원 = 인트라넷에 실제로 로그인하는 닉네임만
-    //  · 오락실 방 접두사(좋아요·댓글·시크릿, 앞에 ★/* 가 붙은 것 포함) 이름은 로그인 닉네임이 아니므로 제외
-    //  · 앞뒤 공백 제거 + Set 으로 중복 제거(★유니네 2건 → 1건) → 가나다순
-    const _mnRoomPrefix=/^[★*]?(좋아요|댓글|시크릿)/;
-    _mnMemberNames=[...new Set(
-      Object.values(mems||{}).map(m=>String((m&&m.name)||'').trim()).filter(n=>n && !_mnRoomPrefix.test(n))
-    )].sort((a,b)=>a.localeCompare(b,'ko'));
+    // 대상 사원 = 오락실 활성 명단(gameGet('members'))의 로그인 닉네임
+    //  · 오락실 이름 맨 앞 '*'는 인사팀(관리자) 표시 → 뗀다
+    //  · '좋아요·댓글·시크릿'은 방 이름 접두사 → 로그인 닉네임이 아니므로 1회 뗀다
+    //  · '★' 부계정 표시는 실제 계정 구분이므로 유지
+    //  · Set 으로 중복 제거 → 가나다순
+    const _mnRooms=[...new Set(['좋아요','댓글','시크릿',
+      ...Object.values((typeof groups!=='undefined'&&groups)||{}).map(g=>String((g&&g.name)||'').trim()).filter(Boolean)
+    ])].sort((a,b)=>b.length-a.length);   // 긴 이름부터 비교(짧은 이름이 먼저 잘려나가지 않게)
+    const _mnLabel=n=>{
+      let s=String(n==null?'':n).trim().replace(/^\*+/,'').trim();
+      for(const r of _mnRooms){ if(r && s.startsWith(r)){ s=s.slice(r.length).trim(); break; } }
+      return s;
+    };
+    let names=[];
+    try{
+      const gm=await gameGet('members');
+      if(gm && Object.keys(gm).length) names=Object.values(gm).map(m=>_mnLabel(m&&m.name)).filter(Boolean);
+    }catch(e){ names=[]; }
+    if(!names.length){
+      // 오락실 명단을 못 받았을 때만 기존 인트라넷 회원 명단으로 폴백(방 접두사가 붙은 이름은 제외)
+      let mems={};
+      try{ mems=await dbGet('members')||{}; }catch(e){ mems={}; }
+      const _mnRoomPrefix=/^[★*]?(좋아요|댓글|시크릿)/;
+      names=Object.values(mems||{}).map(m=>String((m&&m.name)||'').trim()).filter(n=>n && !_mnRoomPrefix.test(n));
+    }
+    _mnMemberNames=[...new Set(names)].sort((a,b)=>a.localeCompare(b,'ko'));
     if(!_mnMemberNames.length){
       body.innerHTML=`<div style="text-align:center;padding:40px 12px;color:#B99A88;font-size:13px;background:#fff;border:1px solid #F2E1D2;border-radius:18px;line-height:1.8">사원 명단을 불러오지 못했어요.<br>오른쪽 위 ↻ 로 다시 시도해 주세요.</div>`;
       return;
