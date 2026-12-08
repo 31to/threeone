@@ -1535,7 +1535,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261208-0205';
+const APP_VERSION = '20261208-1500';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -8588,7 +8588,20 @@ function _voteKindOf(v){
   if(v&&v.imageUpload) return 'end';
   return null;
 }
+// 제출 완료 팝업의 [확인] 처리 — 댓글 방 출근 투표면 이어서 댓글 매너 안내를 띄운다
+function _closeSubmitDonePopup(withCommentGuide){
+  const m=document.getElementById('submitDoneModal');
+  if(m) m.style.display='none';
+  if(withCommentGuide){
+    showBigAlert(
+      '👀',
+      '글 내용 꼭 확인하고 댓글 달기!',
+      '바쁘시더라도 피드·릴스 글과 영상을 잠깐만 읽어보신 뒤,<br>내용에 딱 맞는 예쁜 댓글 부탁드릴게요! 오늘도 화이팅이에요 ✨'
+    );
+  }
+}
 function showSubmitDonePopup(groupName, kind, photoCount){
+  const isCommentStart = (String(groupName||'').trim() === '댓글' && kind === 'start');
   let emoji, line2;
   if(kind==='start'){ emoji='🌅'; line2='출근 투표 제출 완료!'; }
   else if(kind==='end'){ emoji='🌙'; line2='퇴근 투표 제출 완료!'; }
@@ -8600,7 +8613,7 @@ function showSubmitDonePopup(groupName, kind, photoCount){
   m.innerHTML=`<div style="background:#fff;border-radius:22px;padding:30px 24px;max-width:340px;width:100%;text-align:center;box-shadow:0 14px 44px rgba(0,0,0,0.25)">
     <div style="font-size:54px;margin-bottom:14px;line-height:1">${emoji}</div>
     <div style="font-size:20px;font-weight:900;color:#FF5C9D;line-height:1.5;margin-bottom:22px">${body}</div>
-    <button onclick="document.getElementById('submitDoneModal').style.display='none'" style="width:100%;padding:15px;border:none;border-radius:14px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;font-size:16px;font-weight:800;cursor:pointer">확인</button>
+    <button onclick="_closeSubmitDonePopup(${isCommentStart?'true':'false'})" style="width:100%;padding:15px;border:none;border-radius:14px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;font-size:16px;font-weight:800;cursor:pointer">확인</button>
   </div>`;
   m.style.display='flex';
 }
