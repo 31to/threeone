@@ -171,10 +171,11 @@ button{cursor:pointer;}
 .cal-dh{text-align:center;font-size:11px;font-weight:700;color:var(--text3);}
 .cal-cell{min-height:36px;border-radius:8px;display:flex;flex-direction:column;align-items:center;padding:3px;cursor:pointer;transition:background 0.1s;}
 .cal-cell:hover{background:var(--cream);}
-.cal-cell.today .cal-dn{background:var(--accent);color:white;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;}
+/* 오늘 칸 — 클래스명을 cal-today로 분리(.today 블록 규칙과 겹쳐 아래로 밀리던 문제) */
+.cal-cell.cal-today .cal-dn{background:var(--accent);color:white;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;}
 .cal-cell.selected{background:var(--peach);border-radius:8px;}
 .cal-cell.selected .cal-dn{color:#F2846E;font-weight:800;}
-.cal-cell.today.selected .cal-dn{background:var(--accent);color:white;font-weight:800;}
+.cal-cell.cal-today.selected .cal-dn{background:var(--accent);color:white;font-weight:800;}
 .cal-dn{font-size:12px;font-weight:600;color:var(--text);width:22px;height:22px;display:flex;align-items:center;justify-content:center;}
 .cal-dn.sun{color:var(--red);}
 .cal-dn.sat{color:var(--blue);}
@@ -1535,7 +1536,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261208-1506';
+const APP_VERSION = '20261208-2250';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -5662,7 +5663,7 @@ async function renderCalendar(){
     const dayEvts=evList.filter(([k,e])=>e.date===ds);
     const dayAtt=dateAttMap[ds]||[];
     const dow=(first+d-1)%7;
-    html+=`<div class="cal-cell${isToday?' today':''}${isSel?' selected':''}" onclick="calSelect('${ds}')">`;
+    html+=`<div class="cal-cell${isToday?' cal-today':''}${isSel?' selected':''}" onclick="calSelect('${ds}')">`;
     html+=`<div class="cal-dn${dow===0?' sun':dow===6?' sat':''}">${d}</div>`;
     if(dayEvts.length) html+=`<div class="cal-dot"></div>`;
     // 출석 도트 (그룹별 색상)
