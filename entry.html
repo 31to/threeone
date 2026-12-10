@@ -370,6 +370,31 @@ body{background-color:var(--bg);color:var(--text);
 .lock-title{color:#24332C;} .lock-sub{color:#5C7166;} .login-label{color:#5C7166;}
 .login-btn{background:linear-gradient(135deg,#3E9076,#2F7D65);box-shadow:0 4px 16px rgba(47,125,101,0.26);}
 .lock-note{color:#93A79A;}
+/* ═══════════ 📣 좋아요·좋댓 안내 대기 박스 (입장 체크 전까지 표시) ═══════════
+   · 새 입장자 등록 카드 바로 아래, 필터 탭 바로 위
+   · 대상: 좋아요 또는 좋댓을 희망했는데 아직 입장 체크가 안 된 사람(맞팔만 희망한 사람은 제외)
+   · 이름을 누르면 수정 시트(openEdit)가 열려 실제 입장 시간을 적고 '입장' 체크 후 저장 → 목록에서 사라진다 */
+.waitbox{margin-top:13px;padding:13px 14px 12px;border:1px solid #CFE2D8;border-radius:18px;
+  background:linear-gradient(180deg,#F4FAF6 0%,#EAF4EE 100%);box-shadow:0 3px 14px rgba(36,80,62,0.06);}
+.waitbox.compact{padding:11px 14px;}
+.wb-head{display:flex;align-items:center;gap:7px;}
+.wb-ic{font-size:13.5px;line-height:1;flex:0 0 auto;}
+.wb-t{font-size:12.5px;font-weight:900;color:#22624E;letter-spacing:-0.3px;min-width:0;}
+.wb-n{margin-left:auto;flex:0 0 auto;font-size:10.5px;font-weight:900;color:#256B55;background:#fff;border:1px solid #C3DED1;
+  border-radius:999px;padding:3px 9px;font-variant-numeric:tabular-nums;letter-spacing:-0.2px;}
+.wb-sub{margin-top:5px;font-size:10px;font-weight:700;color:#5C7166;letter-spacing:-0.1px;line-height:1.5;}
+.wb-list{margin-top:9px;display:flex;flex-direction:column;gap:5px;}
+.wrow{width:100%;display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid #DCE9E1;border-radius:12px;
+  background:#fff;text-align:left;-webkit-tap-highlight-color:transparent;transition:border-color .14s,transform .12s;}
+.wrow:active{transform:scale(.985);border-color:#9CC7B4;}
+.wr-nick{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:900;color:#24332C;letter-spacing:-0.3px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.wr-room{flex:0 0 auto;font-size:9.5px;font-weight:900;color:#256B55;background:#E6F2ED;border:1px solid #C3DED1;
+  border-radius:999px;padding:3px 8px;letter-spacing:-0.2px;white-space:nowrap;}
+.wr-date{flex:0 0 auto;font-size:10px;font-weight:800;color:#93A79A;font-variant-numeric:tabular-nums;letter-spacing:-0.1px;}
+.wr-go{flex:0 0 auto;font-size:13px;font-weight:900;color:#B9CCC0;line-height:1;}
+.wb-empty{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#5C7166;letter-spacing:-0.2px;line-height:1.4;}
+
 /* ── 세이지 톤 보정(남아 있던 복숭아색 그림자·오버레이) ── */
 .peach-badge{box-shadow:0 14px 30px rgba(36,80,62,0.18),0 0 0 1px rgba(220,233,225,0.95),0 0 0 8px rgba(255,255,255,0.5);}
 .login-card{box-shadow:0 12px 32px rgba(36,80,62,0.12);}
@@ -489,6 +514,9 @@ input,textarea,select{font-size:16px;}
       </div>
     </section>
 
+    <!-- ── 📣 좋아요·좋댓 안내 대기 (입장 체크 전까지 계속 표시) ── -->
+    <section class="waitbox" id="waitBox" aria-live="polite"></section>
+
     <!-- ── 필터 ── -->
     <div class="gtabs" id="tabs">
       <button class="gtab on" data-f="all">전체 <span class="n" id="nAll">0</span></button>
@@ -601,7 +629,7 @@ input,textarea,select{font-size:16px;}
 const BASE = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261211-0305';
+const BUILD = '20261211-0320';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -760,6 +788,52 @@ function isUrgent(e){
   if(!due) return false;
   return dayDiff(due, todayKST()) <= 2;
 }
+/* ── 📣 좋아요·좋댓 안내 대기 계산 ──
+   wantG1/2 를 희망했는데 입장 체크(!done)가 안 된 사람. 맞팔(G3)만 희망한 사람은 제외.
+   어제·이전에 면접실에 들어온 사람도 체크 전까지 계속 남는다. */
+function waitPendingOf(e){
+  const w = wantsOf(e);
+  const pend = [];
+  if(w[0] && !e.likeDone) pend.push(GROUPS[0].name);
+  if(w[1] && !e.commentDone) pend.push(GROUPS[1].name);
+  return pend;
+}
+function waitList(){
+  /* 오래 기다린 사람부터 — 면접실 입장일이 이른 순, 같으면 먼저 등록한 순 */
+  return allEntries()
+    .filter(e => waitPendingOf(e).length > 0)
+    .sort((a,b) => String(a.date||'').localeCompare(String(b.date||'')) || ((a.createdAt||0) - (b.createdAt||0)));
+}
+function shortDate(s){
+  const p = String(s||'').split('-');
+  return p.length === 3 ? (String(parseInt(p[1],10)).padStart(2,'0') + '/' + String(parseInt(p[2],10)).padStart(2,'0')) : String(s||'');
+}
+function renderWaitBox(){
+  const box = $('waitBox');
+  if(!box) return;
+  const list = waitList();
+  if(!list.length){
+    box.className = 'waitbox compact';
+    box.innerHTML = '<div class="wb-empty"><span class="wb-ic">📣</span>현재 좋아요·좋댓 안내 대기자가 없어요 ✨</div>';
+    return;
+  }
+  box.className = 'waitbox';
+  box.innerHTML = '<div class="wb-head"><span class="wb-ic">📣</span>'
+    + '<span class="wb-t">좋아요·좋댓 안내 대기</span>'
+    + '<span class="wb-n">' + list.length + '명</span></div>'
+    + '<div class="wb-sub">오후 1~3시 이동 대상 · 입장 체크 전까지 표시돼요</div>'
+    + '<div class="wb-list">' + list.map(e => {
+        const rooms = waitPendingOf(e).join('·');
+        const nick = e.nick || '이름 없음';
+        return '<button type="button" class="wrow" data-id="' + esc(e._id) + '"'
+          + ' aria-label="' + esc(nick) + ' — ' + esc(rooms) + ' 입장 대기 · 눌러서 수정">'
+          + '<span class="wr-nick">' + esc(nick) + '</span>'
+          + '<span class="wr-room">' + esc(rooms) + '</span>'
+          + '<span class="wr-date">' + esc(shortDate(e.date)) + '</span>'
+          + '<span class="wr-go" aria-hidden="true">›</span></button>';
+      }).join('') + '</div>';
+}
+
 function stateOf(e){
   const w = wantsOf(e);
   const miss = missingOf(e);
@@ -1017,6 +1091,13 @@ function bindEvents(){
       /* 5자리 이상 숫자는 붙여넣은 날짜일 수 있으니 건드리지 않는다 */
     });
     inp.addEventListener('blur', () => { if(inp.value.trim()) inp.value = normalizeEntryTime(inp.value); });
+  });
+
+  /* 📣 안내 대기 박스 — 이름을 누르면 바로 수정 시트 */
+  $('waitBox').addEventListener('click', e => {
+    const b = e.target.closest('.wrow');
+    if(!b) return;
+    openEdit(b.dataset.id);
   });
 
   $('list').addEventListener('click', e => {
@@ -1323,6 +1404,7 @@ function render(){
   $('syncInfo').textContent = lastSync
     ? new Date(lastSync).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false}) + ' 동기화'
     : '';
+  renderWaitBox();
   renderList();
 }
 
