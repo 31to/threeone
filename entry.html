@@ -426,7 +426,7 @@ input,textarea,select{font-size:16px;}
     <div class="greet">
       <div class="g-date" id="todayLine">—</div>
       <h1 class="g-h">면접실 입장자 명단 <span class="em">📋</span></h1>
-      <div class="g-note">희망 방을 고르고, 다 입장하면 <b>면접실 퇴장</b>까지 체크해요. 입장 시간은 <b>카톡으로 확인한 실제 시각</b>을 직접 적고, 맞팔 기한은 <b>입장일 +14일</b>. <span class="sync" id="syncInfo"></span></div>
+      <div class="g-note">희망 방을 고르고, 다 입장하면 <b>면접실 퇴장</b>까지 체크해요. 입장 시간은 <b>카톡으로 확인한 실제 날짜·시각</b>을 직접 적고(예: 12/12 13:25), 맞팔 기한은 <b>입장일 +14일</b>. <span class="sync" id="syncInfo"></span></div>
     </div>
 
     <div class="sum">
@@ -464,21 +464,21 @@ input,textarea,select{font-size:16px;}
         <div class="trows" id="aRows">
           <div class="trow" data-g="1">
             <div class="tr-name">좋아요</div>
-            <input class="fi tin" id="aLt" type="text" inputmode="numeric" maxlength="5" placeholder="예: 13:25" data-tin aria-label="좋아요 입장 시간" autocomplete="off">
+            <input class="fi tin" id="aLt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="좋아요 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             <button type="button" class="chk" id="aLc" data-on="0" data-chk data-time="aLt" aria-pressed="false"><i></i>입장</button>
           </div>
           <div class="trow" data-g="2">
             <div class="tr-name">좋댓</div>
-            <input class="fi tin" id="aCt" type="text" inputmode="numeric" maxlength="5" placeholder="예: 13:25" data-tin aria-label="좋댓 입장 시간" autocomplete="off">
+            <input class="fi tin" id="aCt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="좋댓 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             <button type="button" class="chk" id="aCc" data-on="0" data-chk data-time="aCt" aria-pressed="false"><i></i>입장</button>
           </div>
           <div class="trow" data-g="3">
             <div class="tr-name">맞팔</div>
-            <input class="fi tin" id="aFt" type="text" inputmode="numeric" maxlength="5" placeholder="예: 13:25" data-tin aria-label="맞팔 입장 시간" autocomplete="off">
+            <input class="fi tin" id="aFt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="맞팔 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             <button type="button" class="chk" id="aFc" data-on="0" data-chk data-time="aFt" aria-pressed="false"><i></i>완료</button>
           </div>
         </div>
-        <div class="hint" id="aHint">👆 <b>입장 희망 방</b>을 먼저 고르면 그 방의 시간·입장 칸이 열려요. 시간은 카톡으로 확인한 실제 입장 시각을 적어 주세요.</div>
+        <div class="hint" id="aHint">👆 <b>입장 희망 방</b>을 먼저 고르면 그 방의 시간·입장 칸이 열려요. 입장 시간은 카톡으로 확인한 실제 <b>날짜·시각</b>을 적어 주세요. (예: 12/12 13:25 · 저녁 8시 입장이 다음 날이면 12/13 00:05)</div>
 
         <div class="due" id="aDueBox"><span>맞팔 완료기간</span><b id="aDue">—</b><em>입장날 +14일</em></div>
 
@@ -546,17 +546,17 @@ input,textarea,select{font-size:16px;}
     <div class="trows" id="eRows">
       <div class="trow" data-g="1">
         <div class="tr-name">좋아요</div>
-        <input class="fi tin" id="eLt" type="text" inputmode="numeric" maxlength="5" placeholder="예: 13:25" data-tin aria-label="좋아요 입장 시간" autocomplete="off">
+        <input class="fi tin" id="eLt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="좋아요 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <button type="button" class="chk" id="eLc" data-on="0" data-chk data-time="eLt" aria-pressed="false"><i></i>입장</button>
       </div>
       <div class="trow" data-g="2">
         <div class="tr-name">좋댓</div>
-        <input class="fi tin" id="eCt" type="text" inputmode="numeric" maxlength="5" placeholder="예: 13:25" data-tin aria-label="좋댓 입장 시간" autocomplete="off">
+        <input class="fi tin" id="eCt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="좋댓 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <button type="button" class="chk" id="eCc" data-on="0" data-chk data-time="eCt" aria-pressed="false"><i></i>입장</button>
       </div>
       <div class="trow" data-g="3">
         <div class="tr-name">맞팔</div>
-        <input class="fi tin" id="eFt" type="text" inputmode="numeric" maxlength="5" placeholder="예: 13:25" data-tin aria-label="맞팔 입장 시간" autocomplete="off">
+        <input class="fi tin" id="eFt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="맞팔 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <button type="button" class="chk" id="eFc" data-on="0" data-chk data-time="eFt" aria-pressed="false"><i></i>완료</button>
       </div>
     </div>
@@ -601,7 +601,7 @@ input,textarea,select{font-size:16px;}
 const BASE = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261211-0255';
+const BUILD = '20261211-0305';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -716,6 +716,14 @@ function normTime(v){
   const h = Math.min(23, parseInt(d.slice(0,2),10));
   const m = Math.min(59, parseInt(d.slice(2),10));
   return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+}
+/* 입장 시간 정규화 — 숫자만 적었을 때만 HH:MM로 맞추고,
+   날짜가 들어간 값("12/12 13:25" · "12.12 13:25" · "12/13 00:05")은 적은 그대로 둔다. */
+function normalizeEntryTime(v){
+  const s = String(v == null ? '' : v).replace(/\s+/g,' ').trim();
+  if(!s) return '';
+  if(/^\d{1,4}$/.test(s)) return normTime(s);   /* 순수 숫자 1~4자리만 보정 */
+  return s;                                      /* 날짜·구분자가 있으면 원문 보존 */
 }
 
 /* ── 희망방 · 상태 계산 ── */
@@ -990,21 +998,25 @@ function bindEvents(){
     b.addEventListener('click', () => toggleChip(b));
   });
 
-  /* 시간 입력 — 숫자만 받아 HH:MM 로 정리 */
+  /* 시간 입력 — 날짜가 들어간 값(12/12 13:25)은 그대로 두고, 숫자만 적었을 때만 HH:MM 로 정리 */
   document.querySelectorAll('[data-tin]').forEach(inp => {
     inp.addEventListener('input', () => {
-      const d = inp.value.replace(/\D/g,'').slice(0,4);
+      const raw = inp.value;
+      /* '/', '.', ' ', '-' 등이 들어가면 날짜·시간 입력이므로 자동 포맷하지 않는다 */
+      if(/[^\d:]/.test(raw)) return;
+      const d = raw.replace(/\D/g,'');
       if(d.length <= 2){
         inp.value = d;
       }else if(d.length === 3){
         inp.value = d.slice(0,2) + ':' + d.slice(2);
-      }else{
+      }else if(d.length === 4){
         const h = Math.min(23, parseInt(d.slice(0,2),10));
         const m = Math.min(59, parseInt(d.slice(2),10));
         inp.value = String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
       }
+      /* 5자리 이상 숫자는 붙여넣은 날짜일 수 있으니 건드리지 않는다 */
     });
-    inp.addEventListener('blur', () => { if(inp.value.trim()) inp.value = normTime(inp.value); });
+    inp.addEventListener('blur', () => { if(inp.value.trim()) inp.value = normalizeEntryTime(inp.value); });
   });
 
   $('list').addEventListener('click', e => {
@@ -1087,11 +1099,11 @@ async function addEntry(){
     handle,
     inviter: $('aInviter').value.trim(),
     wantG1: want[0], wantG2: want[1], wantG3: want[2],
-    like:    want[0] ? normTime($('aLt').value) : '',
+    like:    want[0] ? normalizeEntryTime($('aLt').value) : '',
     likeDone:    want[0] && $('aLc').dataset.on === '1',
-    comment: want[1] ? normTime($('aCt').value) : '',
+    comment: want[1] ? normalizeEntryTime($('aCt').value) : '',
     commentDone: want[1] && $('aCc').dataset.on === '1',
-    follow:  want[2] ? normTime($('aFt').value) : '',
+    follow:  want[2] ? normalizeEntryTime($('aFt').value) : '',
     followDone:  want[2] && $('aFc').dataset.on === '1',
     interviewLeft: false,
     memo: $('aMemo').value.trim(),
@@ -1229,11 +1241,11 @@ async function saveEdit(){
     handle,
     inviter: $('eInviter').value.trim(),
     wantG1: want[0], wantG2: want[1], wantG3: want[2],
-    like:    want[0] ? normTime($('eLt').value) : '',
+    like:    want[0] ? normalizeEntryTime($('eLt').value) : '',
     likeDone:    want[0] && $('eLc').dataset.on === '1',
-    comment: want[1] ? normTime($('eCt').value) : '',
+    comment: want[1] ? normalizeEntryTime($('eCt').value) : '',
     commentDone: want[1] && $('eCc').dataset.on === '1',
-    follow:  want[2] ? normTime($('eFt').value) : '',
+    follow:  want[2] ? normalizeEntryTime($('eFt').value) : '',
     followDone:  want[2] && $('eFc').dataset.on === '1',
     interviewLeft: $('eLeave').classList.contains('on'),
     memo: $('eMemo').value.trim(),
