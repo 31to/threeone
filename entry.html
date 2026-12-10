@@ -6,15 +6,15 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="entry-icon-180.png?v=20261211-0200">
+<link rel="icon" type="image/png" href="entry-icon.png?v=20261211-0200">
 <meta name="robots" content="noindex, nofollow">
 <!-- 홈 화면에 추가(standalone) 지원 -->
 <meta name="apple-mobile-web-app-title" content="떠리원 명단">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#FFFBF2">
+<meta name="theme-color" content="#F7FAF7">
 <meta name="format-detection" content="telephone=no">
 <title>📋 입장자 명단 · 떠리원 31</title>
 <style>
@@ -260,6 +260,112 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;}
 @media (max-width:359px){
   .sum{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
+
+/* ═══════════ 테마 · 세이지 민트 수첩 (entry-theme-1-sage) ═══════════ */
+:root{
+  --bg:#F7FAF7;--surface:#FFFFFF;--surface2:#E6F2ED;--border:#DCE9E1;
+  --text:#24332C;--text2:#5C7166;--text3:#93A79A;
+  --accent:#2F7D65;--accent-d:#256B55;--accent2:#9CC7B4;--peach:#E6F2ED;--cream:#F6FAF7;
+  --green:#2F7D65;--red:#B05138;--gold:#8C6E22;--blue:#2F7D65;
+  --hair:#E7F0EA;--line:#DCE9E1;
+  --shadow:0 3px 14px rgba(36,80,62,0.06);--shadow2:0 12px 30px rgba(36,80,62,0.14);
+}
+body{background-color:var(--bg);color:var(--text);
+  background-image:radial-gradient(circle at 1px 1px,rgba(47,125,101,0.10) 1px, transparent 0);background-size:16px 16px;}
+/* 상단 워드마크 */
+.wm-l{color:#93AB9D;} .wm-btn{color:#93AB9D;} .wm-dot{background:#B9CCC0;}
+/* 인사말 */
+.g-date{color:#93A79A;} .g-h{color:#24332C;} .g-h .em{filter:hue-rotate(122deg) saturate(0.8);} .g-note{color:#5C7166;} .g-note b{color:#5C7166;}
+/* 요약 카드 */
+.sum-card{background:var(--surface);border-color:var(--hair);}
+.sum-card.sel{border-color:#9CC7B4;box-shadow:0 0 0 3px rgba(47,125,101,0.12);}
+.sum-n{color:#24332C;} .sum-l{color:#93A79A;}
+.sum-card.waiting .sum-n{color:#46695A;}
+.sum-card.urgent .sum-n{color:#8C6E22;}
+.sum-card.clean .sum-n{color:#22624E;}
+.sum-card.done .sum-n{color:#2F7D65;}
+/* 카드·폼 */
+.card{background:var(--surface);border-color:var(--hair);}
+.ch-t{color:#24332C;}
+.ch-tg{border-color:#CFE2D8;background:#F0F7F3;color:#256B55;}
+.fl>span{color:#5C7166;} .fl .req{color:#256B55;}
+.fi{background:#F6FAF7;border-color:#DCE9E1;color:#24332C;}
+.fi:focus{border-color:#2F7D65;box-shadow:0 0 0 3px rgba(47,125,101,0.12);background:#fff;}
+.fi::placeholder{color:#93A79A;}
+.wants-lb{color:#5C7166;}
+.wants-lb em{color:#256B55;background:#F0F7F3;border-color:#CFE2D8;}
+.wchip{border-color:#DCE9E1;background:var(--surface);color:#93A79A;}
+.wchip .ck{border-color:#DCE9E1;background:#fff;}
+.wchip.on{border-color:#9CC7B4;background:#E6F2ED;color:#256B55;box-shadow:0 0 0 3px rgba(47,125,101,0.12);}
+.wchip.on .ck{background:#2F7D65;border-color:#2F7D65;}
+.trows{border-top-color:#DCE9E1;}
+.tr-name{color:#5C7166;}
+.chk{border-color:#DCE9E1;background:#F6FAF7;color:#93A79A;}
+.chk i{border-color:#DCE9E1;}
+.chk[data-on="1"]{background:#E6F2ED;border-color:#C3DED1;color:#2F7D65;}
+.chk[data-on="1"] i{background:#2F7D65;border-color:#2F7D65;}
+.hint{border-color:#DCE9E1;background:#F0F7F3;color:#5C7166;}
+.due{background:#F6FAF7;border-color:#DCE9E1;color:#5C7166;}
+.due b{color:#256B55;} .due em{color:#93A79A;}
+.btn-pri{background:linear-gradient(135deg,#3E9076,#2F7D65);box-shadow:0 5px 16px rgba(47,125,101,0.26);}
+.btn-sec{border-color:#DCE9E1;background:#F0F7F3;color:#256B55;}
+/* 필터·검색 */
+.gtabs{border-bottom-color:#DCE9E1;}
+.gtab{color:#93A79A;} .gtab.on{color:#24332C;} .gtab.on::after{background:#2F7D65;}
+.gtab .n{color:#93A79A;} .gtab.on .n{color:#2F7D65;}
+.searchbox input{border-color:#DCE9E1;background:#F6FAF7;color:#24332C;}
+.searchbox input:focus{border-color:#9CC7B4;background:#fff;box-shadow:0 0 0 3px rgba(47,125,101,0.12);}
+.searchbox input::placeholder{color:#93A79A;}
+/* 명단 카드 */
+.item{background:var(--surface);border-color:var(--hair);}
+.item.need{border-color:#E7C9A8;box-shadow:0 0 0 3px rgba(214,150,88,0.13),var(--shadow);}
+.it-name{color:#24332C;} .it-handle{color:#93A79A;}
+.badge.done{background:#E6F2ED;color:#2F7D65;border-color:#C3DED1;}
+.badge.over{background:#FBEDE8;color:#B05138;border-color:#EFCFC4;}
+.badge.warn{background:#F8F2DE;color:#8C6E22;border-color:#E7DAB4;}
+.badge.ing{background:#EFF5F1;color:#4E7061;border-color:#D8E7DF;}
+.badge.clean{background:#E4F0E9;color:#22624E;border-color:#B7D7C8;box-shadow:0 0 0 3px rgba(47,125,101,0.12);}
+.it-sub{color:#5C7166;} .it-sub b{color:#5C7166;} .it-sub i{background:#93A79A;}
+.room{border-color:#DCE9E1;background:var(--surface);color:#93A79A;}
+.room .rv{color:#93A79A;}
+.room.wait{border-color:#CBE0D4;background:#EFF6F2;color:#46695A;}
+.room.wait .rv{color:#46695A;}
+.room.on{border-color:#C3DED1;background:#E6F2ED;color:#2F7D65;}
+.room.on .rv{color:#2F7D65;}
+.leave{border-color:#DCE9E1;background:var(--surface);color:#5C7166;}
+.leave.on{border-color:#C3DED1;background:#E6F2ED;color:#2F7D65;}
+.leave.need{border-color:#E7C9A8;background:#FBF1E3;color:#9A6A28;box-shadow:0 0 0 3px rgba(214,150,88,0.13);}
+.low-note{color:#93A79A;}
+.it-memo{background:#F6FAF7;color:#5C7166;}
+.mini{border-color:#DCE9E1;background:var(--surface);color:#5C7166;}
+.mini.del{color:#B05138;border-color:#EFCFC4;background:var(--surface);}
+.empty{color:#93A79A;} .empty .et{color:#5C7166;} .empty .es{color:#93A79A;}
+.toast{background:rgba(30,50,40,0.92);}
+.foot{color:#93A79A;}
+/* 수정 시트·확인창(테마 일관성) */
+.sheet{background:var(--surface);} .sheet-head{background:var(--surface);}
+.sheet-t{color:#24332C;} .sheet-s{color:#93A79A;}
+.sheet-x{background:#E6F2ED;color:#256B55;}
+.dlg{background:linear-gradient(180deg,#F6FAF7 0%,#E6F2ED 100%);border-color:#DCE9E1;box-shadow:0 18px 48px rgba(47,125,101,0.26);}
+.dlg-ic{background:linear-gradient(135deg,#3E9076,#9CC7B4);}
+.dlg-t{color:#24332C;} .dlg-d{color:#5C7166;}
+.dlg-btns .no{background:#E6F2ED;color:#256B55;border-color:#DCE9E1;}
+.dlg-btns .yes{background:linear-gradient(135deg,#3E9076,#2F7D65);}
+/* 잠금 화면(테마 일관성) */
+#lockPage{background:radial-gradient(120% 70% at 50% 0%,#fff 0%,rgba(255,255,255,0) 62%),linear-gradient(160deg,#F6FAF7 0%,#E6F2ED 60%,#9CC7B4 140%);}
+.peach-brand{color:#24332C;} .peach-brand-sub{color:#5C7166;}
+.login-card{border-color:#DCE9E1;}
+.lock-sec{background:rgba(255,255,255,0.9);}
+.lock-title{color:#24332C;} .lock-sub{color:#5C7166;} .login-label{color:#5C7166;}
+.login-btn{background:linear-gradient(135deg,#3E9076,#2F7D65);box-shadow:0 4px 16px rgba(47,125,101,0.26);}
+.lock-note{color:#93A79A;}
+/* ── 세이지 톤 보정(남아 있던 복숭아색 그림자·오버레이) ── */
+.peach-badge{box-shadow:0 14px 30px rgba(36,80,62,0.18),0 0 0 1px rgba(220,233,225,0.95),0 0 0 8px rgba(255,255,255,0.5);}
+.login-card{box-shadow:0 12px 32px rgba(36,80,62,0.12);}
+.ov{background:rgba(28,48,38,0.42);}
+.sheet{box-shadow:0 -8px 40px rgba(36,80,62,0.20);}
+.dlg-btns .yes{box-shadow:0 5px 14px rgba(47,125,101,0.30);}
+.toast{box-shadow:0 10px 24px rgba(20,35,28,0.28);}
 </style>
 </head>
 <body>
@@ -270,7 +376,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;}
 <div id="lockPage">
   <div class="lock-inner">
     <div class="peach-hero">
-      <div class="peach-badge"><img src="apple-touch-icon.png" alt="떠리원 31 로고"></div>
+      <div class="peach-badge"><img src="entry-icon.png" alt="떠리원 31 로고"></div>
       <div class="peach-brand">떠리원</div>
       <div class="peach-brand-sub">31 · 인사팀 전용</div>
     </div>
@@ -436,7 +542,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;}
     <label class="fl"><span>비고</span><input class="fi" id="eMemo" placeholder="퇴사·특이사항 메모" autocomplete="off"></label>
 
     <button class="btn-pri" id="editSave">저장</button>
-    <button class="btn-sec" id="editDel" style="color:#C97F72;border-color:#F3DAD4;background:#FFFBFA">🗑 이 명단에서 삭제</button>
+    <button class="btn-sec" id="editDel" style="color:#B05138;border-color:#EFCFC4;background:#FFFFFF">🗑 이 명단에서 삭제</button>
     </div>
   </div>
 </div>
@@ -466,7 +572,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;}
 const BASE = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261211-0150';
+const BUILD = '20261211-0200';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
