@@ -165,6 +165,13 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;}
 .searchbox input:focus{border-color:var(--accent2);background:#fff;box-shadow:0 0 0 3px rgba(242,132,110,0.08);}
 .searchbox input::placeholder{color:#C9AC98;font-size:12px;}
 .searchbox .ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:13px;opacity:.6;}
+/* 정렬 선택 (최신순·오래된순) */
+.sortbar{display:flex;align-items:center;gap:8px;margin-top:9px;padding:0 2px;}
+.sb-lb{font-size:10.5px;font-weight:800;color:#93A79A;letter-spacing:-0.2px;}
+.sb-seg{display:inline-flex;gap:2px;padding:3px;background:#F0F7F3;border:1px solid #DCE9E1;border-radius:11px;}
+.sb-btn{border:none;background:none;padding:6px 12px;border-radius:8px;font-size:10.5px;font-weight:800;color:#93A79A;letter-spacing:-0.3px;transition:background .14s,color .14s;}
+.sb-btn.on{background:#fff;color:#256B55;box-shadow:0 1px 4px rgba(36,80,62,0.12);}
+.sb-btn:active{transform:scale(.97);}
 
 /* 명단 */
 .list{margin-top:12px;display:flex;flex-direction:column;gap:10px;}
@@ -489,6 +496,13 @@ body{background-color:var(--bg);color:var(--text);
       <span class="ic">🔍</span>
       <input id="q" placeholder="닉네임 · 아이디 · 초대자 · 희망방 · 비고 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
     </div>
+    <div class="sortbar">
+      <span class="sb-lb">정렬</span>
+      <div class="sb-seg" id="sortSeg" role="group" aria-label="명단 정렬 순서">
+        <button type="button" class="sb-btn on" data-s="new" aria-pressed="true">최신순</button>
+        <button type="button" class="sb-btn" data-s="old" aria-pressed="false">오래된순</button>
+      </div>
+    </div>
 
     <div class="list" id="list"></div>
 
@@ -582,7 +596,7 @@ body{background-color:var(--bg);color:var(--text);
 const BASE = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261211-0225';
+const BUILD = '20261211-0235';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -600,6 +614,10 @@ let query = '';
 let editId = null;
 let delId = null;
 let lastSync = 0;
+/* 정렬 순서 — 최신순(기본) / 오래된순, 선택은 localStorage에 저장 */
+const SORT_KEY = 'crew31EntrySort';
+let sortMode = 'new';
+try{ if(localStorage.getItem(SORT_KEY) === 'old') sortMode = 'old'; }catch(e){}
 
 /* ── 날짜 유틸 (전부 KST 기준) ── */
 function todayKST(){
@@ -689,8 +707,9 @@ function allEntries(){
   return Object.keys(rows).map(id => Object.assign({_id:id}, rows[id]));
 }
 function sortedEntries(){
+  const dir = sortMode === 'old' ? 1 : -1;   // 오래된순: 날짜·등록 오름차순 / 최신순: 내림차순
   return allEntries().sort((a,b) =>
-    String(b.date||'').localeCompare(String(a.date||'')) || (b.createdAt||0) - (a.createdAt||0)
+    dir * String(a.date||'').localeCompare(String(b.date||'')) || dir * ((a.createdAt||0) - (b.createdAt||0))
   );
 }
 
@@ -775,6 +794,7 @@ function initPage(){
     $('aDate').value = todayKST();
     updateAddDue();
     syncRows('a');
+    syncSortUI();
     bindEvents();
     setInterval(() => {
       if(document.hidden || editId || delId) return;
@@ -881,6 +901,10 @@ function bindEvents(){
     window.scrollTo({top: 0, behavior: 'smooth'});
   });
   $('q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); renderList(); });
+  $('sortSeg').addEventListener('click', e => {
+    const b = e.target.closest('.sb-btn');
+    if(b) setSort(b.dataset.s);
+  });
 
   /* 희망방 칩 */
   ['a','e'].forEach(p => {
@@ -941,6 +965,20 @@ function bindEvents(){
   });
 }
 
+function syncSortUI(){
+  document.querySelectorAll('#sortSeg .sb-btn').forEach(b => {
+    const on = b.dataset.s === sortMode;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function setSort(s){
+  sortMode = s === 'old' ? 'old' : 'new';
+  try{ localStorage.setItem(SORT_KEY, sortMode); }catch(e){}
+  syncSortUI();
+  renderList();
+  toast(sortMode === 'old' ? '오래된 입장부터 볼게요' : '최신 입장부터 볼게요');
+}
 function setFilter(f){
   filter = f || 'all';
   document.querySelectorAll('.gtab').forEach(t => t.classList.toggle('on', t.dataset.f === filter));
@@ -1279,7 +1317,7 @@ function csvCell(v){
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
 }
 function exportCsv(){
-  const list = sortedEntries().slice().reverse(); // 오래된 입장부터
+  const list = sortedEntries(); // 현재 선택된 정렬(최신순·오래된순) 그대로
   if(!list.length){ toast('내보낼 명단이 없어요'); return; }
   const head = ['면접실입장날','닉네임','아이디','초대자','희망방','좋아요시간','좋아요입장','좋댓시간','좋댓입장','맞팔시간','맞팔입장','맞팔완료기간','면접실퇴장','상태','비고'];
   const lines = [head];
