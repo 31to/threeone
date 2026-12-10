@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <link rel="apple-touch-icon" sizes="180x180" href="entry-icon-180.png?v=20261211-0215">
 <link rel="icon" type="image/png" href="entry-icon.png?v=20261211-0215">
 <meta name="robots" content="noindex, nofollow">
@@ -377,6 +377,11 @@ body{background-color:var(--bg);color:var(--text);
 .sheet{box-shadow:0 -8px 40px rgba(36,80,62,0.20);}
 .dlg-btns .yes{box-shadow:0 5px 14px rgba(47,125,101,0.30);}
 .toast{box-shadow:0 10px 24px rgba(20,35,28,0.28);}
+/* ── iOS Safari 입력칸 포커스 자동 확대 방지 ──
+   16px 미만 글자의 입력칸을 누르면 사파리가 화면을 확대한다.
+   모든 입력칸(비밀번호·날짜·닉네임·아이디·초대자·시간·비고·검색·수정 시트)을 16px로 맞춘다. */
+input,textarea,select{font-size:16px;}
+.fi,.trow .fi,.searchbox input{font-size:16px;}
 </style>
 </head>
 <body>
@@ -596,7 +601,7 @@ body{background-color:var(--bg);color:var(--text);
 const BASE = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261211-0245';
+const BUILD = '20261211-0255';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
