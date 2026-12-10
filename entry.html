@@ -51,7 +51,7 @@ button{cursor:pointer;}
 .lock-title{font-size:16px;font-weight:900;color:var(--text);letter-spacing:-0.4px;}
 .lock-sub{font-size:12.5px;color:var(--text2);margin-top:5px;line-height:1.5;}
 .login-label{display:block;font-size:12px;font-weight:800;color:var(--text2);margin:16px 0 7px;}
-.fi{width:100%;min-width:0;display:block;padding:12px 14px;min-height:46px;background:var(--cream);border:1.5px solid var(--border);border-radius:14px;font-size:15px;color:var(--text);outline:none;transition:border-color .18s,box-shadow .18s;}
+.fi{width:100%;min-width:0;max-width:100%;display:block;padding:12px 14px;min-height:46px;background:var(--cream);border:1.5px solid var(--border);border-radius:14px;font-size:15px;color:var(--text);outline:none;transition:border-color .18s,box-shadow .18s;box-sizing:border-box;-webkit-appearance:none;appearance:none;}
 .fi:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(226,112,90,0.10);background:#fff;}
 .fi::placeholder{color:#CDB3A4;}
 .login-btn{width:100%;padding:15px;border:none;border-radius:14px;font-size:16px;font-weight:800;margin-top:12px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;box-shadow:0 4px 16px rgba(226,112,90,0.28);transition:transform .12s;}
@@ -80,14 +80,15 @@ button{cursor:pointer;}
 .g-note .sync{display:inline-block;white-space:nowrap;}
 
 /* 요약 카드 */
-.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:15px;}
-.sum-card{background:#fff;border:1px solid var(--hair);border-radius:16px;padding:11px 8px 10px;text-align:center;box-shadow:var(--shadow);cursor:pointer;transition:border-color .14s,transform .12s;}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:15px;}
+.sum-card{background:#fff;border:1px solid var(--hair);border-radius:16px;padding:11px 6px 10px;text-align:center;box-shadow:var(--shadow);cursor:pointer;transition:border-color .14s,transform .12s;}
 .sum-card:active{transform:scale(.97);}
 .sum-card.sel{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(242,132,110,0.10);}
 .sum-n{font-size:21px;font-weight:900;letter-spacing:-0.8px;line-height:1.1;font-variant-numeric:tabular-nums;color:#4A322A;}
-.sum-l{margin-top:4px;font-size:9.5px;font-weight:800;color:#B3947F;letter-spacing:-0.2px;white-space:nowrap;}
-.sum-card.doing .sum-n{color:#B0764F;}
+.sum-l{margin-top:4px;font-size:9px;font-weight:800;color:#B3947F;letter-spacing:-0.3px;line-height:1.3;}
+.sum-card.waiting .sum-n{color:#B0764F;}
 .sum-card.urgent .sum-n{color:#D98324;}
+.sum-card.clean .sum-n{color:#C4553B;}
 .sum-card.done .sum-n{color:#3E9A6B;}
 
 /* 카드 공통 */
@@ -101,21 +102,39 @@ button{cursor:pointer;}
 .fl{display:block;margin-top:10px;}
 .fl>span{display:block;font-size:11px;font-weight:800;color:var(--text2);margin-bottom:5px;letter-spacing:-0.2px;}
 .fl .req{color:var(--accent-d);font-weight:900;}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-input[type=date],input[type=time]{width:100%;min-width:0;}
-input[type=time]{font-variant-numeric:tabular-nums;}
+/* iOS Safari: 날짜칸 고유폭 때문에 2열이 밀려 겹치던 문제 — minmax(0,1fr) + 모바일 1열 */
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
+@media (max-width:480px){.grid2{grid-template-columns:minmax(0,1fr);gap:8px;}}
+input[type=date]{width:100%;min-width:0;max-width:100%;}
+input[type=date]::-webkit-date-and-time-value{text-align:left;}
+.tin{font-variant-numeric:tabular-nums;letter-spacing:0.4px;}
+
+/* 희망 방 선택 */
+.wants{margin-top:13px;}
+.wants-lb{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:var(--text2);letter-spacing:-0.2px;}
+.wants-lb em{font-style:normal;font-size:9px;font-weight:800;color:#C58C6E;background:#FFF3E7;border:1px solid #F6E2D0;border-radius:999px;padding:2px 7px;}
+.wchips{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;}
+.wchip{display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border:1.5px dashed #E7D2C1;border-radius:12px;background:#FFFDF8;color:#B3947F;font-size:12px;font-weight:800;letter-spacing:-0.2px;transition:all .14s;}
+.wchip .ck{width:12px;height:12px;flex:0 0 12px;border-radius:3px;border:1.5px solid #E2CBB8;background:#fff;display:block;position:relative;transition:all .14s;}
+.wchip.on{border-style:solid;border-color:#F2A98D;background:#FFF0E7;color:#C4553B;box-shadow:0 0 0 3px rgba(242,132,110,0.08);}
+.wchip.on .ck{background:#F2846E;border-color:#F2846E;}
+.wchip.on .ck::after{content:"";position:absolute;left:3px;top:0;width:3px;height:6px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);}
+.wchip:active{transform:scale(.97);}
 
 /* 시간 + 체크 줄 */
 .trows{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;}
-.trow{display:flex;align-items:center;gap:8px;margin-top:7px;}
+.trow{display:none;align-items:center;gap:8px;margin-top:7px;}
+.trow.on{display:flex;}
 .trow:first-child{margin-top:0;}
-.tr-name{width:48px;flex:0 0 48px;font-size:11.5px;font-weight:900;color:#6B4A3C;letter-spacing:-0.3px;}
-.trow .fi{padding:9px 11px;min-height:40px;font-size:14px;border-radius:11px;}
+.trow[data-g="1"].on{margin-top:0;}
+.tr-name{width:44px;flex:0 0 44px;font-size:11.5px;font-weight:900;color:#6B4A3C;letter-spacing:-0.3px;}
+.trow .fi{padding:9px 11px;min-height:40px;font-size:14px;border-radius:11px;flex:1 1 auto;}
 .chk{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border:1.5px solid var(--border);border-radius:999px;background:#FFF7F0;color:#B3947F;font-size:11px;font-weight:800;letter-spacing:-0.2px;transition:all .14s;}
 .chk i{width:14px;height:14px;flex:0 0 14px;border-radius:4px;border:1.5px solid #DFC6B2;background:#fff;display:block;position:relative;transition:all .14s;}
 .chk[data-on="1"]{background:#EAF7EF;border-color:#BFE3CE;color:#3E9A6B;}
 .chk[data-on="1"] i{background:#5DB88A;border-color:#5DB88A;}
 .chk[data-on="1"] i::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);}
+.hint{margin-top:10px;padding:10px 12px;border:1px dashed #EFDCCB;border-radius:11px;background:#FFFCF6;font-size:10.5px;font-weight:700;color:#B3947F;line-height:1.5;letter-spacing:-0.2px;}
 
 /* 맞팔 완료기간 */
 .due{display:flex;align-items:center;gap:8px;margin-top:12px;background:#FFFBF3;border:1px dashed #EFD9BE;border-radius:12px;padding:9px 12px;font-size:11.5px;font-weight:800;color:#9A7C6C;}
@@ -128,7 +147,7 @@ input[type=time]{font-variant-numeric:tabular-nums;}
 .btn-sec{width:100%;padding:13px;margin-top:8px;border:1px solid var(--border);border-radius:14px;font-size:13.5px;font-weight:800;color:#B0764F;background:#FFF7F0;}
 
 /* 필터 탭 */
-.gtabs{display:flex;gap:22px;padding:0 4px;margin-top:20px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;}
+.gtabs{display:flex;gap:18px;padding:0 4px;margin-top:20px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;}
 .gtabs::-webkit-scrollbar{display:none;}
 .gtab{position:relative;flex:0 0 auto;padding:0 0 11px;background:none;border:none;font-size:12.5px;font-weight:700;color:#B69785;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;letter-spacing:-0.2px;}
 .gtab.on{color:#37231D;font-weight:900;}
@@ -144,6 +163,7 @@ input[type=time]{font-variant-numeric:tabular-nums;}
 /* 명단 */
 .list{margin-top:12px;display:flex;flex-direction:column;gap:10px;}
 .item{background:#fff;border:1px solid var(--hair);border-radius:16px;padding:13px 15px 12px;box-shadow:var(--shadow);}
+.item.need{border-color:#F6D2B8;box-shadow:0 0 0 3px rgba(242,132,110,0.07),var(--shadow);}
 .it-head{display:flex;align-items:flex-start;gap:8px;}
 .it-name{flex:1;min-width:0;font-size:14.5px;font-weight:900;color:#37231D;letter-spacing:-0.4px;line-height:1.35;word-break:break-all;}
 .it-handle{display:block;margin-top:2px;font-size:11px;font-weight:600;color:#B3947F;letter-spacing:-0.1px;word-break:break-all;}
@@ -151,21 +171,32 @@ input[type=time]{font-variant-numeric:tabular-nums;}
 .badge.done{background:#EAF7EF;color:#3E9A6B;border-color:#C6E7D5;}
 .badge.over{background:#FDECEA;color:#C0392B;border-color:#F5C6C0;}
 .badge.warn{background:#FFF7E6;color:#B7791F;border-color:#F0DCAE;}
-.badge.ing{background:#FFF1E4;color:#B0764F;border-color:#F3DFCE;}
-.it-sub{margin-top:5px;font-size:10.5px;font-weight:600;color:#A8897A;display:flex;align-items:center;gap:6px;flex-wrap:wrap;letter-spacing:-0.1px;}
+.badge.ing{background:#FFF6EC;color:#B0764F;border-color:#F3DFCE;}
+.badge.clean{background:#FFEFE6;color:#C4553B;border-color:#F6C9AE;box-shadow:0 0 0 3px rgba(242,132,110,0.10);}
+.it-sub{margin-top:5px;font-size:10.5px;font-weight:600;color:#A8897A;display:flex;align-items:center;gap:6px;flex-wrap:wrap;letter-spacing:-0.1px;line-height:1.5;}
 .it-sub b{color:#8C6759;font-weight:800;}
 .it-sub i{width:3px;height:3px;border-radius:50%;background:#D8C0AC;display:block;flex-shrink:0;}
-.tags{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;}
-.tag{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border:1px solid #F0DFD0;border-radius:10px;background:#FFFDF8;color:#A8897A;font-size:10.5px;font-weight:800;letter-spacing:-0.2px;transition:all .13s;}
-.tag .ck{width:11px;height:11px;border-radius:3px;border:1.5px solid #E2CBB8;background:#fff;display:block;position:relative;flex:0 0 11px;}
-.tag b{font-weight:800;color:#8C6759;}
-.tag em{font-style:normal;font-weight:700;color:#B3947F;font-variant-numeric:tabular-nums;}
-.tag.on{background:#EAF7EF;border-color:#BFE3CE;color:#3E9A6B;}
-.tag.on .ck{background:#5DB88A;border-color:#5DB88A;}
-.tag.on .ck::after{content:"";position:absolute;left:3px;top:0;width:3px;height:6px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);}
-.tag.on b{color:#3E9A6B;}
-.tag.on em{color:#4FA47C;}
-.tag:active{transform:scale(.97);}
+
+/* 방 칩 (희망=대기 / 입장완료) */
+.rooms{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;}
+.room{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:11px;border:1px solid #F0DFD0;background:#FFFDF8;color:#B3947F;font-size:11px;font-weight:800;letter-spacing:-0.2px;transition:all .13s;}
+.room .rn{font-weight:900;}
+.room .rv{font-variant-numeric:tabular-nums;font-weight:700;font-size:10px;color:#C2A491;}
+.room.wait{border-style:dashed;border-color:#F0C9A8;background:#FFF6EC;color:#B0764F;}
+.room.wait .rv{color:#C4744A;font-weight:800;}
+.room.on{border-color:#BFE3CE;background:#EAF7EF;color:#3E9A6B;}
+.room.on .rv{color:#4FA47C;font-weight:800;}
+.room.on .rv::before{content:"✓ ";}
+.room:active{transform:scale(.97);}
+
+/* 면접실 퇴장 */
+.it-low{display:flex;align-items:center;gap:6px;margin-top:9px;flex-wrap:wrap;}
+.leave{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:11px;border:1px dashed #E4CFC0;background:#FFFDF8;color:#A8897A;font-size:11px;font-weight:800;letter-spacing:-0.2px;transition:all .14s;}
+.leave.on{border-style:solid;border-color:#BFE3CE;background:#EAF7EF;color:#3E9A6B;}
+.leave.need{border-style:solid;border-color:#F2B98A;background:#FFF1E0;color:#B96A2E;box-shadow:0 0 0 3px rgba(227,162,74,0.12);}
+.leave:active{transform:scale(.97);}
+.low-note{font-size:9.5px;font-weight:700;color:#C2A491;letter-spacing:-0.2px;}
+
 .it-memo{margin-top:9px;padding:7px 10px;background:#FFFBF3;border-radius:9px;font-size:10.5px;font-weight:600;color:#9A7C6C;line-height:1.5;word-break:break-word;}
 .it-acts{display:flex;gap:6px;margin-top:10px;justify-content:flex-end;}
 .mini{border:1px solid #F2DFCE;background:#FFFDF8;color:#A8897A;font-size:10.5px;font-weight:800;padding:6px 12px;border-radius:9px;letter-spacing:-0.2px;}
@@ -212,14 +243,14 @@ input[type=time]{font-variant-numeric:tabular-nums;}
   .sum-l{font-size:10.5px;}
   .card-body{padding:0 20px 20px;}
   .card-head{padding:16px 20px 12px;}
-  .list{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+  .list{display:grid;grid-template-columns:1fr 1fr;gap:11px;align-items:start;}
   .item{padding:15px 17px 13px;}
   .ov{align-items:center;}
   .sheet{border-radius:24px;max-height:88vh;}
   .toast{bottom:34px;}
 }
 @media (max-width:359px){
-  .sum{grid-template-columns:repeat(2,1fr);}
+  .sum{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 </style>
 </head>
@@ -265,14 +296,14 @@ input[type=time]{font-variant-numeric:tabular-nums;}
     <div class="greet">
       <div class="g-date" id="todayLine">—</div>
       <h1 class="g-h">면접실 입장자 명단 <span class="em">📋</span></h1>
-      <div class="g-note">닉네임만 적으면 <b>오늘 날짜</b>가 자동으로 찍혀요. 맞팔 기한은 <b>입장일 +14일</b>. <span class="sync" id="syncInfo"></span></div>
+      <div class="g-note">희망 방을 고르고, 다 입장하면 <b>면접실 퇴장</b>까지 체크해요. 입장 시간은 <b>카톡으로 확인한 실제 시각</b>을 직접 적고, 맞팔 기한은 <b>입장일 +14일</b>. <span class="sync" id="syncInfo"></span></div>
     </div>
 
     <div class="sum">
       <div class="sum-card" data-f="all"><div class="sum-n" id="sumTotal">0</div><div class="sum-l">전체 인원</div></div>
-      <div class="sum-card doing" data-f="doing"><div class="sum-n" id="sumDoing">0</div><div class="sum-l">맞팔 진행중</div></div>
-      <div class="sum-card urgent" data-f="urgent"><div class="sum-n" id="sumUrgent">0</div><div class="sum-l">임박·초과</div></div>
-      <div class="sum-card done" data-f="done"><div class="sum-n" id="sumDone">0</div><div class="sum-l">맞팔 완료</div></div>
+      <div class="sum-card waiting" data-f="wait"><div class="sum-n" id="sumWait">0</div><div class="sum-l">방 안내대기</div></div>
+      <div class="sum-card clean" data-f="clean"><div class="sum-n" id="sumClean">0</div><div class="sum-l">면접실 정리</div></div>
+      <div class="sum-card urgent" data-f="urgent"><div class="sum-n" id="sumUrgent">0</div><div class="sum-l">맞팔 임박·초과</div></div>
     </div>
 
     <!-- ── 등록 폼 ── -->
@@ -284,29 +315,39 @@ input[type=time]{font-variant-numeric:tabular-nums;}
       <div class="card-body" id="addBody">
         <div class="grid2">
           <label class="fl"><span>면접실 입장날</span><input class="fi" type="date" id="aDate"></label>
-          <label class="fl"><span>닉네임 <b class="req">*</b></span><input class="fi" id="aNick" placeholder="예) 냠냠이" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+          <label class="fl"><span>닉네임 <b class="req">*</b></span><input class="fi" id="aNick" placeholder="예) 김월루" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
         </div>
         <label class="fl"><span>아이디</span><input class="fi" id="aHandle" placeholder="@lovely_my_woo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
 
-        <div class="trows">
-          <div class="trow">
-            <div class="tr-name">좋아요</div>
-            <input class="fi" type="time" id="aLt" aria-label="좋아요 시간">
-            <button class="chk" id="aLc" data-on="0" aria-pressed="false" onclick="toggleChip(this)"><i></i>입장</button>
-          </div>
-          <div class="trow">
-            <div class="tr-name">좋댓</div>
-            <input class="fi" type="time" id="aCt" aria-label="좋댓 시간">
-            <button class="chk" id="aCc" data-on="0" aria-pressed="false" onclick="toggleChip(this)"><i></i>입장</button>
-          </div>
-          <div class="trow">
-            <div class="tr-name">맞팔</div>
-            <input class="fi" type="time" id="aFt" aria-label="맞팔 시간">
-            <button class="chk" id="aFc" data-on="0" aria-pressed="false" onclick="toggleChip(this)"><i></i>완료</button>
+        <div class="wants">
+          <div class="wants-lb">입장 희망 방 <em>여러 개 선택</em></div>
+          <div class="wchips" id="aWants">
+            <button type="button" class="wchip" data-g="1" aria-pressed="false"><i class="ck"></i>좋아요</button>
+            <button type="button" class="wchip" data-g="2" aria-pressed="false"><i class="ck"></i>좋댓</button>
+            <button type="button" class="wchip" data-g="3" aria-pressed="false"><i class="ck"></i>맞팔</button>
           </div>
         </div>
 
-        <div class="due"><span>맞팔 완료기간</span><b id="aDue">—</b><em>입장날 +14일</em></div>
+        <div class="trows" id="aRows">
+          <div class="trow" data-g="1">
+            <div class="tr-name">좋아요</div>
+            <input class="fi tin" id="aLt" type="text" inputmode="numeric" maxlength="5" placeholder="예: 13:25" data-tin aria-label="좋아요 입장 시간" autocomplete="off">
+            <button type="button" class="chk" id="aLc" data-on="0" data-chk data-time="aLt" aria-pressed="false"><i></i>입장</button>
+          </div>
+          <div class="trow" data-g="2">
+            <div class="tr-name">좋댓</div>
+            <input class="fi tin" id="aCt" type="text" inputmode="numeric" maxlength="5" placeholder="예: 13:25" data-tin aria-label="좋댓 입장 시간" autocomplete="off">
+            <button type="button" class="chk" id="aCc" data-on="0" data-chk data-time="aCt" aria-pressed="false"><i></i>입장</button>
+          </div>
+          <div class="trow" data-g="3">
+            <div class="tr-name">맞팔</div>
+            <input class="fi tin" id="aFt" type="text" inputmode="numeric" maxlength="5" placeholder="예: 13:25" data-tin aria-label="맞팔 입장 시간" autocomplete="off">
+            <button type="button" class="chk" id="aFc" data-on="0" data-chk data-time="aFt" aria-pressed="false"><i></i>완료</button>
+          </div>
+        </div>
+        <div class="hint" id="aHint">👆 <b>입장 희망 방</b>을 먼저 고르면 그 방의 시간·입장 칸이 열려요. 시간은 카톡으로 확인한 실제 입장 시각을 적어 주세요.</div>
+
+        <div class="due" id="aDueBox"><span>맞팔 완료기간</span><b id="aDue">—</b><em>입장날 +14일</em></div>
 
         <label class="fl"><span>비고</span><input class="fi" id="aMemo" placeholder="퇴사·특이사항 메모" autocomplete="off"></label>
 
@@ -318,13 +359,14 @@ input[type=time]{font-variant-numeric:tabular-nums;}
     <!-- ── 필터 ── -->
     <div class="gtabs" id="tabs">
       <button class="gtab on" data-f="all">전체 <span class="n" id="nAll">0</span></button>
-      <button class="gtab" data-f="doing">진행중 <span class="n" id="nDoing">0</span></button>
-      <button class="gtab" data-f="urgent">기한임박/초과 <span class="n" id="nUrgent">0</span></button>
+      <button class="gtab" data-f="wait">방 안내대기 <span class="n" id="nWait">0</span></button>
+      <button class="gtab" data-f="clean">면접실 정리 <span class="n" id="nClean">0</span></button>
+      <button class="gtab" data-f="urgent">맞팔 임박·초과 <span class="n" id="nUrgent">0</span></button>
       <button class="gtab" data-f="done">완료 <span class="n" id="nDone">0</span></button>
     </div>
     <div class="searchbox">
       <span class="ic">🔍</span>
-      <input id="q" placeholder="닉네임 · 아이디 · 비고 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <input id="q" placeholder="닉네임 · 아이디 · 희망방 · 비고 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
     </div>
 
     <div class="list" id="list"></div>
@@ -338,7 +380,7 @@ input[type=time]{font-variant-numeric:tabular-nums;}
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
     <button class="sheet-x" onclick="closeEdit()" aria-label="닫기">✕</button>
     <div class="sheet-t" id="editTitle">명단 수정</div>
-    <div class="sheet-s">시간·체크·비고를 고치면 바로 저장돼요.</div>
+    <div class="sheet-s">희망방·시간·체크·퇴장을 고치면 바로 저장돼요.</div>
 
     <div class="grid2">
       <label class="fl"><span>면접실 입장날</span><input class="fi" type="date" id="eDate"></label>
@@ -346,25 +388,40 @@ input[type=time]{font-variant-numeric:tabular-nums;}
     </div>
     <label class="fl"><span>아이디</span><input class="fi" id="eHandle" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
 
-    <div class="trows">
-      <div class="trow">
-        <div class="tr-name">좋아요</div>
-        <input class="fi" type="time" id="eLt" aria-label="좋아요 시간">
-        <button class="chk" id="eLc" data-on="0" aria-pressed="false" onclick="toggleChip(this)"><i></i>입장</button>
-      </div>
-      <div class="trow">
-        <div class="tr-name">좋댓</div>
-        <input class="fi" type="time" id="eCt" aria-label="좋댓 시간">
-        <button class="chk" id="eCc" data-on="0" aria-pressed="false" onclick="toggleChip(this)"><i></i>입장</button>
-      </div>
-      <div class="trow">
-        <div class="tr-name">맞팔</div>
-        <input class="fi" type="time" id="eFt" aria-label="맞팔 시간">
-        <button class="chk" id="eFc" data-on="0" aria-pressed="false" onclick="toggleChip(this)"><i></i>완료</button>
+    <div class="wants">
+      <div class="wants-lb">입장 희망 방 <em>여러 개 선택</em></div>
+      <div class="wchips" id="eWants">
+        <button type="button" class="wchip" data-g="1" aria-pressed="false"><i class="ck"></i>좋아요</button>
+        <button type="button" class="wchip" data-g="2" aria-pressed="false"><i class="ck"></i>좋댓</button>
+        <button type="button" class="wchip" data-g="3" aria-pressed="false"><i class="ck"></i>맞팔</button>
       </div>
     </div>
 
-    <div class="due"><span>맞팔 완료기간</span><b id="eDue">—</b><em>입장날 +14일</em></div>
+    <div class="trows" id="eRows">
+      <div class="trow" data-g="1">
+        <div class="tr-name">좋아요</div>
+        <input class="fi tin" id="eLt" type="text" inputmode="numeric" maxlength="5" placeholder="예: 13:25" data-tin aria-label="좋아요 입장 시간" autocomplete="off">
+        <button type="button" class="chk" id="eLc" data-on="0" data-chk data-time="eLt" aria-pressed="false"><i></i>입장</button>
+      </div>
+      <div class="trow" data-g="2">
+        <div class="tr-name">좋댓</div>
+        <input class="fi tin" id="eCt" type="text" inputmode="numeric" maxlength="5" placeholder="예: 13:25" data-tin aria-label="좋댓 입장 시간" autocomplete="off">
+        <button type="button" class="chk" id="eCc" data-on="0" data-chk data-time="eCt" aria-pressed="false"><i></i>입장</button>
+      </div>
+      <div class="trow" data-g="3">
+        <div class="tr-name">맞팔</div>
+        <input class="fi tin" id="eFt" type="text" inputmode="numeric" maxlength="5" placeholder="예: 13:25" data-tin aria-label="맞팔 입장 시간" autocomplete="off">
+        <button type="button" class="chk" id="eFc" data-on="0" data-chk data-time="eFt" aria-pressed="false"><i></i>완료</button>
+      </div>
+    </div>
+
+    <div class="due" id="eDueBox"><span>맞팔 완료기간</span><b id="eDue">—</b><em>입장날 +14일</em></div>
+
+    <div class="wants">
+      <div class="wants-lb">면접실 퇴장 <em>정리 완료</em></div>
+      <div class="wchips"><button type="button" class="leave" id="eLeave" aria-pressed="false">🚪 면접실 퇴장</button></div>
+    </div>
+
     <label class="fl"><span>비고</span><input class="fi" id="eMemo" placeholder="퇴사·특이사항 메모" autocomplete="off"></label>
 
     <button class="btn-pri" id="editSave">저장</button>
@@ -392,21 +449,28 @@ input[type=time]{font-variant-numeric:tabular-nums;}
    떠리원 31 · 인사팀 전용 '면접실 입장자 명단' (entry.html)
    · 사원 화면(index.html)·오락실(game.html)·맞팔앱(follow.html)과 완전 분리
    · 전용 노드 crew31/entryRoster 만 읽고 쓴다 (다른 노드는 건드리지 않음)
+   · 흐름: 면접실 → 희망 방(복수) → 당직자 안내 후 입장완료 → 희망방 다 입장 → 면접실 퇴장
    ═══════════════════════════════════════════════════════════ */
 const BASE = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261211-0020';
+const BUILD = '20261211-0100';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* 방 정의 — 기존 저장 키(like/comment/follow)는 그대로 두고 희망 여부(wantG1~3)를 더한다 */
+const GROUPS = [
+  {i:1, key:'like',    done:'likeDone',    name:'좋아요', verb:'입장', flag:'wantG1'},
+  {i:2, key:'comment', done:'commentDone', name:'좋댓',   verb:'입장', flag:'wantG2'},
+  {i:3, key:'follow',  done:'followDone',  name:'맞팔',   verb:'완료', flag:'wantG3'}
+];
 
 let rows = {};            // id → entry
 let filter = 'all';
 let query = '';
 let editId = null;
 let delId = null;
-let polling = false;
 let lastSync = 0;
 
 /* ── 날짜 유틸 (전부 KST 기준) ── */
@@ -428,27 +492,70 @@ function fmtDateLong(s){
   const w = ['일','월','화','수','목','금','토'][d.getUTCDay()];
   return `${d.getUTCFullYear()}. ${d.getUTCMonth()+1}. ${d.getUTCDate()}. (${w})`;
 }
-function nowHM(){
-  const d = new Date(Date.now() + 9 * 3600 * 1000);
-  return String(d.getUTCHours()).padStart(2,'0') + ':' + String(d.getUTCMinutes()).padStart(2,'0');
+/* 시간 입력 정규화 — "1420"/"14" → "14:20"/"14:00" */
+function normTime(v){
+  const d = String(v == null ? '' : v).replace(/\D/g,'').slice(0,4);
+  if(!d) return '';
+  if(d.length <= 2){
+    const h = Math.min(23, parseInt(d,10));
+    return String(h).padStart(2,'0') + ':00';
+  }
+  const h = Math.min(23, parseInt(d.slice(0,2),10));
+  const m = Math.min(59, parseInt(d.slice(2),10));
+  return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
 }
 
-/* ── 상태 계산 ── */
-function statusOf(e){
-  if(e.followDone) return {k:'done', label:'완료'};
-  const due = dueOf(e);
-  if(!due) return {k:'ing', label:'날짜 없음'};
-  const d = dayDiff(due, todayKST());
-  if(d < 0) return {k:'over', label:'D+' + (-d) + ' 초과'};
-  if(d === 0) return {k:'warn', label:'D-Day'};
-  if(d <= 2) return {k:'warn', label:'D-' + d};
-  return {k:'ing', label:'D-' + d};
+/* ── 희망방 · 상태 계산 ── */
+function wantsOf(e){
+  const explicit = GROUPS.some(g => e[g.flag] === true || e[g.flag] === false);
+  if(explicit) return GROUPS.map(g => !!e[g.flag]);
+  /* 이전 형식 호환: 시간이나 체크가 있으면 그 방을 희망한 것으로 본다 */
+  return GROUPS.map(g => !!(e[g.key] || e[g.done]));
+}
+function wantNames(e){
+  const w = wantsOf(e);
+  return GROUPS.filter((g,k) => w[k]).map(g => g.name);
+}
+function missingOf(e){
+  const w = wantsOf(e);
+  return GROUPS.filter((g,k) => w[k] && !e[g.done]);
+}
+function isCleanup(e){
+  const w = wantsOf(e);
+  return w.some(Boolean) && missingOf(e).length === 0 && !e.interviewLeft;
+}
+function isComplete(e){
+  return !!e.interviewLeft && missingOf(e).length === 0;
+}
+function needsGuide(e){
+  if(e.interviewLeft) return false;
+  const w = wantsOf(e);
+  if(!w.some(Boolean)) return true;                 /* 희망방 미지정 → 확인 필요 */
+  return missingOf(e).length > 0;
 }
 function isUrgent(e){
-  if(e.followDone) return false;
+  if(!wantsOf(e)[2] || e.followDone) return false;
   const due = dueOf(e);
   if(!due) return false;
   return dayDiff(due, todayKST()) <= 2;
+}
+function stateOf(e){
+  const w = wantsOf(e);
+  const miss = missingOf(e);
+  if(e.interviewLeft && miss.length) return {k:'over', label:'미입장 퇴장'};
+  if(e.interviewLeft) return {k:'done', label:'완료'};
+  if(!w.some(Boolean)) return {k:'ing', label:'희망방 미지정'};
+  if(!miss.length) return {k:'clean', label:'면접실 정리'};
+  if(w[2] && !e.followDone){
+    const due = dueOf(e);
+    if(due){
+      const d = dayDiff(due, todayKST());
+      if(d < 0) return {k:'over', label:'맞팔 D+' + (-d)};
+      if(d === 0) return {k:'warn', label:'맞팔 D-Day'};
+      if(d <= 2) return {k:'warn', label:'맞팔 D-' + d};
+    }
+  }
+  return {k:'ing', label:'방 안내대기'};
 }
 function allEntries(){
   return Object.keys(rows).map(id => Object.assign({_id:id}, rows[id]));
@@ -466,7 +573,7 @@ function toast(msg){
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastH);
-  toastH = setTimeout(() => t.classList.remove('show'), 2300);
+  toastH = setTimeout(() => t.classList.remove('show'), 2400);
 }
 
 /* ── Firebase (REST) ── */
@@ -539,6 +646,7 @@ function initPage(){
     $('buildTag').textContent = BUILD;
     $('aDate').value = todayKST();
     updateAddDue();
+    syncRows('a');
     bindEvents();
     setInterval(() => {
       if(document.hidden || editId || delId) return;
@@ -552,6 +660,36 @@ function initPage(){
 function updateAddDue(){
   const d = $('aDate').value || todayKST();
   $('aDue').textContent = fmtDate(addDays(d, 14));
+}
+
+/* ── 희망방 칩 ↔ 방별 입력줄 ── */
+function readWants(p){
+  const m = [false,false,false];
+  document.querySelectorAll('#' + p + 'Wants .wchip').forEach(c => { m[+c.dataset.g - 1] = c.classList.contains('on'); });
+  return m;
+}
+function setWants(p, arr){
+  document.querySelectorAll('#' + p + 'Wants .wchip').forEach(c => {
+    const on = !!arr[+c.dataset.g - 1];
+    c.classList.toggle('on', on);
+    c.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  syncRows(p);
+}
+function syncRows(p){
+  const on = readWants(p);
+  let any = false;
+  document.querySelectorAll('#' + p + 'Rows .trow').forEach(r => {
+    const k = !!on[+r.dataset.g - 1];
+    r.classList.toggle('on', k);
+    if(k) any = true;
+  });
+  if(p === 'a'){
+    $('aHint').style.display = any ? 'none' : '';
+    $('aDueBox').style.display = on[2] ? '' : 'none';
+  }else{
+    $('eDueBox').style.display = on[2] ? '' : 'none';
+  }
 }
 
 /* ── 이벤트 ── */
@@ -584,6 +722,39 @@ function bindEvents(){
   });
   $('q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); renderList(); });
 
+  /* 희망방 칩 */
+  ['a','e'].forEach(p => {
+    document.querySelectorAll('#' + p + 'Wants .wchip').forEach(c => {
+      c.addEventListener('click', () => {
+        c.classList.toggle('on');
+        c.setAttribute('aria-pressed', c.classList.contains('on') ? 'true' : 'false');
+        syncRows(p);
+      });
+    });
+  });
+
+  /* 입장/완료 체크 — 비어 있으면 지금 시각 자동 입력 */
+  document.querySelectorAll('[data-chk]').forEach(b => {
+    b.addEventListener('click', () => toggleChip(b));
+  });
+
+  /* 시간 입력 — 숫자만 받아 HH:MM 로 정리 */
+  document.querySelectorAll('[data-tin]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const d = inp.value.replace(/\D/g,'').slice(0,4);
+      if(d.length <= 2){
+        inp.value = d;
+      }else if(d.length === 3){
+        inp.value = d.slice(0,2) + ':' + d.slice(2);
+      }else{
+        const h = Math.min(23, parseInt(d.slice(0,2),10));
+        const m = Math.min(59, parseInt(d.slice(2),10));
+        inp.value = String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+      }
+    });
+    inp.addEventListener('blur', () => { if(inp.value.trim()) inp.value = normTime(inp.value); });
+  });
+
   $('list').addEventListener('click', e => {
     const btn = e.target.closest('button');
     if(!btn) return;
@@ -591,7 +762,8 @@ function bindEvents(){
     if(!item) return;
     const id = item.dataset.id;
     const act = btn.dataset.act;
-    if(act === 'toggle') toggleField(id, btn.dataset.f);
+    if(act === 'toggle') toggleRoom(id, +btn.dataset.f);
+    else if(act === 'leave') toggleLeave(id);
     else if(act === 'edit') openEdit(id);
     else if(act === 'del') openDel(id);
   });
@@ -599,6 +771,7 @@ function bindEvents(){
   $('editSave').onclick = saveEdit;
   $('editDel').onclick = () => { if(editId){ const id = editId; closeEdit(); openDel(id); } };
   $('delYes').onclick = doDelete;
+  $('eLeave').onclick = () => setLeaveBtn(!$('eLeave').classList.contains('on'));
 
   document.addEventListener('visibilitychange', () => {
     if(!document.hidden && Date.now() - lastSync > 8000) loadAll(true);
@@ -615,10 +788,17 @@ function setFilter(f){
   renderList();
 }
 
+/* 체크는 체크일 뿐 — 시간은 카톡으로 확인한 실제 입장 시간을 직접 적는다(자동 입력 없음) */
 function toggleChip(btn){
   const on = btn.dataset.on === '1' ? '0' : '1';
   btn.dataset.on = on;
   btn.setAttribute('aria-pressed', on === '1' ? 'true' : 'false');
+}
+function setLeaveBtn(on){
+  const b = $('eLeave');
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.textContent = on ? '🚪 면접실 퇴장 완료' : '🚪 면접실 퇴장';
 }
 
 /* ── 등록 ── */
@@ -629,6 +809,8 @@ async function addEntry(){
   if(handle && !handle.startsWith('@')) handle = '@' + handle;
 
   if(!nick){ toast('닉네임을 적어 주세요'); $('aNick').focus(); return; }
+  const want = readWants('a');
+  if(!want.some(Boolean)){ toast('입장 희망 방을 하나 이상 골라 주세요'); return; }
 
   const dup = allEntries().find(e => String(e.nick||'').trim() === nick);
   if(dup) toast('같은 닉네임이 이미 있어요 — 재입장이면 그대로 추가돼요');
@@ -637,12 +819,14 @@ async function addEntry(){
     date,
     nick,
     handle,
-    like: $('aLt').value || '',
-    likeDone: $('aLc').dataset.on === '1',
-    comment: $('aCt').value || '',
-    commentDone: $('aCc').dataset.on === '1',
-    follow: $('aFt').value || '',
-    followDone: $('aFc').dataset.on === '1',
+    wantG1: want[0], wantG2: want[1], wantG3: want[2],
+    like:    want[0] ? normTime($('aLt').value) : '',
+    likeDone:    want[0] && $('aLc').dataset.on === '1',
+    comment: want[1] ? normTime($('aCt').value) : '',
+    commentDone: want[1] && $('aCc').dataset.on === '1',
+    follow:  want[2] ? normTime($('aFt').value) : '',
+    followDone:  want[2] && $('aFc').dataset.on === '1',
+    interviewLeft: false,
     memo: $('aMemo').value.trim(),
     createdAt: Date.now(),
     updatedAt: Date.now()
@@ -653,13 +837,14 @@ async function addEntry(){
   try{
     await putEntry(id, entry);
     rows[id] = entry;
-    // 폼 초기화 (날짜는 그대로 두고 다음 사람 받기)
+    /* 폼 초기화 (날짜는 그대로 두고 다음 사람 받기) */
     $('aDate').value = date;
     $('aNick').value = '';
     $('aHandle').value = '';
     $('aLt').value = ''; $('aCt').value = ''; $('aFt').value = '';
     ['aLc','aCc','aFc'].forEach(k => { $(k).dataset.on = '0'; $(k).setAttribute('aria-pressed','false'); });
     $('aMemo').value = '';
+    setWants('a',[false,false,false]);
     updateAddDue();
     render();
     toast(nick + ' 님을 명단에 추가했어요');
@@ -672,24 +857,54 @@ async function addEntry(){
   }
 }
 
-/* ── 체크 토글 (목록에서 원터치) ── */
-async function toggleField(id, field){
+/* ── 목록에서 원터치 입장 체크 ── */
+async function toggleRoom(id, gi){
   const e = rows[id];
   if(!e) return;
-  const key = field === 'like' ? 'likeDone' : field === 'comment' ? 'commentDone' : 'followDone';
-  const next = !e[key];
-  const prev = !!e[key];
-  e[key] = next;
+  const g = GROUPS.find(x => x.i === gi);
+  if(!g) return;
+  const next = !e[g.done];
+  const prev = !!e[g.done];
+  e[g.done] = next;   /* 시간(e[g.key])은 체크와 무관하게 그대로 둔다 */
   e.updatedAt = Date.now();
   render();
   try{
     await putEntry(id, e);
-    if(next && !e[field] && field !== 'follow') toast('체크했어요 — 시간도 같이 적어 주세요(수정)');
-    else if(field === 'follow') toast(next ? '맞팔 완료로 표시했어요 ✅' : '맞팔 완료를 풀었어요');
-    else toast(next ? '입장 체크했어요' : '체크를 풀었어요');
+    if(next){
+      const t = e[g.key] ? ' ' + e[g.key] : '';
+      const cleanTxt = isCleanup(e) ? ' — 면접실 퇴장 확인!' : '';
+      toast(g.name + ' ' + g.verb + t + cleanTxt);
+    }else{
+      toast(g.name + ' ' + g.verb + '를 풀었어요');
+    }
   }catch(err){
     console.warn('[entry] toggle failed', err);
-    e[key] = prev;
+    e[g.done] = prev;
+    render();
+    toast('저장 실패 — 인터넷을 확인해 주세요');
+  }
+}
+
+/* ── 면접실 퇴장 토글 ── */
+async function toggleLeave(id){
+  const e = rows[id];
+  if(!e) return;
+  const next = !e.interviewLeft;
+  const prev = !!e.interviewLeft;
+  const missed = missingOf(e).map(g => g.name);
+  e.interviewLeft = next;
+  e.updatedAt = Date.now();
+  render();
+  try{
+    await putEntry(id, e);
+    if(next){
+      toast(missed.length ? '퇴장 체크 — 아직 ' + missed.join('·') + ' 미입장' : '면접실 퇴장 완료 ✅');
+    }else{
+      toast('면접실 퇴장을 풀었어요');
+    }
+  }catch(err){
+    console.warn('[entry] leave failed', err);
+    e.interviewLeft = prev;
     render();
     toast('저장 실패 — 인터넷을 확인해 주세요');
   }
@@ -711,6 +926,8 @@ function openEdit(id){
     $(k).dataset.on = v ? '1' : '0';
     $(k).setAttribute('aria-pressed', v ? 'true' : 'false');
   });
+  setLeaveBtn(!!e.interviewLeft);
+  setWants('e', wantsOf(e));
   updateEditDue();
   $('editOv').classList.add('on');
   setTimeout(() => $('eNick').focus(), 120);
@@ -732,16 +949,19 @@ async function saveEdit(){
   let handle = $('eHandle').value.trim().replace(/\s+/g,'');
   if(handle && !handle.startsWith('@')) handle = '@' + handle;
 
+  const want = readWants('e');
   const upd = {
     date: $('eDate').value || e.date || todayKST(),
     nick,
     handle,
-    like: $('eLt').value || '',
-    likeDone: $('eLc').dataset.on === '1',
-    comment: $('eCt').value || '',
-    commentDone: $('eCc').dataset.on === '1',
-    follow: $('eFt').value || '',
-    followDone: $('eFc').dataset.on === '1',
+    wantG1: want[0], wantG2: want[1], wantG3: want[2],
+    like:    want[0] ? normTime($('eLt').value) : '',
+    likeDone:    want[0] && $('eLc').dataset.on === '1',
+    comment: want[1] ? normTime($('eCt').value) : '',
+    commentDone: want[1] && $('eCc').dataset.on === '1',
+    follow:  want[2] ? normTime($('eFt').value) : '',
+    followDone:  want[2] && $('eFc').dataset.on === '1',
+    interviewLeft: $('eLeave').classList.contains('on'),
     memo: $('eMemo').value.trim(),
     createdAt: e.createdAt || Date.now(),
     updatedAt: Date.now()
@@ -798,14 +1018,18 @@ async function doDelete(){
 /* ── 렌더링 ── */
 function render(){
   const list = allEntries();
-  const done = list.filter(e => e.followDone).length;
+  const total = list.length;
+  const wait = list.filter(needsGuide).length;
+  const cleanCnt = list.filter(isCleanup).length;
   const urgent = list.filter(isUrgent).length;
-  $('sumTotal').textContent = list.length;
-  $('sumDoing').textContent = list.length - done;
+  const done = list.filter(isComplete).length;
+  $('sumTotal').textContent = total;
+  $('sumWait').textContent = wait;
+  $('sumClean').textContent = cleanCnt;
   $('sumUrgent').textContent = urgent;
-  $('sumDone').textContent = done;
-  $('nAll').textContent = list.length;
-  $('nDoing').textContent = list.length - done;
+  $('nAll').textContent = total;
+  $('nWait').textContent = wait;
+  $('nClean').textContent = cleanCnt;
   $('nUrgent').textContent = urgent;
   $('nDone').textContent = done;
   document.querySelectorAll('.gtab').forEach(t => t.classList.toggle('on', t.dataset.f === filter));
@@ -818,19 +1042,24 @@ function render(){
 
 function matchQuery(e){
   if(!query) return true;
-  const hay = [e.nick, e.handle, e.memo, e.date].join(' ').toLowerCase();
+  const hay = [e.nick, e.handle, e.memo, e.date, wantNames(e).join(' ')].join(' ').toLowerCase();
   return hay.indexOf(query) >= 0;
 }
 function passFilter(e){
-  if(filter === 'doing') return !e.followDone;
+  if(filter === 'wait') return needsGuide(e);
+  if(filter === 'clean') return isCleanup(e);
   if(filter === 'urgent') return isUrgent(e);
-  if(filter === 'done') return !!e.followDone;
+  if(filter === 'done') return isComplete(e);
   return true;
 }
 
-function tag(field, label, time, on){
-  return `<button class="tag${on ? ' on' : ''}" data-act="toggle" data-f="${field}" aria-pressed="${on ? 'true' : 'false'}" title="${label} 체크">`
-    + `<i class="ck"></i><b>${label}</b><em>${time ? esc(time) : '--:--'}</em></button>`;
+function roomChip(e, g, k){
+  if(!wantsOf(e)[k]) return '';
+  const done = !!e[g.done];
+  const time = e[g.key] || '';
+  const rv = done ? esc(time || g.verb) : '대기';
+  return `<button type="button" class="room ${done ? 'on' : 'wait'}" data-act="toggle" data-f="${g.i}" aria-pressed="${done ? 'true' : 'false'}" title="${g.name} ${done ? g.verb + ' 취소' : g.verb + ' 체크'}">`
+    + `<span class="rn">${g.name}</span><span class="rv">${rv}</span></button>`;
 }
 
 function renderList(){
@@ -844,18 +1073,27 @@ function renderList(){
     return;
   }
   box.innerHTML = list.map(e => {
-    const st = statusOf(e);
+    const st = stateOf(e);
     const due = dueOf(e);
-    return `<div class="item" data-id="${e._id}">
+    const w = wantsOf(e);
+    const wn = wantNames(e);
+    const need = isCleanup(e);
+    const miss = missingOf(e);
+    let sub = `<b>${fmtDate(e.date) || '—'}</b> 입장 <i></i> 희망 <b>${wn.length ? esc(wn.join('·')) : '미지정'}</b>`;
+    if(w[2] && due) sub += ` <i></i> 맞팔기한 <b>${fmtDate(due)}</b>`;
+    const leaveTxt = e.interviewLeft ? '면접실 퇴장 완료' : (need ? '면접실 퇴장 확인' : '면접실 퇴장');
+    const leaveCls = e.interviewLeft ? 'on' : (need ? 'need' : '');
+    const note = e.interviewLeft && miss.length ? `<span class="low-note">${esc(miss.map(g => g.name).join('·'))} 미입장</span>` : '';
+    return `<div class="item${need ? ' need' : ''}" data-id="${e._id}">
       <div class="it-head">
         <div class="it-name">${esc(e.nick || '(닉네임 없음)')}${e.handle ? `<span class="it-handle">${esc(e.handle)}</span>` : ''}</div>
         <span class="badge ${st.k}">${st.label}</span>
       </div>
-      <div class="it-sub"><b>${fmtDate(e.date) || '—'}</b> 입장 <i></i> 맞팔기한 <b>${fmtDate(due) || '—'}</b></div>
-      <div class="tags">
-        ${tag('like','좋아요', e.like, e.likeDone)}
-        ${tag('comment','좋댓', e.comment, e.commentDone)}
-        ${tag('follow','맞팔', e.follow, e.followDone)}
+      <div class="it-sub">${sub}</div>
+      <div class="rooms">${GROUPS.map((g,k) => roomChip(e, g, k)).join('')}</div>
+      <div class="it-low">
+        <button type="button" class="leave ${leaveCls}" data-act="leave" aria-pressed="${e.interviewLeft ? 'true' : 'false'}">🚪 ${leaveTxt}</button>
+        ${note}
       </div>
       ${e.memo ? `<div class="it-memo">📝 ${esc(e.memo)}</div>` : ''}
       <div class="it-acts">
@@ -872,16 +1110,18 @@ function csvCell(v){
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
 }
 function exportCsv(){
-  const list = sortedEntries().slice().reverse(); // 오래된 입장부터 (엑셀 양식과 같은 순서)
+  const list = sortedEntries().slice().reverse(); // 오래된 입장부터
   if(!list.length){ toast('내보낼 명단이 없어요'); return; }
-  const head = ['면접실입장날','닉네임','아이디','좋아요','체크','좋댓','체크','맞팔','맞팔완료기간','체크','비고'];
+  const head = ['면접실입장날','닉네임','아이디','희망방','좋아요시간','좋아요입장','좋댓시간','좋댓입장','맞팔시간','맞팔입장','맞팔완료기간','면접실퇴장','상태','비고'];
   const lines = [head];
   list.forEach(e => {
+    const w = wantsOf(e);
     lines.push([
-      e.date || '', e.nick || '', e.handle || '',
-      e.like || '', e.likeDone ? 'O' : '',
-      e.comment || '', e.commentDone ? 'O' : '',
-      e.follow || '', dueOf(e) || '', e.followDone ? 'O' : '',
+      e.date || '', e.nick || '', e.handle || '', wantNames(e).join('·'),
+      w[0] ? (e.like || '') : '', w[0] && e.likeDone ? 'O' : '',
+      w[1] ? (e.comment || '') : '', w[1] && e.commentDone ? 'O' : '',
+      w[2] ? (e.follow || '') : '', w[2] && e.followDone ? 'O' : '',
+      dueOf(e) || '', e.interviewLeft ? 'O' : '', stateOf(e).label,
       e.memo || ''
     ]);
   });
