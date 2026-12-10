@@ -337,6 +337,10 @@ body{background-color:var(--bg);color:var(--text);
 .leave.need{border-color:#E7C9A8;background:#FBF1E3;color:#9A6A28;box-shadow:0 0 0 3px rgba(214,150,88,0.13);}
 .low-note{color:#93A79A;}
 .it-memo{background:#F6FAF7;color:#5C7166;}
+/* 초대자 (초대주식 관리용) */
+.it-iv{margin-top:7px;display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:5px 10px;border:1px solid #CFE2D8;border-radius:9px;background:#F0F7F3;font-size:10.5px;font-weight:800;color:#256B55;letter-spacing:-0.1px;line-height:1.4;word-break:break-all;}
+.it-iv b{font-weight:900;color:#1E5545;}
+.it-iv .ivk{flex:0 0 auto;font-size:9.5px;font-weight:800;color:#93A79A;letter-spacing:0;}
 .mini{border-color:#DCE9E1;background:var(--surface);color:#5C7166;}
 .mini.del{color:#B05138;border-color:#EFCFC4;background:var(--surface);}
 .empty{color:#93A79A;} .empty .et{color:#5C7166;} .empty .es{color:#93A79A;}
@@ -431,7 +435,10 @@ body{background-color:var(--bg);color:var(--text);
           <label class="fl"><span>면접실 입장날</span><input class="fi" type="date" id="aDate"></label>
           <label class="fl"><span>닉네임 <b class="req">*</b></span><input class="fi" id="aNick" placeholder="예) 김월루" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
         </div>
-        <label class="fl"><span>아이디</span><input class="fi" id="aHandle" placeholder="@lovely_my_woo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+        <div class="grid2">
+          <label class="fl"><span>아이디</span><input class="fi" id="aHandle" placeholder="@lovely_my_woo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+          <label class="fl"><span>초대자</span><input class="fi" id="aInviter" placeholder="예) 에이스 @ace_id" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+        </div>
 
         <div class="wants">
           <div class="wants-lb">입장 희망 방 <em>여러 개 선택</em></div>
@@ -480,7 +487,7 @@ body{background-color:var(--bg);color:var(--text);
     </div>
     <div class="searchbox">
       <span class="ic">🔍</span>
-      <input id="q" placeholder="닉네임 · 아이디 · 희망방 · 비고 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <input id="q" placeholder="닉네임 · 아이디 · 초대자 · 희망방 · 비고 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
     </div>
 
     <div class="list" id="list"></div>
@@ -503,7 +510,10 @@ body{background-color:var(--bg);color:var(--text);
       <label class="fl"><span>면접실 입장날</span><input class="fi" type="date" id="eDate"></label>
       <label class="fl"><span>닉네임 <b class="req">*</b></span><input class="fi" id="eNick" autocomplete="off"></label>
     </div>
-    <label class="fl"><span>아이디</span><input class="fi" id="eHandle" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+    <div class="grid2">
+      <label class="fl"><span>아이디</span><input class="fi" id="eHandle" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="fl"><span>초대자</span><input class="fi" id="eInviter" placeholder="예) 에이스 @ace_id" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+    </div>
 
     <div class="wants">
       <div class="wants-lb">입장 희망 방 <em>여러 개 선택</em></div>
@@ -572,7 +582,7 @@ body{background-color:var(--bg);color:var(--text);
 const BASE = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261211-0215';
+const BUILD = '20261211-0225';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -969,6 +979,7 @@ async function addEntry(){
     date,
     nick,
     handle,
+    inviter: $('aInviter').value.trim(),
     wantG1: want[0], wantG2: want[1], wantG3: want[2],
     like:    want[0] ? normTime($('aLt').value) : '',
     likeDone:    want[0] && $('aLc').dataset.on === '1',
@@ -991,6 +1002,7 @@ async function addEntry(){
     $('aDate').value = date;
     $('aNick').value = '';
     $('aHandle').value = '';
+    $('aInviter').value = '';
     $('aLt').value = ''; $('aCt').value = ''; $('aFt').value = '';
     ['aLc','aCc','aFc'].forEach(k => { $(k).dataset.on = '0'; $(k).setAttribute('aria-pressed','false'); });
     $('aMemo').value = '';
@@ -1068,6 +1080,7 @@ function openEdit(id){
   $('eDate').value = e.date || todayKST();
   $('eNick').value = e.nick || '';
   $('eHandle').value = e.handle || '';
+  $('eInviter').value = e.inviter || '';
   $('eLt').value = e.like || '';
   $('eCt').value = e.comment || '';
   $('eFt').value = e.follow || '';
@@ -1108,6 +1121,7 @@ async function saveEdit(){
     date: $('eDate').value || e.date || todayKST(),
     nick,
     handle,
+    inviter: $('eInviter').value.trim(),
     wantG1: want[0], wantG2: want[1], wantG3: want[2],
     like:    want[0] ? normTime($('eLt').value) : '',
     likeDone:    want[0] && $('eLc').dataset.on === '1',
@@ -1196,7 +1210,7 @@ function render(){
 
 function matchQuery(e){
   if(!query) return true;
-  const hay = [e.nick, e.handle, e.memo, e.date, wantNames(e).join(' ')].join(' ').toLowerCase();
+  const hay = [e.nick, e.handle, e.inviter, e.memo, e.date, wantNames(e).join(' ')].join(' ').toLowerCase();
   return hay.indexOf(query) >= 0;
 }
 function passFilter(e){
@@ -1244,6 +1258,7 @@ function renderList(){
         <span class="badge ${st.k}">${st.label}</span>
       </div>
       <div class="it-sub">${sub}</div>
+      ${e.inviter ? `<div class="it-iv"><span class="ivk">초대자</span> <b>${esc(e.inviter)}</b></div>` : ''}
       <div class="rooms">${GROUPS.map((g,k) => roomChip(e, g, k)).join('')}</div>
       <div class="it-low">
         <button type="button" class="leave ${leaveCls}" data-act="leave" aria-pressed="${e.interviewLeft ? 'true' : 'false'}">🚪 ${leaveTxt}</button>
@@ -1266,12 +1281,12 @@ function csvCell(v){
 function exportCsv(){
   const list = sortedEntries().slice().reverse(); // 오래된 입장부터
   if(!list.length){ toast('내보낼 명단이 없어요'); return; }
-  const head = ['면접실입장날','닉네임','아이디','희망방','좋아요시간','좋아요입장','좋댓시간','좋댓입장','맞팔시간','맞팔입장','맞팔완료기간','면접실퇴장','상태','비고'];
+  const head = ['면접실입장날','닉네임','아이디','초대자','희망방','좋아요시간','좋아요입장','좋댓시간','좋댓입장','맞팔시간','맞팔입장','맞팔완료기간','면접실퇴장','상태','비고'];
   const lines = [head];
   list.forEach(e => {
     const w = wantsOf(e);
     lines.push([
-      e.date || '', e.nick || '', e.handle || '', wantNames(e).join('·'),
+      e.date || '', e.nick || '', e.handle || '', e.inviter || '', wantNames(e).join('·'),
       w[0] ? (e.like || '') : '', w[0] && e.likeDone ? 'O' : '',
       w[1] ? (e.comment || '') : '', w[1] && e.commentDone ? 'O' : '',
       w[2] ? (e.follow || '') : '', w[2] && e.followDone ? 'O' : '',
