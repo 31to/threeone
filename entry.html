@@ -9,8 +9,13 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
 <meta name="robots" content="noindex, nofollow">
-<meta name="apple-mobile-web-app-title" content="입장자 명단">
+<!-- 홈 화면에 추가(standalone) 지원 -->
+<meta name="apple-mobile-web-app-title" content="떠리원 명단">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FFFBF2">
+<meta name="format-detection" content="telephone=no">
 <title>📋 입장자 명단 · 떠리원 31</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@600;700&display=swap');
@@ -38,7 +43,8 @@ button{cursor:pointer;}
   position:fixed;inset:0;z-index:900;
   background:radial-gradient(120% 70% at 50% 0%,#FFFDF7 0%,rgba(255,253,247,0) 62%),linear-gradient(160deg,#FFF8EC 0%,#FFE8D9 55%,#FFD7C8 100%);
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:26px 18px 44px;overflow-y:auto;
+  padding:max(26px, env(safe-area-inset-top, 0px)) 18px max(44px, env(safe-area-inset-bottom, 0px));
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
 }
 .lock-inner{width:100%;max-width:400px;display:flex;flex-direction:column;align-items:center;}
 .peach-hero{display:flex;flex-direction:column;align-items:center;margin-bottom:22px;}
@@ -62,7 +68,7 @@ button{cursor:pointer;}
 
 /* ─────────── 본문 ─────────── */
 #page[hidden]{display:none;}
-.wrap{max-width:760px;margin:0 auto;padding:0 16px 56px;}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px calc(56px + env(safe-area-inset-bottom, 0px));}
 .topbar{max-width:760px;margin:0 auto;padding:0 22px;padding-top:max(10px, env(safe-area-inset-top, 0px));}
 .wm{display:flex;align-items:center;justify-content:space-between;padding:14px 2px 2px;}
 .wm-l{font-size:9.5px;font-weight:800;letter-spacing:3.2px;color:#C9A895;}
@@ -209,18 +215,21 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;}
 .empty .es{margin-top:5px;font-size:11px;font-weight:600;color:#C6AB98;line-height:1.6;}
 
 /* 토스트 */
-.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);background:rgba(45,27,20,0.92);color:#fff;padding:11px 18px;border-radius:999px;font-size:12px;font-weight:800;z-index:1000;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 10px 24px rgba(58,38,32,0.28);}
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom, 0px));transform:translate(-50%,14px);background:rgba(45,27,20,0.92);color:#fff;padding:11px 18px;border-radius:999px;font-size:12px;font-weight:800;z-index:1000;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 10px 24px rgba(58,38,32,0.28);}
 .toast.show{opacity:1;transform:translate(-50%,0);}
 
-/* 시트(수정)·확인창 */
-.ov{position:fixed;inset:0;background:rgba(58,38,32,0.45);z-index:500;display:none;align-items:flex-end;justify-content:center;}
+/* 시트(수정)·확인창 — iOS 사파리(주소창 열림)·홈화면(standalone) 공통
+   시트를 '지금 보이는 화면' 안에 가두고, 헤더는 고정·본문만 스크롤 */
+.ov{position:fixed;inset:0;background:rgba(58,38,32,0.45);z-index:500;display:none;align-items:flex-end;justify-content:center;overflow:hidden;padding:max(56px, env(safe-area-inset-top, 0px)) 12px max(24px, env(safe-area-inset-bottom, 0px));}
 .ov.on{display:flex;}
-.sheet{width:100%;max-width:520px;background:#fff;border-radius:24px 24px 0 0;padding:18px 18px calc(16px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow-y:auto;box-shadow:0 -8px 40px rgba(180,115,85,0.22);animation:up .2s ease-out;}
+.sheet{position:relative;width:100%;max-width:520px;background:#fff;border-radius:24px;padding:0;display:flex;flex-direction:column;max-height:calc(100vh - 88px);max-height:calc(100dvh - 88px);max-height:calc(var(--vvh, 100dvh) - 88px);overflow:hidden;box-shadow:0 -8px 40px rgba(180,115,85,0.22);animation:up .2s ease-out;}
+.sheet-head{flex:0 0 auto;padding:18px 18px 10px;background:#fff;border-radius:24px 24px 0 0;}
+.sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 18px 14px;}
 @keyframes up{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
 .sheet-t{font-size:15px;font-weight:900;color:#37231D;letter-spacing:-0.4px;margin-bottom:2px;}
 .sheet-s{font-size:11px;font-weight:600;color:#B3947F;margin-top:3px;}
 .sheet-x{position:absolute;right:14px;top:14px;border:none;background:#FFF1E4;color:#B0764F;width:28px;height:28px;border-radius:50%;font-size:13px;font-weight:800;}
-.dlg-wrap{align-items:center;padding:20px;}
+.dlg-wrap{align-items:center;overflow-y:auto;padding:max(20px, env(safe-area-inset-top, 0px)) 20px max(20px, env(safe-area-inset-bottom, 0px));}
 .dlg{width:100%;max-width:300px;background:linear-gradient(180deg,#FFFBF2 0%,#FFF1E4 100%);border:1px solid var(--border);border-radius:22px;padding:22px 18px 16px;text-align:center;box-shadow:0 18px 48px rgba(226,112,90,0.24);}
 .dlg-ic{width:50px;height:50px;margin:0 auto 11px;border-radius:16px;background:linear-gradient(135deg,#F2846E,#F9B49F);display:flex;align-items:center;justify-content:center;font-size:23px;}
 .dlg-t{font-size:15px;font-weight:900;color:#3A2620;letter-spacing:-0.3px;}
@@ -246,7 +255,6 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;}
   .list{display:grid;grid-template-columns:1fr 1fr;gap:11px;align-items:start;}
   .item{padding:15px 17px 13px;}
   .ov{align-items:center;}
-  .sheet{border-radius:24px;max-height:88vh;}
   .toast{bottom:34px;}
 }
 @media (max-width:359px){
@@ -378,9 +386,12 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;}
 <!-- ══════════ 수정 시트 ══════════ -->
 <div class="ov" id="editOv" onclick="if(event.target===this)closeEdit()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <div class="sheet-head">
+      <div class="sheet-t" id="editTitle">명단 수정</div>
+      <div class="sheet-s">희망방·시간·체크·퇴장을 고치면 바로 저장돼요.</div>
+    </div>
     <button class="sheet-x" onclick="closeEdit()" aria-label="닫기">✕</button>
-    <div class="sheet-t" id="editTitle">명단 수정</div>
-    <div class="sheet-s">희망방·시간·체크·퇴장을 고치면 바로 저장돼요.</div>
+    <div class="sheet-body">
 
     <div class="grid2">
       <label class="fl"><span>면접실 입장날</span><input class="fi" type="date" id="eDate"></label>
@@ -426,6 +437,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;}
 
     <button class="btn-pri" id="editSave">저장</button>
     <button class="btn-sec" id="editDel" style="color:#C97F72;border-color:#F3DAD4;background:#FFFBFA">🗑 이 명단에서 삭제</button>
+    </div>
   </div>
 </div>
 
@@ -454,7 +466,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;}
 const BASE = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261211-0100';
+const BUILD = '20261211-0135';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -693,7 +705,36 @@ function syncRows(p){
 }
 
 /* ── 이벤트 ── */
+/* ── iOS 사파리 주소창·키보드 / 홈화면(standalone) 대응 ──
+   보이는 화면(visualViewport) 높이를 --vvh에 넣어 시트 높이를 맞추고,
+   수정 시트 오버레이를 시각 뷰포트에 정확히 붙여 상단이 잘리지 않게 한다. */
+let vvRaf = 0;
+function queueViewport(){
+  if(vvRaf) return;
+  vvRaf = requestAnimationFrame(() => { vvRaf = 0; syncViewport(); });
+}
+function syncViewport(){
+  const vv = window.visualViewport;
+  const h = Math.round(vv ? vv.height : window.innerHeight);
+  const t = Math.round(vv ? vv.offsetTop : 0);
+  document.documentElement.style.setProperty('--vvh', h + 'px');
+  const ov = $('editOv');
+  if(ov){
+    ov.style.top = t + 'px';
+    ov.style.height = h + 'px';
+    ov.style.bottom = 'auto';
+  }
+}
+
 function bindEvents(){
+  syncViewport();
+  const vv = window.visualViewport;
+  if(vv){
+    vv.addEventListener('resize', queueViewport);
+    vv.addEventListener('scroll', queueViewport);
+  }
+  window.addEventListener('orientationchange', () => setTimeout(syncViewport, 220));
+  window.addEventListener('resize', queueViewport);
   $('reloadBtn').onclick = () => loadAll(false);
   $('logoutBtn').onclick = logout;
   $('addBtn').onclick = addEntry;
@@ -929,8 +970,12 @@ function openEdit(id){
   setLeaveBtn(!!e.interviewLeft);
   setWants('e', wantsOf(e));
   updateEditDue();
+  syncViewport();
   $('editOv').classList.add('on');
-  setTimeout(() => $('eNick').focus(), 120);
+  /* 터치(아이폰)에서는 키보드를 먼저 띄우지 않는다 — 시트가 주소창·키보드에 밀리던 원인 */
+  if(window.matchMedia('(hover:hover) and (pointer:fine)').matches){
+    setTimeout(() => $('eNick').focus({preventScroll:true}), 120);
+  }
 }
 function updateEditDue(){
   const d = $('eDate').value || todayKST();
