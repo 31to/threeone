@@ -40,7 +40,7 @@ button{cursor:pointer;}
 
 /* ─────────── 잠금 화면 ─────────── */
 #lockPage{
-  position:fixed;inset:0;z-index:900;
+  position:fixed;inset:0;height:var(--vvh, 100dvh);z-index:900;
   background:radial-gradient(120% 70% at 50% 0%,#FFFDF7 0%,rgba(255,253,247,0) 62%),linear-gradient(160deg,#FFF8EC 0%,#FFE8D9 55%,#FFD7C8 100%);
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   padding:max(26px, env(safe-area-inset-top, 0px)) 18px max(44px, env(safe-area-inset-bottom, 0px));
@@ -466,7 +466,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;}
 const BASE = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261211-0135';
+const BUILD = '20261211-0150';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -725,9 +725,8 @@ function syncViewport(){
     ov.style.bottom = 'auto';
   }
 }
-
-function bindEvents(){
-  syncViewport();
+/* 로그인 전부터 동작해야 잠금 화면도 키보드에 안 밀린다 */
+(function initViewport(){
   const vv = window.visualViewport;
   if(vv){
     vv.addEventListener('resize', queueViewport);
@@ -735,6 +734,10 @@ function bindEvents(){
   }
   window.addEventListener('orientationchange', () => setTimeout(syncViewport, 220));
   window.addEventListener('resize', queueViewport);
+  syncViewport();
+})();
+
+function bindEvents(){
   $('reloadBtn').onclick = () => loadAll(false);
   $('logoutBtn').onclick = logout;
   $('addBtn').onclick = addEntry;
