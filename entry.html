@@ -402,6 +402,40 @@ body{background-color:var(--bg);color:var(--text);
 .sheet{box-shadow:0 -8px 40px rgba(36,80,62,0.20);}
 .dlg-btns .yes{box-shadow:0 5px 14px rgba(47,125,101,0.30);}
 .toast{box-shadow:0 10px 24px rgba(20,35,28,0.28);}
+/* ═══════════ 📊 참여기록 배지 (인트라넷 출석부 연동) ═══════════ */
+.it-part{display:inline-flex;align-items:center;gap:5px;max-width:100%;margin-top:7px;padding:5px 10px;
+  border:1px solid #C3DED1;border-radius:9px;background:#EAF7EF;color:#2F7D65;
+  font-size:10.5px;font-weight:900;letter-spacing:-0.2px;line-height:1.4;word-break:break-all;}
+.it-part .pc{font-weight:800;color:#256B55;font-variant-numeric:tabular-nums;}
+.it-part.wait{border-color:#E7DAB4;background:#F8F2DE;color:#8C6E22;}
+.it-part.over{border-color:#EFCFC4;background:#FBEDE8;color:#B05138;}
+
+/* ═══════════ 🤝 오락실 초대주식 지급 ═══════════ */
+.it-pay{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px;}
+.paybtn{display:inline-flex;align-items:center;gap:5px;padding:8px 12px;border:1px solid #CFE2D8;border-radius:11px;
+  background:linear-gradient(180deg,#F4FAF6 0%,#E6F2ED 100%);color:#22624E;
+  font-size:11px;font-weight:900;letter-spacing:-0.2px;transition:transform .12s,border-color .14s;}
+.paybtn:active{transform:scale(.97);border-color:#9CC7B4;}
+.paybtn .pr{font-size:9.5px;font-weight:800;color:#5C7166;}
+.paydone{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:6px 10px;border:1px solid #C3DED1;
+  border-radius:999px;background:#E6F2ED;color:#2F7D65;font-size:10.5px;font-weight:900;
+  letter-spacing:-0.1px;line-height:1.4;word-break:break-all;}
+.payspent{display:inline-flex;align-items:center;padding:6px 10px;border:1px dashed #E7DAB4;border-radius:999px;
+  background:#F8F2DE;color:#8C6E22;font-size:10px;font-weight:800;letter-spacing:-0.1px;}
+/* 오락실 회원 검색·선택 */
+.picklist{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-bottom:8px;}
+.pickrow{width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #DCE9E1;
+  border-radius:12px;background:#fff;text-align:left;-webkit-tap-highlight-color:transparent;transition:border-color .14s,transform .12s;}
+.pickrow:active{transform:scale(.985);border-color:#9CC7B4;}
+.pk-n{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:900;color:#24332C;letter-spacing:-0.3px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pk-s{flex:0 0 auto;font-size:10px;font-weight:800;color:#93A79A;font-variant-numeric:tabular-nums;}
+.pk-tag{flex:0 0 auto;font-size:9.5px;font-weight:900;color:#256B55;background:#E6F2ED;
+  border:1px solid #C3DED1;border-radius:999px;padding:3px 8px;letter-spacing:-0.2px;}
+.pick-empty{margin-top:16px;text-align:center;font-size:11.5px;font-weight:700;color:#93A79A;line-height:1.7;}
+.pk-more{width:100%;margin-top:10px;padding:11px;border:1px dashed #CFE2D8;border-radius:11px;
+  background:#F6FAF7;color:#256B55;font-size:11px;font-weight:800;}
+.pk-more:active{transform:scale(.985);}
 /* ── iOS Safari 입력칸 포커스 자동 확대 방지 ──
    16px 미만 글자의 입력칸을 누르면 사파리가 화면을 확대한다.
    모든 입력칸(비밀번호·날짜·닉네임·아이디·초대자·시간·비고·검색·수정 시트)을 16px로 맞춘다. */
@@ -617,6 +651,37 @@ input,textarea,select{font-size:16px;}
   </div>
 </div>
 
+<!-- ══════════ 🤝 초대주식 지급 확인 ══════════ -->
+<div class="ov dlg-wrap" id="payOv" onclick="if(event.target===this)closePay()">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+    <div class="dlg-ic">🤝</div>
+    <div class="dlg-t" id="payTitle">초대주식 1주를 지급할까요?</div>
+    <div class="dlg-d" id="payDesc">—</div>
+    <div class="dlg-btns">
+      <button class="no" onclick="closePay()">취소</button>
+      <button class="yes" id="payYes">지급</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 오락실 회원 검색·선택 ══════════ -->
+<div class="ov" id="pickOv" onclick="if(event.target===this)closePick()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+    <div class="sheet-head">
+      <div class="sheet-t" id="pickTitle">오락실 회원 선택</div>
+      <div class="sheet-s" id="pickSub">—</div>
+    </div>
+    <button class="sheet-x" onclick="closePick()" aria-label="닫기">✕</button>
+    <div class="sheet-body">
+      <div class="searchbox" style="margin-top:6px">
+        <span class="ic">🔍</span>
+        <input id="pickQ" placeholder="오락실 회원 이름 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="picklist" id="pickList"></div>
+    </div>
+  </div>
+</div>
+
 <noscript><div style="padding:24px;text-align:center;font-size:14px">이 페이지는 자바스크립트가 필요해요.</div></noscript>
 
 <script>
@@ -626,10 +691,11 @@ input,textarea,select{font-size:16px;}
    · 전용 노드 crew31/entryRoster 만 읽고 쓴다 (다른 노드는 건드리지 않음)
    · 흐름: 면접실 → 희망 방(복수) → 당직자 안내 후 입장완료 → 희망방 다 입장 → 면접실 퇴장
    ═══════════════════════════════════════════════════════════ */
-const BASE = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app/crew31/entryRoster';
+const DB_ROOT = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app';
+const BASE = DB_ROOT + '/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261211-1010';
+const BUILD = '20261211-1030';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -754,6 +820,57 @@ function normalizeEntryTime(v){
   if(/^\d{1,4}$/.test(s)) return normTime(s);   /* 순수 숫자 1~4자리만 보정 */
   return s;                                      /* 날짜·구분자가 있으면 원문 보존 */
 }
+/* ── 주차(월요일) · 입장 시간 파싱 ── */
+/* 그 날짜가 속한 주의 월요일 키 (출석부 키 = 2026-12-07 처럼 월요일) */
+function mondayOf(s){
+  if(!s) return '';
+  const d = new Date(s + 'T00:00:00Z');
+  if(isNaN(d)) return '';
+  const back = (d.getUTCDay() + 6) % 7;   /* 월=0 … 일=6 */
+  d.setUTCDate(d.getUTCDate() - back);
+  return d.toISOString().slice(0,10);
+}
+/* from~to 사이의 월요일 키 목록 (오래된 순) */
+function mondayList(from, to){
+  const out = [];
+  if(!from || !to || from > to) return out;
+  let d = mondayOf(from) || from;
+  let guard = 0;
+  while(d <= to && guard++ < 200){
+    out.push(d);
+    d = addDays(d, 7);
+  }
+  /* 마지막 주는 to 가 속한 주까지 포함 */
+  const last = mondayOf(to);
+  if(last && out.indexOf(last) < 0) out.push(last);
+  return out;
+}
+/* 입장 시간 문자열의 날짜 — "12/12 13:25" · "12.12 13:25" · "12/13 00:05" → YYYY-MM-DD
+   날짜가 없는 값("13:25" · "1420")은 '' (입장일로 대신함) */
+function dateFromEntryTime(v){
+  const t = String(v == null ? '' : v);
+  const m = t.match(/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})/);
+  if(!m) return '';
+  const mm = parseInt(m[1],10), dd = parseInt(m[2],10);
+  if(!(mm >= 1 && mm <= 12) || !(dd >= 1 && dd <= 31)) return '';
+  const today = todayKST();
+  const y = parseInt(today.slice(0,4),10);
+  const mk = (yy) => `${yy}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
+  let cand = mk(y);
+  const diff = (Date.parse(cand + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000;
+  if(diff > 60) cand = mk(y - 1);          /* 연말에 적은 '1/2' 같은 값 */
+  if(diff < -330) cand = mk(y + 1);        /* 1월에 적은 '12/30' */
+  return cand;
+}
+/* 입장 시간의 절대 시각 — 방 우선순위(더 빨리 입장한 방) 비교용 */
+function timeStampOf(v, fallbackDate){
+  const txt = String(v == null ? '' : v).trim();
+  const d = dateFromEntryTime(txt) || fallbackDate || todayKST();
+  const m = txt.match(/(\d{1,2}):(\d{2})/);
+  const hh = m ? Math.min(23, parseInt(m[1],10)) : 0;
+  const mi = m ? Math.min(59, parseInt(m[2],10)) : 0;
+  return {ts: Date.parse(d + 'T00:00:00Z') + (hh * 3600000 + mi * 60000), date: d, hh, mi};
+}
 
 /* ── 희망방 · 상태 계산 ── */
 function wantsOf(e){
@@ -835,6 +952,160 @@ function renderWaitBox(){
       }).join('') + '</div>';
 }
 
+/* ═══════════════════════════════════════════════════════════
+   📊 인트라넷 참여기록(출석부) 연동 — 다운로드 절약
+   · 거대한 crew31/votes 는 절대 읽지 않는다.
+   · 입장자 명단의 '가장 이른 면접실 입장일'부터 오늘까지의 월요일 키만 계산해
+     crew31/attendance/g1(좋아요) · g2(댓글) 를 '주차별로만' 받아 메모리에 캐시한다.
+   · 판정(소윤님 확정): 열정페이(봉사)를 포함해 그 날짜에 '어떤 값이든' 1일이라도 기록이 있으면 참여.
+   · 입장 기준일: 그 방 입장 시간에 날짜(12/12 등)가 적혀 있으면 그 날짜,
+                  없으면 면접실 입장일부터 오늘까지 기록 중 가장 빠른 참여 날짜를 찾는다.
+   ═══════════════════════════════════════════════════════════ */
+const ATT_BASE = DB_ROOT + '/crew31/attendance';
+const ATT_ROOMS = [
+  {gi:1, key:'like',    name:'좋아요'},
+  {gi:2, key:'comment', name:'좋댓'}
+];
+const attCache = {1:{}, 2:{}};            /* gi → { 월요일키: {이름:{날짜:값}} } */
+const attState = {1:'idle', 2:'idle'};    /* idle·loading·ready·error */
+let attFetching = false;
+let attAgain = false;
+let attFailedAt = 0;
+
+/* 이 입장자가 참여를 봐야 하는 날짜들 — 가장 이른 날을 주차 계산에 쓴다 */
+function attAnchorDates(e){
+  const w = wantsOf(e);
+  const out = [];
+  if(e.date) out.push(e.date);
+  ATT_ROOMS.forEach(r => {
+    if(!w[r.gi - 1]) return;
+    out.push(dateFromEntryTime(e[r.key]) || e.date || '');
+  });
+  return out.filter(Boolean);
+}
+
+async function ensureAttendance(forceCurrent){
+  if(attFetching){ attAgain = true; return; }
+  const list = allEntries();
+  if(!list.length) return;
+  const today = todayKST();
+  let from = '';
+  list.forEach(e => attAnchorDates(e).forEach(d => { if(d && (!from || d < from)) from = d; }));
+  if(!from) return;
+  if(from > today) from = today;
+  const weeks = mondayList(from, today);
+  if(!weeks.length) return;
+  const groups = [1, 2];
+  if(forceCurrent){
+    const cur = weeks[weeks.length - 1];
+    groups.forEach(g => { delete attCache[g][cur]; });
+  }
+  const jobs = [];
+  groups.forEach(g => weeks.forEach(wk => {
+    if(attCache[g][wk] === undefined) jobs.push({g, wk});
+  }));
+  if(!jobs.length){
+    groups.forEach(g => { if(attState[g] !== 'ready') attState[g] = 'ready'; });
+    return;
+  }
+  if(Date.now() - attFailedAt < 20000) return;   /* 실패 직후 같은 요청을 반복하지 않는다 */
+  attFetching = true;
+  groups.forEach(g => { attState[g] = 'loading'; });
+  const failedG = {};
+  await Promise.all(jobs.map(async j => {
+    try{
+      const r = await fetch(`${ATT_BASE}/g${j.g}/${j.wk}.json`, {cache:'no-store'});
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      attCache[j.g][j.wk] = (d && typeof d === 'object') ? d : {};
+    }catch(err){
+      console.warn('[entry] attendance load failed', j, err);
+      failedG[j.g] = true;
+    }
+  }));
+  attFetching = false;
+  groups.forEach(g => { attState[g] = failedG[g] ? 'error' : 'ready'; });
+  if(Object.keys(failedG).length){
+    attFailedAt = Date.now();
+    toast('참여기록을 못 불러왔어요 — 잠시 뒤 새로고침해 주세요');
+  }
+  render();
+  if(attAgain){ attAgain = false; ensureAttendance(); }
+}
+
+/* 출석부 이름 후보 — 명단 닉네임 그대로, 앞 * 유무 둘 다 확인 */
+function attNameCands(nick){
+  const base = String(nick == null ? '' : nick).trim();
+  const bare = base.replace(/^\*+/, '');
+  const out = [];
+  [base, bare, '*' + bare].forEach(v => { if(v && out.indexOf(v) < 0) out.push(v); });
+  return out;
+}
+function attWeekOf(gi, wk){
+  const c = attCache[gi];
+  return (c && c[wk]) ? c[wk] : null;
+}
+/* 해당 주 출석부에서 이 이름의 기록(값이 무엇이든)을 찾는다 */
+function attRecordOf(gi, wk, names){
+  const week = attWeekOf(gi, wk);
+  if(!week) return null;
+  for(let i = 0; i < names.length; i++){
+    const rec = week[names[i]];
+    if(rec && typeof rec === 'object' && Object.keys(rec).length) return rec;
+  }
+  return null;
+}
+/* fromDate~toDate 중 가장 빠른 참여 날짜 */
+function firstAttHit(gi, names, fromDate, toDate){
+  if(attState[gi] !== 'ready' || !fromDate || !toDate || fromDate > toDate) return null;
+  const cur = new Date(fromDate + 'T00:00:00Z');
+  const end = new Date(toDate + 'T00:00:00Z');
+  let guard = 0;
+  while(cur <= end && guard++ < 400){
+    const d = cur.toISOString().slice(0,10);
+    const rec = attRecordOf(gi, mondayOf(d), names);
+    if(rec){
+      const v = rec[d];
+      if(v !== undefined && v !== null && v !== '') return {date:d, value:v};
+    }
+    cur.setUTCDate(cur.getUTCDate() + 1);
+  }
+  return null;
+}
+/* 카드에 띄울 참여 상태 */
+function participationOf(e){
+  const w = wantsOf(e);
+  const names = attNameCands(e.nick);
+  const today = todayKST();
+  const rooms = [];
+  let first = '';
+  let unknown = false;
+  ATT_ROOMS.forEach(r => {
+    if(!w[r.gi - 1]) return;
+    if(attState[r.gi] !== 'ready'){ unknown = true; return; }
+    const from = dateFromEntryTime(e[r.key]) || e.date || '';
+    const hit = firstAttHit(r.gi, names, from, today);
+    if(hit){
+      rooms.push(r.name);
+      if(!first || hit.date < first) first = hit.date;
+    }
+  });
+  if(rooms.length) return {kind:'ok', date:first, rooms};
+  if(unknown) return {kind:'unknown'};
+  const due = e.date ? addDays(e.date, 14) : '';
+  return {kind: (due && today > due) ? 'over' : 'wait'};
+}
+function partChip(e){
+  const w = wantsOf(e);
+  if(!w[0] && !w[1]) return '';                 /* 좋아요·좋댓 희망자가 아니면 표시하지 않음 */
+  const p = participationOf(e);
+  if(p.kind === 'unknown') return '';
+  if(p.kind === 'ok')
+    return '<div class="it-part">✅ 참여확인 <span class="pc">(' + esc(shortDate(p.date)) + ' · ' + esc(p.rooms.join('·')) + ')</span></div>';
+  if(p.kind === 'over') return '<div class="it-part over">⏳ 미참여 (14일 경과)</div>';
+  return '<div class="it-part wait">⏳ 참여 대기</div>';
+}
+
 function stateOf(e){
   const w = wantsOf(e);
   const miss = missingOf(e);
@@ -882,6 +1153,7 @@ async function loadAll(silent){
     rows = (data && typeof data === 'object') ? data : {};
     lastSync = Date.now();
     render();
+    ensureAttendance();          /* 참여기록은 필요한 주차만 뒤에서 조용히 받아온다 */
     if(!silent) toast('명단을 새로 불러왔어요');
   }catch(err){
     console.warn('[entry] load failed', err);
@@ -1025,7 +1297,7 @@ function syncViewport(){
 
 function bindEvents(){
   /* 새로고침 = 명단 데이터 + 화면 버전까지 함께 새로 받는다 */
-  $('reloadBtn').onclick = () => { loadAll(false); checkEntryUpdate(); };
+  $('reloadBtn').onclick = () => { loadAll(false); checkEntryUpdate(); ensureAttendance(true); };
   $('logoutBtn').onclick = logout;
   $('addBtn').onclick = addEntry;
   $('csvBtn').onclick = exportCsv;
@@ -1110,8 +1382,23 @@ function bindEvents(){
     const act = btn.dataset.act;
     if(act === 'toggle') toggleRoom(id, +btn.dataset.f);
     else if(act === 'leave') toggleLeave(id);
+    else if(act === 'pay') openPay(id);
     else if(act === 'edit') openEdit(id);
     else if(act === 'del') openDel(id);
+  });
+
+  /* 🤝 초대주식 지급 확인 · 회원 선택 */
+  $('payYes').onclick = confirmPay;
+  $('pickQ').addEventListener('input', renderPick);
+  $('pickList').addEventListener('click', ev => {
+    const b = ev.target.closest('.pickrow');
+    if(!b) return;
+    const k = b.dataset.key;
+    const md = membersCache && membersCache[k];
+    if(!md || !payRoomChoice) return;
+    if(!payId){ closePick(); return; }
+    closePick();
+    openPayConfirm({key:k, name:gameNameNorm(md.name), stock:Number(md.stock) || 0});
   });
 
   $('editSave').onclick = saveEdit;
@@ -1353,7 +1640,9 @@ async function saveEdit(){
   if(dup){ blockDup(dup, 'eNick', 'eHandle'); return; }
 
   const want = readWants('e');
-  const upd = {
+  /* 기존 항목을 그대로 두고 입력값만 덮어쓴다 — 초대주식 지급 기록(invitePaid…)이 지워지지 않게 */
+  const upd = Object.assign({}, e);
+  Object.assign(upd, {
     date: $('eDate').value || e.date || todayKST(),
     nick,
     handle,
@@ -1369,7 +1658,7 @@ async function saveEdit(){
     memo: $('eMemo').value.trim(),
     createdAt: e.createdAt || Date.now(),
     updatedAt: Date.now()
-  };
+  });
   const id = editId;
   const btn = $('editSave');
   btn.disabled = true; btn.textContent = '저장 중…';
@@ -1495,8 +1784,10 @@ function renderList(){
         <span class="badge ${st.k}">${st.label}</span>
       </div>
       <div class="it-sub">${sub}</div>
+      ${partChip(e)}
       ${e.inviter ? `<div class="it-iv"><span class="ivk">초대자</span> <b>${esc(e.inviter)}</b></div>` : ''}
       <div class="rooms">${GROUPS.map((g,k) => roomChip(e, g, k)).join('')}</div>
+      ${payRow(e)}
       <div class="it-low">
         <button type="button" class="leave ${leaveCls}" data-act="leave" aria-pressed="${e.interviewLeft ? 'true' : 'false'}">🚪 ${leaveTxt}</button>
         ${note}
@@ -1542,6 +1833,199 @@ function exportCsv(){
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   toast(list.length + '명 명단을 CSV로 내보냈어요');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   🤝 오락실 초대주식 지급 (좋아요·좋댓 입장 완료 대상 · 무기한)
+   · 대상: likeDone 또는 commentDone 이 체크된 입장자 (맞팔만 있는 항목은 버튼 없음)
+   · 방 우선순위: 둘 다 완료면 실제 입장 시간이 더 빠른 방, 하나만이면 그 방
+   · 접두사: 좋아요 → '좋아요', 좋댓 → '댓글'
+   · {접두사}{초대자닉네임} (예: 좋아요에이스) 이 오락실 members 에서 '정확히 1명'이면 확인 후 지급,
+     0명·2명 이상·초대자 공란이면 엉뚱한 사람에게 자동 지급하지 않고 회원 검색·선택 모달을 띄운다.
+   · 저장: members/{gKey}/stock +1 · stockLog/{gKey}/{logId}(expiry:null 무기한) · entryRoster/{id} 지급표시
+     → 한 번의 PATCH(multi-path)로 묶어 같이 성공/실패하게 한다 (print=silent 로 응답 본문 생략)
+   ═══════════════════════════════════════════════════════════ */
+let membersCache = null;        /* key → {name, stock} — 지급 버튼 누를 때 한 번만 읽는다 */
+let membersPromise = null;
+let payId = null;
+let payRoomChoice = null;
+let payMember = null;
+let pickNick = '';
+let pickShowAll = false;
+
+async function loadGameMembers(){
+  if(membersCache) return membersCache;
+  if(membersPromise) return membersPromise;
+  membersPromise = (async () => {
+    const r = await fetch(DB_ROOT + '/members.json', {cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    membersCache = (d && typeof d === 'object') ? d : {};
+    return membersCache;
+  })();
+  try{ return await membersPromise; }
+  finally{ membersPromise = null; }
+}
+/* 오락실 회원 이름 : 앞 * 만 떼고 비교 (★ 부계정은 그대로 둔다) */
+function gameNameNorm(s){ return String(s == null ? '' : s).replace(/^\*+/, '').trim(); }
+/* 초대자 → 순수 닉네임 : "에이스 @ace_id" · "아인찌@ain_chu_" → "에이스" · "아인찌" */
+function inviterNickOf(s){
+  let t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  if(!t) return '';
+  const at = t.indexOf('@');
+  if(at >= 0) t = t.slice(0, at);
+  return t.replace(/^[\*\s]+/, '').trim();
+}
+function gameMemberMatches(prefix, nick){
+  if(!nick || !membersCache) return [];
+  const target = prefix + nick;
+  return Object.keys(membersCache)
+    .filter(k => gameNameNorm(membersCache[k] && membersCache[k].name) === target)
+    .map(k => ({key:k, name: gameNameNorm(membersCache[k].name), stock: Number(membersCache[k] && membersCache[k].stock) || 0}));
+}
+/* 지급할 방 정하기 — 둘 다면 더 빨리 입장한 방 */
+function payRoomOf(e){
+  const L = e.likeDone ? timeStampOf(e.like, e.date) : null;
+  const C = e.commentDone ? timeStampOf(e.comment, e.date) : null;
+  if(!L && !C) return null;
+  if(L && C) return (L.ts <= C.ts) ? {gi:1, prefix:'좋아요', label:'좋아요'} : {gi:2, prefix:'댓글', label:'좋댓'};
+  if(L) return {gi:1, prefix:'좋아요', label:'좋아요'};
+  return {gi:2, prefix:'댓글', label:'좋댓'};
+}
+function payRow(e){
+  if(e.invitePaid){
+    const to = e.invitePaidTo ? ' (' + e.invitePaidTo + ')' : '';
+    const room = e.invitePaidRoom ? ' · ' + e.invitePaidRoom + '방' : '';
+    return '<div class="it-pay"><span class="paydone">🤝 초대주식 지급완료' + esc(to) + esc(room) + '</span></div>';
+  }
+  const room = payRoomOf(e);
+  if(!room) return '';
+  return '<div class="it-pay"><button type="button" class="paybtn" data-act="pay">🤝 초대주식 지급'
+    + ' <span class="pr">' + esc(room.label) + '방</span></button></div>';
+}
+
+async function openPay(id){
+  const e = rows[id];
+  if(!e) return;
+  if(e.invitePaid){ toast('이미 초대주식이 지급된 입장자예요'); return; }
+  const room = payRoomOf(e);
+  if(!room){ toast('좋아요·좋댓 입장을 먼저 체크해 주세요'); return; }
+  payId = id; payRoomChoice = room; payMember = null;
+  const nick = inviterNickOf(e.inviter);
+  if(!membersCache) toast('오락실 회원 명단을 불러오는 중…');
+  try{ await loadGameMembers(); }
+  catch(err){
+    console.warn('[entry] members load failed', err);
+    toast('오락실 회원 명단을 불러오지 못했어요');
+    return;
+  }
+  if(payId !== id) return;                  /* 불러오는 사이 다른 카드를 눌렀으면 무시 */
+  const hits = gameMemberMatches(room.prefix, nick);
+  if(hits.length === 1){ openPayConfirm(hits[0]); return; }
+  openPick(nick, room);                     /* 0명·2명 이상·초대자 공란 → 직접 선택 */
+}
+
+function openPayConfirm(m){
+  const e = rows[payId];
+  if(!e || !payRoomChoice) return;
+  payMember = m;
+  $('payDesc').innerHTML = '<b>' + esc(m.name) + '</b> 님에게 <b>1주</b> 지급<br>'
+    + '지금 ' + m.stock + '주 → ' + (m.stock + 1) + '주<br>'
+    + esc(payRoomChoice.label) + '방 입장 · 초대자 ' + esc(e.inviter || '—') + '<br>'
+    + '<span style="color:#2F7D65;font-weight:900">무기한 (만료 없음)</span>';
+  $('payOv').classList.add('on');
+}
+function closePay(){ $('payOv').classList.remove('on'); }
+
+async function confirmPay(){
+  const id = payId, room = payRoomChoice, m = payMember;
+  if(!id || !room || !m) return;
+  const e = rows[id];
+  if(!e){ closePay(); return; }
+  if(e.invitePaid){ closePay(); toast('이미 지급된 입장자예요'); return; }
+  const btn = $('payYes');
+  btn.disabled = true; btn.textContent = '지급 중…';
+  const gKey = m.key;
+  const gName = m.name;
+  const logId = 'inv' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  const now = Date.now();
+  const body = {};
+  body['members/' + gKey + '/stock'] = {'.sv': {increment: 1}};
+  body['stockLog/' + gKey + '/' + logId] = {
+    type:'give', amount:1, date:todayKST(), time:now,
+    memo:'초대 · ' + (e.nick || ''), reason:'초대', expiry:null, remaining:1
+  };
+  body['crew31/entryRoster/' + id] = {
+    invitePaid:true, invitePaidTo:gName, invitePaidRoom:room.label, invitePaidAt:now
+  };
+  try{
+    const res = await fetch(DB_ROOT + '/.json?print=silent', {
+      method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+    });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    e.invitePaid = true;
+    e.invitePaidTo = gName;
+    e.invitePaidRoom = room.label;
+    e.invitePaidAt = now;
+    rows[id] = e;
+    if(membersCache && membersCache[gKey]){
+      membersCache[gKey].stock = (Number(membersCache[gKey].stock) || 0) + 1;
+    }
+    closePay(); closePick();
+    payId = null; payMember = null; payRoomChoice = null;
+    render();
+    toast('🤝 ' + gName + ' 님에게 초대주식 1주 지급 완료 (무기한)');
+  }catch(err){
+    console.warn('[entry] pay failed', err);
+    toast('지급 실패 — 인터넷을 확인하고 다시 눌러 주세요');
+  }finally{
+    btn.disabled = false; btn.textContent = '지급';
+  }
+}
+
+/* 오락실 회원 검색·선택 모달 */
+function openPick(nick, room){
+  pickNick = nick || '';
+  pickShowAll = false;
+  if(room) payRoomChoice = room;
+  const sub = $('pickSub');
+  if(sub){
+    sub.textContent = (!pickNick ? '초대자가 비어 있어요' : '\'' + payRoomChoice.prefix + pickNick + '\' 회원을 정확히 1명 찾지 못했어요')
+      + ' · 지급할 회원을 눌러 주세요';
+  }
+  $('pickQ').value = '';
+  renderPick();
+  $('pickOv').classList.add('on');
+}
+function closePick(){ $('pickOv').classList.remove('on'); }
+function pickMembers(){
+  if(!membersCache || !payRoomChoice) return [];
+  const q = $('pickQ').value.trim().toLowerCase();
+  let arr = Object.keys(membersCache).map(k => ({
+    key:k, name: gameNameNorm(membersCache[k] && membersCache[k].name),
+    stock: Number(membersCache[k] && membersCache[k].stock) || 0
+  })).filter(x => x.name);
+  if(!pickShowAll) arr = arr.filter(x => x.name.indexOf(payRoomChoice.prefix) === 0);
+  if(q) arr = arr.filter(x => x.name.toLowerCase().indexOf(q) >= 0);
+  arr.sort((a,b) => String(a.name).localeCompare(String(b.name)));
+  return arr;
+}
+function renderPick(){
+  const box = $('pickList');
+  if(!box) return;
+  const arr = pickMembers();
+  const rowsHtml = arr.slice(0, 300).map(x =>
+    '<button type="button" class="pickrow" data-key="' + esc(x.key) + '">'
+    + '<span class="pk-n">' + esc(x.name) + '</span>'
+    + '<span class="pk-s">' + x.stock + '주</span>'
+    + '<span class="pk-tag">지급</span></button>').join('');
+  box.innerHTML = (arr.length
+      ? rowsHtml
+      : '<div class="pick-empty">조건에 맞는 회원이 없어요' + (pickShowAll ? '' : '<br>아래에서 전체 회원을 볼 수 있어요') + '</div>')
+    + '<button type="button" class="pk-more" id="pickMore">'
+    + (pickShowAll ? '방 회원만 보기' : '전체 회원 보기') + '</button>';
+  const more = $('pickMore');
+  if(more) more.onclick = () => { pickShowAll = !pickShowAll; renderPick(); };
 }
 
 /* ── 시작 ── */
