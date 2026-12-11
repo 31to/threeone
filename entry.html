@@ -629,7 +629,7 @@ input,textarea,select{font-size:16px;}
 const BASE = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261211-0320';
+const BUILD = '20261211-1010';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -646,6 +646,7 @@ let filter = 'all';
 let query = '';
 let editId = null;
 let delId = null;
+let addBusy = false;   /* 등록 저장 중 — 중복 클릭 방지 */
 let lastSync = 0;
 /* 정렬 순서 — 최신순(기본) / 오래된순, 선택은 localStorage에 저장 */
 const SORT_KEY = 'crew31EntrySort';
@@ -1160,8 +1161,38 @@ function setLeaveBtn(on){
   b.textContent = on ? '🚪 면접실 퇴장 완료' : '🚪 면접실 퇴장';
 }
 
+/* ── 중복 검사 (닉네임·아이디) ──
+   · 닉네임: 앞뒤 공백 제거 + 대소문자 무시
+   · 아이디: 앞뒤·중간 공백 제거 + 앞의 @ 유무 무시 + 대소문자 무시 (@kim = kim)
+   · 수정(saveEdit)에서는 자기 자신(editId)을 빼고 비교한다
+   · 겹치면 안내만 하고 DB에는 쓰지 않는다 */
+function normNick(v){ return String(v == null ? '' : v).trim().toLowerCase(); }
+function normHandle(v){ return String(v == null ? '' : v).trim().replace(/\s+/g,'').replace(/^@+/, '').toLowerCase(); }
+function findDup(nick, handle, exceptId){
+  const nk = normNick(nick), hd = normHandle(handle);
+  let nickDup = null, handleDup = null;
+  allEntries().forEach(e => {
+    if(exceptId && e._id === exceptId) return;
+    if(!nickDup && nk && normNick(e.nick) === nk) nickDup = e;
+    if(!handleDup && hd && normHandle(e.handle) === hd) handleDup = e;
+  });
+  return (nickDup || handleDup) ? {nickDup, handleDup} : null;
+}
+function dupMsg(d){
+  if(d.nickDup && d.handleDup) return '이미 등록된 닉네임·아이디입니다';
+  if(d.nickDup) return '이미 등록된 닉네임입니다';
+  return '이미 등록된 아이디입니다';
+}
+/* 중복이면 안내하고 어긋난 칸으로 포커스를 옮긴다 */
+function blockDup(d, nickField, handleField){
+  toast(dupMsg(d));
+  if(d.nickDup && nickField) $(nickField).focus();
+  else if(d.handleDup && handleField) $(handleField).focus();
+}
+
 /* ── 등록 ── */
 async function addEntry(){
+  if(addBusy) return;   /* 두 번 눌러도 한 번만 저장 */
   const date = $('aDate').value || todayKST();
   const nick = $('aNick').value.trim();
   let handle = $('aHandle').value.trim().replace(/\s+/g,'');
@@ -1171,8 +1202,8 @@ async function addEntry(){
   const want = readWants('a');
   if(!want.some(Boolean)){ toast('입장 희망 방을 하나 이상 골라 주세요'); return; }
 
-  const dup = allEntries().find(e => String(e.nick||'').trim() === nick);
-  if(dup) toast('같은 닉네임이 이미 있어요 — 재입장이면 그대로 추가돼요');
+  const dup = findDup(nick, handle, null);
+  if(dup){ blockDup(dup, 'aNick', 'aHandle'); return; }   /* 이미 있는 닉네임·아이디면 등록 안 됨 */
 
   const entry = {
     date,
@@ -1193,6 +1224,7 @@ async function addEntry(){
   };
   const id = newId();
   const btn = $('addBtn');
+  addBusy = true;
   btn.disabled = true; btn.textContent = '저장 중…';
   try{
     await putEntry(id, entry);
@@ -1214,6 +1246,7 @@ async function addEntry(){
     console.warn('[entry] add failed', err);
     toast('저장 실패 — 인터넷을 확인해 주세요');
   }finally{
+    addBusy = false;
     btn.disabled = false; btn.textContent = '＋ 명단에 추가';
   }
 }
@@ -1314,6 +1347,10 @@ async function saveEdit(){
   if(!nick){ toast('닉네임을 적어 주세요'); $('eNick').focus(); return; }
   let handle = $('eHandle').value.trim().replace(/\s+/g,'');
   if(handle && !handle.startsWith('@')) handle = '@' + handle;
+
+  /* 자기 자신(editId)을 뺀 다른 입장자와 겹치면 저장하지 않는다 */
+  const dup = findDup(nick, handle, editId);
+  if(dup){ blockDup(dup, 'eNick', 'eHandle'); return; }
 
   const want = readWants('e');
   const upd = {
