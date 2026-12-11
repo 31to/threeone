@@ -869,7 +869,7 @@ function timeStampOf(v, fallbackDate){
   const m = txt.match(/(\d{1,2}):(\d{2})/);
   const hh = m ? Math.min(23, parseInt(m[1],10)) : 0;
   const mi = m ? Math.min(59, parseInt(m[2],10)) : 0;
-  return {ts: Date.parse(d + 'T00:00:00Z') + (hh * 3600000 + mi * 60000), date: d, hh, mi};
+  return {ts: Date.parse(d + 'T00:00:00Z') + (hh * 3600000 + mi * 60000), date: d, hh, mi, hasTime: !!m};
 }
 
 /* ── 희망방 · 상태 계산 ── */
@@ -1883,14 +1883,19 @@ function gameMemberMatches(prefix, nick){
     .filter(k => gameNameNorm(membersCache[k] && membersCache[k].name) === target)
     .map(k => ({key:k, name: gameNameNorm(membersCache[k].name), stock: Number(membersCache[k] && membersCache[k].stock) || 0}));
 }
-/* 지급할 방 정하기 — 둘 다면 더 빨리 입장한 방 */
+/* 지급할 방 정하기 — 둘 다면 더 빨리 입장한 방(시각이 없는 한쪽이 있으면 시각이 있는 쪽) */
 function payRoomOf(e){
   const L = e.likeDone ? timeStampOf(e.like, e.date) : null;
   const C = e.commentDone ? timeStampOf(e.comment, e.date) : null;
+  const G1 = {gi:1, prefix:'좋아요', label:'좋아요'};
+  const G2 = {gi:2, prefix:'댓글', label:'좋댓'};
   if(!L && !C) return null;
-  if(L && C) return (L.ts <= C.ts) ? {gi:1, prefix:'좋아요', label:'좋아요'} : {gi:2, prefix:'댓글', label:'좋댓'};
-  if(L) return {gi:1, prefix:'좋아요', label:'좋아요'};
-  return {gi:2, prefix:'댓글', label:'좋댓'};
+  if(L && C){
+    if(L.hasTime !== C.hasTime) return L.hasTime ? G1 : G2;   /* 한쪽에 시각이 없으면 시각이 있는 방 */
+    return (L.ts <= C.ts) ? G1 : G2;
+  }
+  if(L) return G1;
+  return G2;
 }
 function payRow(e){
   if(e.invitePaid){
