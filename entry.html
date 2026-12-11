@@ -420,8 +420,11 @@ body{background-color:var(--bg);color:var(--text);
 .paydone{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:6px 10px;border:1px solid #C3DED1;
   border-radius:999px;background:#E6F2ED;color:#2F7D65;font-size:10.5px;font-weight:900;
   letter-spacing:-0.1px;line-height:1.4;word-break:break-all;}
-.payspent{display:inline-flex;align-items:center;padding:6px 10px;border:1px dashed #E7DAB4;border-radius:999px;
-  background:#F8F2DE;color:#8C6E22;font-size:10px;font-weight:800;letter-spacing:-0.1px;}
+.payspent{display:inline-flex;align-items:center;max-width:100%;padding:6px 10px;border:1px dashed #E7DAB4;border-radius:999px;
+  background:#F8F2DE;color:#8C6E22;font-size:10px;font-weight:800;letter-spacing:-0.1px;line-height:1.4;word-break:break-all;}
+.payspent.wait{border-color:#E7DAB4;background:#F8F2DE;color:#8C6E22;}
+.payspent.check{border-color:#DCE9E1;background:#F6FAF7;color:#7C8B82;}
+.payspent.hold{border-color:#EFCFC4;background:#FBEDE8;color:#B05138;}
 /* 오락실 회원 검색·선택 */
 .picklist{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-bottom:8px;}
 .pickrow{width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #DCE9E1;
@@ -695,7 +698,7 @@ const DB_ROOT = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedata
 const BASE = DB_ROOT + '/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261211-1030';
+const BUILD = '20261211-1045';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1839,6 +1842,9 @@ function exportCsv(){
    🤝 오락실 초대주식 지급 (좋아요·좋댓 입장 완료 대상 · 무기한)
    · 대상: likeDone 또는 commentDone 이 체크된 입장자 (맞팔만 있는 항목은 버튼 없음)
    · 방 우선순위: 둘 다 완료면 실제 입장 시간이 더 빠른 방, 하나만이면 그 방
+   · 지급 시점(2026-12-11 추가): 좋아요·좋댓 중 '가장 빠른 실제 입장일 + 14일'이 지나고
+     참여확인(✅)까지 있을 때만 버튼 활성화. 14일 전이면 ⏳ D-n 대기 배지,
+     14일이 지났어도 참여 기록이 없으면 ⏳ 지급 보류 배지로 클릭을 막는다.
    · 접두사: 좋아요 → '좋아요', 좋댓 → '댓글'
    · {접두사}{초대자닉네임} (예: 좋아요에이스) 이 오락실 members 에서 '정확히 1명'이면 확인 후 지급,
      0명·2명 이상·초대자 공란이면 엉뚱한 사람에게 자동 지급하지 않고 회원 검색·선택 모달을 띄운다.
@@ -1897,14 +1903,57 @@ function payRoomOf(e){
   if(L) return G1;
   return G2;
 }
+/* 지급 기준일 — 좋아요·좋댓 중 '가장 빠른 실제 입장일'
+   · 입장 시간에 날짜(12/08 15:06 등)가 적혀 있으면 그 날짜
+   · 날짜 없이 시각만(15:06) 있으면 면접실 입장일(e.date)
+   · 둘 다 입장했으면 더 빠른 쪽 하나 */
+function payBaseDate(e){
+  const list = [];
+  if(e.likeDone)    list.push(dateFromEntryTime(e.like) || e.date || '');
+  if(e.commentDone) list.push(dateFromEntryTime(e.comment) || e.date || '');
+  const v = list.filter(Boolean);
+  if(!v.length) return e.date || '';
+  return v.reduce((a, b) => (a <= b ? a : b));
+}
+/* 지급 버튼이 열리는 날 = 기준일 + 14일 */
+function payOpenDate(e){
+  const base = payBaseDate(e);
+  return base ? addDays(base, 14) : '';
+}
+/* 지급 버튼 상태
+   none  지급 대상 아님(좋아요·좋댓 입장 미완료) · done 지급완료
+   wait  기준일 + 14일 전 → ⏳ D-n 대기 배지(클릭 불가)
+   check 14일은 지났는데 참여기록을 아직 못 불러옴 → 잠시 뒤 다시
+   hold  14일은 지났지만 참여확인(✅)이 없음 → 지급 보류
+   ready 지급 가능 */
+function payStateOf(e, room){
+  if(e.invitePaid) return {k:'done'};
+  if(!room) return {k:'none'};
+  const open = payOpenDate(e);
+  if(!open) return {k:'none'};
+  const today = todayKST();
+  if(today < open) return {k:'wait', open, left: dayDiff(open, today)};
+  const p = participationOf(e);
+  if(p.kind === 'ok') return {k:'ready', open};
+  if(p.kind === 'unknown') return {k:'check', open};
+  return {k:'hold', open};
+}
 function payRow(e){
   if(e.invitePaid){
     const to = e.invitePaidTo ? ' (' + e.invitePaidTo + ')' : '';
-    const room = e.invitePaidRoom ? ' · ' + e.invitePaidRoom + '방' : '';
-    return '<div class="it-pay"><span class="paydone">🤝 초대주식 지급완료' + esc(to) + esc(room) + '</span></div>';
+    const roomE = e.invitePaidRoom ? ' · ' + e.invitePaidRoom + '방' : '';
+    return '<div class="it-pay"><span class="paydone">🤝 초대주식 지급완료' + esc(to) + esc(roomE) + '</span></div>';
   }
   const room = payRoomOf(e);
   if(!room) return '';
+  const st = payStateOf(e, room);
+  const open = esc(shortDate(st.open));
+  if(st.k === 'wait')
+    return '<div class="it-pay"><span class="payspent wait">⏳ 초대주식 D-' + String(st.left) + ' (' + open + '부터)</span></div>';
+  if(st.k === 'check')
+    return '<div class="it-pay"><span class="payspent check">⏳ 초대주식 · 참여기록 확인 중</span></div>';
+  if(st.k === 'hold')
+    return '<div class="it-pay"><span class="payspent hold">⏳ 참여 미확인 · 지급 보류 (' + open + '~)</span></div>';
   return '<div class="it-pay"><button type="button" class="paybtn" data-act="pay">🤝 초대주식 지급'
     + ' <span class="pr">' + esc(room.label) + '방</span></button></div>';
 }
@@ -1915,6 +1964,10 @@ async function openPay(id){
   if(e.invitePaid){ toast('이미 초대주식이 지급된 입장자예요'); return; }
   const room = payRoomOf(e);
   if(!room){ toast('좋아요·좋댓 입장을 먼저 체크해 주세요'); return; }
+  const st = payStateOf(e, room);
+  if(st.k === 'wait'){ toast('입장일 + 14일 뒤인 ' + shortDate(st.open) + '부터 지급할 수 있어요'); return; }
+  if(st.k === 'check'){ toast('참여기록을 확인하는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
+  if(st.k === 'hold'){ toast('14일이 지났지만 참여 기록이 없어 지급을 보류했어요'); return; }
   payId = id; payRoomChoice = room; payMember = null;
   const nick = inviterNickOf(e.inviter);
   if(!membersCache) toast('오락실 회원 명단을 불러오는 중…');
@@ -1948,6 +2001,9 @@ async function confirmPay(){
   const e = rows[id];
   if(!e){ closePay(); return; }
   if(e.invitePaid){ closePay(); toast('이미 지급된 입장자예요'); return; }
+  if(payStateOf(e, room).k !== 'ready'){
+    closePay(); toast('지급 조건을 다시 확인해 주세요 (입장일 + 14일 · 참여확인)'); return;
+  }
   const btn = $('payYes');
   btn.disabled = true; btn.textContent = '지급 중…';
   const gKey = m.key;
