@@ -402,13 +402,18 @@ body{background-color:var(--bg);color:var(--text);
 .sheet{box-shadow:0 -8px 40px rgba(36,80,62,0.20);}
 .dlg-btns .yes{box-shadow:0 5px 14px rgba(47,125,101,0.30);}
 .toast{box-shadow:0 10px 24px rgba(20,35,28,0.28);}
-/* ═══════════ 📊 참여기록 배지 (인트라넷 출석부 연동) ═══════════ */
+/* ═══════════ 📊 참여기록 배지 (인트라넷 출석부 연동) ═══════════
+   · 좋아요·댓글을 각각 따로 띄운다 (2026-12-11). 둘 다 있으면 한 줄에 나란히.
+   · ✅ 좋아요 (12/08) / ⏳ 좋아요 대기 / ⏳ 좋아요 미참여  ·  댓글도 같은 형태 */
+.it-parts{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:7px;}
+.it-parts .it-part{margin-top:0;}
 .it-part{display:inline-flex;align-items:center;gap:5px;max-width:100%;margin-top:7px;padding:5px 10px;
   border:1px solid #C3DED1;border-radius:9px;background:#EAF7EF;color:#2F7D65;
   font-size:10.5px;font-weight:900;letter-spacing:-0.2px;line-height:1.4;word-break:break-all;}
 .it-part .pc{font-weight:800;color:#256B55;font-variant-numeric:tabular-nums;}
 .it-part.wait{border-color:#E7DAB4;background:#F8F2DE;color:#8C6E22;}
 .it-part.over{border-color:#EFCFC4;background:#FBEDE8;color:#B05138;}
+.it-part.pending{border-color:#DCE9E1;background:#F6FAF7;color:#7C8B82;}
 
 /* ═══════════ 🤝 오락실 초대주식 지급 ═══════════ */
 .it-pay{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px;}
@@ -698,7 +703,7 @@ const DB_ROOT = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedata
 const BASE = DB_ROOT + '/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261211-1045';
+const BUILD = '20261211-1320';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -966,8 +971,8 @@ function renderWaitBox(){
    ═══════════════════════════════════════════════════════════ */
 const ATT_BASE = DB_ROOT + '/crew31/attendance';
 const ATT_ROOMS = [
-  {gi:1, key:'like',    name:'좋아요'},
-  {gi:2, key:'comment', name:'좋댓'}
+  {gi:1, key:'like',    done:'likeDone',    part:'좋아요'},
+  {gi:2, key:'comment', done:'commentDone', part:'댓글'}
 ];
 const attCache = {1:{}, 2:{}};            /* gi → { 월요일키: {이름:{날짜:값}} } */
 const attState = {1:'idle', 2:'idle'};    /* idle·loading·ready·error */
@@ -981,7 +986,7 @@ function attAnchorDates(e){
   const out = [];
   if(e.date) out.push(e.date);
   ATT_ROOMS.forEach(r => {
-    if(!w[r.gi - 1]) return;
+    if(!w[r.gi - 1] && !e[r.done]) return;   /* 희망했거나 실제 입장한 방의 날짜는 모두 본다 */
     out.push(dateFromEntryTime(e[r.key]) || e.date || '');
   });
   return out.filter(Boolean);
@@ -1075,38 +1080,39 @@ function firstAttHit(gi, names, fromDate, toDate){
   }
   return null;
 }
-/* 카드에 띄울 참여 상태 */
-function participationOf(e){
-  const w = wantsOf(e);
-  const names = attNameCands(e.nick);
+/* 한 방의 참여 상태 (2026-12-11 — 좋아요·댓글을 따로 판정)
+   기준일 = 그 방 실제 입장 시간의 날짜, 없으면 면접실 입장일
+   k: ok 참여(가장 빠른 참여일) / wait 14일 전 / over 14일 경과 미참여
+      unknown 출석부를 아직 못 읽음 / none 기준일 없음 */
+function roomPartOf(e, r){
+  if(attState[r.gi] !== 'ready') return {k:'unknown'};
+  const base = dateFromEntryTime(e[r.key]) || e.date || '';
+  if(!base) return {k:'none'};
   const today = todayKST();
-  const rooms = [];
-  let first = '';
-  let unknown = false;
-  ATT_ROOMS.forEach(r => {
-    if(!w[r.gi - 1]) return;
-    if(attState[r.gi] !== 'ready'){ unknown = true; return; }
-    const from = dateFromEntryTime(e[r.key]) || e.date || '';
-    const hit = firstAttHit(r.gi, names, from, today);
-    if(hit){
-      rooms.push(r.name);
-      if(!first || hit.date < first) first = hit.date;
-    }
-  });
-  if(rooms.length) return {kind:'ok', date:first, rooms};
-  if(unknown) return {kind:'unknown'};
-  const due = e.date ? addDays(e.date, 14) : '';
-  return {kind: (due && today > due) ? 'over' : 'wait'};
+  const hit = firstAttHit(r.gi, attNameCands(e.nick), base, today);
+  if(hit) return {k:'ok', date:hit.date, base:base};
+  const open = addDays(base, 14);
+  return {k: (today > open) ? 'over' : 'wait', base:base, open:open};
 }
-function partChip(e){
+/* 카드에 띄울 참여 배지 — 좋아요(g1)·댓글(g2) 각각 따로, 둘 다 있으면 나란히
+   · 표시 대상: 그 방을 희망했거나(wantG1/wantG2) 실제 입장한(likeDone/commentDone) 항목
+   · 맞팔만 희망한 카드에는 배지 없음 */
+function partChips(e){
   const w = wantsOf(e);
-  if(!w[0] && !w[1]) return '';                 /* 좋아요·좋댓 희망자가 아니면 표시하지 않음 */
-  const p = participationOf(e);
-  if(p.kind === 'unknown') return '';
-  if(p.kind === 'ok')
-    return '<div class="it-part">✅ 참여확인 <span class="pc">(' + esc(shortDate(p.date)) + ' · ' + esc(p.rooms.join('·')) + ')</span></div>';
-  if(p.kind === 'over') return '<div class="it-part over">⏳ 미참여 (14일 경과)</div>';
-  return '<div class="it-part wait">⏳ 참여 대기</div>';
+  const out = [];
+  ATT_ROOMS.forEach(r => {
+    if(!w[r.gi - 1] && !e[r.done]) return;
+    const p = roomPartOf(e, r);
+    if(p.k === 'ok')
+      out.push('<span class="it-part">✅ ' + r.part + ' <span class="pc">(' + esc(shortDate(p.date)) + ')</span></span>');
+    else if(p.k === 'over')
+      out.push('<span class="it-part over">⏳ ' + r.part + ' 미참여</span>');
+    else if(p.k === 'wait')
+      out.push('<span class="it-part wait">⏳ ' + r.part + ' 대기</span>');
+    else if(p.k === 'unknown')
+      out.push('<span class="it-part pending">⏳ ' + r.part + ' 확인 중</span>');
+  });
+  return out.length ? '<div class="it-parts">' + out.join('') + '</div>' : '';
 }
 
 function stateOf(e){
@@ -1787,7 +1793,7 @@ function renderList(){
         <span class="badge ${st.k}">${st.label}</span>
       </div>
       <div class="it-sub">${sub}</div>
-      ${partChip(e)}
+      ${partChips(e)}
       ${e.inviter ? `<div class="it-iv"><span class="ivk">초대자</span> <b>${esc(e.inviter)}</b></div>` : ''}
       <div class="rooms">${GROUPS.map((g,k) => roomChip(e, g, k)).join('')}</div>
       ${payRow(e)}
@@ -1841,10 +1847,10 @@ function exportCsv(){
 /* ═══════════════════════════════════════════════════════════
    🤝 오락실 초대주식 지급 (좋아요·좋댓 입장 완료 대상 · 무기한)
    · 대상: likeDone 또는 commentDone 이 체크된 입장자 (맞팔만 있는 항목은 버튼 없음)
-   · 방 우선순위: 둘 다 완료면 실제 입장 시간이 더 빠른 방, 하나만이면 그 방
-   · 지급 시점(2026-12-11 추가): 좋아요·좋댓 중 '가장 빠른 실제 입장일 + 14일'이 지나고
-     참여확인(✅)까지 있을 때만 버튼 활성화. 14일 전이면 ⏳ D-n 대기 배지,
-     14일이 지났어도 참여 기록이 없으면 ⏳ 지급 보류 배지로 클릭을 막는다.
+   · 방 우선순위(2026-12-11 보정): 실제 참여기록이 있는 방을 먼저 고른다.
+     한쪽만 참여면 그 방(입장이 느렸어도), 둘 다 참여면 입장 시간이 빠른 방, 어느 쪽도 참여가 없으면 입장이 빠른 방.
+   · 지급 시점: '지급될 방의 실제 입장일 + 14일'이 지나고 그 방의 참여확인(✅)까지 있을 때만 버튼 활성화.
+     14일 전이면 ⏳ D-n 대기 배지, 14일이 지났어도 참여 기록이 없으면 ⏳ 지급 보류 배지로 클릭을 막는다.
    · 접두사: 좋아요 → '좋아요', 좋댓 → '댓글'
    · {접두사}{초대자닉네임} (예: 좋아요에이스) 이 오락실 members 에서 '정확히 1명'이면 확인 후 지급,
      0명·2명 이상·초대자 공란이면 엉뚱한 사람에게 자동 지급하지 않고 회원 검색·선택 모달을 띄운다.
@@ -1889,31 +1895,50 @@ function gameMemberMatches(prefix, nick){
     .filter(k => gameNameNorm(membersCache[k] && membersCache[k].name) === target)
     .map(k => ({key:k, name: gameNameNorm(membersCache[k].name), stock: Number(membersCache[k] && membersCache[k].stock) || 0}));
 }
-/* 지급할 방 정하기 — 둘 다면 더 빨리 입장한 방(시각이 없는 한쪽이 있으면 시각이 있는 쪽) */
-function payRoomOf(e){
-  const L = e.likeDone ? timeStampOf(e.like, e.date) : null;
-  const C = e.commentDone ? timeStampOf(e.comment, e.date) : null;
-  const G1 = {gi:1, prefix:'좋아요', label:'좋아요'};
-  const G2 = {gi:2, prefix:'댓글', label:'좋댓'};
-  if(!L && !C) return null;
-  if(L && C){
-    if(L.hasTime !== C.hasTime) return L.hasTime ? G1 : G2;   /* 한쪽에 시각이 없으면 시각이 있는 방 */
-    return (L.ts <= C.ts) ? G1 : G2;
-  }
-  if(L) return G1;
-  return G2;
+/* 지급할 방 정하기 (2026-12-11 소윤님 규칙 — '참여한 방' 우선)
+   · 한쪽만 입장 완료 → 그 방
+   · 둘 다 입장 완료 + 한쪽만 참여기록 있음 → (입장이 느렸더라도) 참여한 방
+   · 둘 다 입장 완료 + 둘 다 참여기록 있음 → 입장 시각이 더 빠른 방
+   · 둘 다 입장 완료 + 참여기록 없음(또는 참여기록 미로딩) → 입장 시각이 더 빠른 방(지급은 보류·확인 중으로 막힘) */
+const PAY_ROOMS = [
+  {gi:1, key:'like',    done:'likeDone',    prefix:'좋아요', label:'좋아요'},
+  {gi:2, key:'comment', done:'commentDone', prefix:'댓글',   label:'댓글'}
+];
+/* 그 방의 실제 입장 시각 — 입장 체크가 없으면 null */
+function payTimeOf(e, r){
+  if(!e[r.done]) return null;
+  return timeStampOf(e[r.key], e.date);
 }
-/* 지급 기준일 — 좋아요·좋댓 중 '가장 빠른 실제 입장일'
-   · 입장 시간에 날짜(12/08 15:06 등)가 적혀 있으면 그 날짜
-   · 날짜 없이 시각만(15:06) 있으면 면접실 입장일(e.date)
-   · 둘 다 입장했으면 더 빠른 쪽 하나 */
+/* 주어진 방들 중 입장 시각이 더 빠른 방 (한쪽에 시각이 없으면 시각이 있는 방) */
+function earliestRoomOf(e, list){
+  if(!list.length) return null;
+  const withT = list.map(r => ({r, t: payTimeOf(e, r)})).filter(x => x.t);
+  if(withT.length === 1) return withT[0].r;
+  if(withT.length === 2){
+    if(withT[0].t.hasTime !== withT[1].t.hasTime) return (withT[0].t.hasTime ? withT[0] : withT[1]).r;
+    return (withT[0].t.ts <= withT[1].t.ts) ? withT[0].r : withT[1].r;
+  }
+  return list[0];
+}
+function payRoomOf(e){
+  const done = PAY_ROOMS.filter(r => e[r.done]);
+  if(!done.length) return null;
+  if(done.length === 1) return done[0];
+  if(attState[1] === 'ready' && attState[2] === 'ready'){
+    const part = done.filter(r => roomPartOf(e, r).k === 'ok');
+    if(part.length === 1) return part[0];            /* 참여한 쪽 방으로 자동 선택 */
+    if(part.length === 2) return earliestRoomOf(e, part);
+  }
+  return earliestRoomOf(e, done);
+}
+/* 지급 기준일 — '지급될 방'의 실제 입장일
+   · 참여기록이 아직 없어 방이 정해지지 않았으면 둘 중 빠른 입장일(=최초 입장일)
+   · 입장 시간에 날짜(12/08 15:06 등)가 적혀 있으면 그 날짜, 시각만(15:06)이면 면접실 입장일(e.date) */
 function payBaseDate(e){
-  const list = [];
-  if(e.likeDone)    list.push(dateFromEntryTime(e.like) || e.date || '');
-  if(e.commentDone) list.push(dateFromEntryTime(e.comment) || e.date || '');
-  const v = list.filter(Boolean);
-  if(!v.length) return e.date || '';
-  return v.reduce((a, b) => (a <= b ? a : b));
+  const room = payRoomOf(e);
+  const d = room ? (dateFromEntryTime(e[room.key]) || e.date || '') : '';
+  if(d) return d;
+  return e.date || '';
 }
 /* 지급 버튼이 열리는 날 = 기준일 + 14일 */
 function payOpenDate(e){
@@ -1933,9 +1958,9 @@ function payStateOf(e, room){
   if(!open) return {k:'none'};
   const today = todayKST();
   if(today < open) return {k:'wait', open, left: dayDiff(open, today)};
-  const p = participationOf(e);
-  if(p.kind === 'ok') return {k:'ready', open};
-  if(p.kind === 'unknown') return {k:'check', open};
+  const p = roomPartOf(e, room);
+  if(p.k === 'ok') return {k:'ready', open};
+  if(p.k === 'unknown' || p.k === 'none') return {k:'check', open};
   return {k:'hold', open};
 }
 function payRow(e){
