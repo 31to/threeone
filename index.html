@@ -1536,7 +1536,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261208-2250';
+const APP_VERSION = '20261212-2250';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -6652,6 +6652,12 @@ async function renderVoteCard(vid,v){
   const _chosenIdx = (_pendIdx!==undefined) ? _pendIdx : myVote;
   const myOptText = (_chosenIdx!==undefined && _chosenIdx!==null) ? (opts[_chosenIdx]||'') : '';
   const isTupide = myOptText.toLowerCase().includes('투피드') || myOptText.includes('두배');
+  // ★ 링크 입력칸 노출 조건 (2026-12-12)
+  //  ① 아직 선택한 항목이 없으면 숨김 ② 노피드(재능기부)·봉사(열정페이)는 링크가 필요 없어 숨김
+  //  → 링크가 필요한 선택지(참여·연차·당직·투피드 등)를 고른 뒤에만 입력칸/제출 버튼이 보인다.
+  const _isBonusChoice = _voteOptIsBonusText(myOptText);
+  const _hasChoice = (_chosenIdx!==undefined && _chosenIdx!==null && myOptText!=='');
+  const _showLinkInput = canSubmitLink && _hasChoice && !_isBonusChoice;
 
   if(!isEndVote){
   html+=`<div style="border-top:1px solid var(--border);margin-top:10px;padding-top:10px">`;
@@ -6774,7 +6780,7 @@ async function renderVoteCard(vid,v){
   const _lk = kk => !!(v.links && kk && (v.links[kk]||v.links[kk+'_1']||v.links[kk+'_2']));
   const _alreadySubmittedLink = _lk(_myLinkKey) || _lk(_legacyLinkKey);
   const _hasLink2 = !!(v.links && ((v.links[_myLinkKey+'_2']) || (_legacyLinkKey && v.links[_legacyLinkKey+'_2'])));
-  if(canSubmitLink && _alreadySubmittedLink && !isAdmin){
+  if(_showLinkInput && _alreadySubmittedLink && !isAdmin){
     if(isTupide && !_hasLink2){
       // 투피드로 변경 — 1번 링크는 제출완료(잠금), 2번 링크칸만 추가 입력
       const _l1 = (v.links && (v.links[_myLinkKey+'_1']||v.links[_myLinkKey]||(_legacyLinkKey&&(v.links[_legacyLinkKey+'_1']||v.links[_legacyLinkKey])))) || {};
@@ -6789,7 +6795,7 @@ async function renderVoteCard(vid,v){
     } else {
       html+=`<div style="margin-top:10px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--text2);font-weight:800;line-height:1.6">🔒 링크 제출 완료❗️<div style="font-weight:500;color:var(--text3);font-size:12px;margin-top:6px">오타로 수정이 필요한 경우<br>채팅창에 인사팀을 소환해 주세요.</div><div style="font-weight:600;color:var(--text2);font-size:11px;margin-top:8px">※ 제출 후 링크 및 게시물 변경은 불가능합니다.</div></div>`;
     }
-  } else if(canSubmitLink){
+  } else if(_showLinkInput){
     // 드랍박스 제거 — 위에서 고른 선택지로 링크칸 자동 결정 (투피드면 2칸)
     html+=`<div style="margin-top:10px">`;
     html+=`<input id="linkId_${vid}" class="linkfield" placeholder="인스타그램 아이디 (예: narin_a.to)" style="width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:2px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text);outline:none">`;
@@ -6807,6 +6813,12 @@ async function renderVoteCard(vid,v){
     }
     html+=`<button onclick="submitVote('${vid}')" style="width:100%;padding:11px;background:var(--accent);color:white;border:none;border-radius:8px;font-size:14px;font-weight:800;cursor:pointer">✅ 투표 제출</button>`;
     html+=`</div>`;
+  } else if(canSubmitLink && !_hasChoice){
+    // 아직 아무 선택도 안 함 → 링크 입력칸 자체를 띄우지 않는다
+    html+=`<div style="margin-top:10px;background:var(--surface2);border:1px dashed var(--border);border-radius:10px;padding:11px 12px;font-size:12px;color:var(--text3);font-weight:700;line-height:1.5">👉 위에서 오늘 선택지를 먼저 골라주세요<div style="font-weight:500;font-size:11px;margin-top:3px">참여·연차·당직·투피드를 고르면 링크 입력칸이 나타나요</div></div>`;
+  } else if(canSubmitLink && _isBonusChoice){
+    // 노피드·봉사 → 링크 제출이 필요 없는 선택
+    html+=`<div style="margin-top:10px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:11px 12px;font-size:12px;color:var(--text2);font-weight:800;line-height:1.5">🔗 링크 제출 없이 저장됐어요<div style="font-weight:500;color:var(--text3);font-size:11px;margin-top:3px">재능기부(노피드)·열정페이(봉사)는 링크가 필요 없어요</div></div>`;
   }
   // 관리자 일괄복사 + 댓글
   if(sortedLinks.length>0){
@@ -6933,6 +6945,16 @@ async function submitVoteLinkNew(vid, silent, preData){
   // ★계정 섞임 방지★ 링크 키 = 응답(castVote)의 myKey와 '반드시 동일'하게 CU.name 기준.
   //   예전엔 CU.key로 저장해서, 부계★ 세션인데 key가 본계로 잡히면 링크만 본계 슬롯으로 새어 계정이 섞였음.
   let key=CU?.name||CU?.key||'admin';
+  // ★ 노피드(재능기부)·봉사(열정페이) 상태면 링크 저장 즉시 차단 — DB에 쓰기 직전 재확인
+  //   (선택지를 노피드로 바꿔놓고 링크만 남는 불일치를 원천 차단)
+  {
+    const _vNow = await dbGet(`votes/${vid}`);
+    if(_voteIsBonusState(_vNow, vid, key)){
+      try{ console.warn('[vote] 노피드·봉사 상태 → 링크 저장 차단', vid, key); }catch(e){}
+      if(!silent) showBigAlert('🚫','링크를 저장하지 않았어요','지금 선택은 재능기부(노피드) 또는\n열정페이(봉사) 상태예요.\n\n이 선택은 링크 제출이 필요 없어요.');
+      return false;
+    }
+  }
   // preData가 있으면 DOM 대신 그 값을 사용 (castVote가 화면을 다시 그려도 안전)
   const type = preData ? (preData.type||'normal') : (document.getElementById(`linkType_${vid}`)?.value||'normal');
   const linkId = preData ? (preData.id||'') : (document.getElementById(`linkId_${vid}`)?.value.trim()||'');
@@ -6981,6 +7003,15 @@ async function submitVoteLink(vid, isTupide=false){
   // ★계정 섞임 방지★ 링크 키 = 응답(castVote)의 myKey와 '반드시 동일'하게 CU.name 기준.
   //   예전엔 CU.key로 저장해서, 부계★ 세션인데 key가 본계로 잡히면 링크만 본계 슬롯으로 새어 계정이 섞였음.
   let key=CU?.name||CU?.key||'admin';
+  // ★ 노피드(재능기부)·봉사(열정페이) 상태면 링크 저장 차단
+  {
+    const _vNow = await dbGet(`votes/${vid}`);
+    if(_voteIsBonusState(_vNow, vid, key)){
+      try{ console.warn('[vote] 노피드·봉사 상태 → 링크 저장 차단(legacy)', vid, key); }catch(e){}
+      showBigAlert('🚫','링크를 저장하지 않았어요','지금 선택은 재능기부(노피드) 또는\n열정페이(봉사) 상태예요.\n\n이 선택은 링크 제출이 필요 없어요.');
+      return;
+    }
+  }
   const linkId=document.getElementById(`linkId_${vid}`)?.value.trim()||'';
   const displayNick = linkId || nick;
   if(isTupide){
@@ -7011,6 +7042,11 @@ async function submitVoteLink(vid, isTupide=false){
 
 // 투피드 변경 시 2번째 링크만 추가 제출 (1번은 잠금 유지)
 async function submitTupide2(vid){
+  if(!_voteBusyTry(vid)){ showToast('⏳ 처리 중이에요 — 잠시만 기다려 주세요'); return; }
+  try{ return await _submitTupide2Inner(vid); }
+  finally{ _voteBusyEnd(vid); }
+}
+async function _submitTupide2Inner(vid){
   // 📢 관리자 개인 알림 잠금 — 확인 전까지 링크 제출 불가
   if(CU?.role!=='admin' && (await _mnBlockIfLocked())) return;
   const nick=CU?.name||'';
@@ -8454,13 +8490,180 @@ function dismissGroupRestrictPopup(){
   if(el) el.style.display = 'none';
 }
 
+// ══════════ 투표 제출 안전장치 (2026-12-12) ══════════
+// ① 선택지가 노피드(재능기부)·봉사(열정페이)인지 — 링크가 필요 없는 선택
+function _voteOptIsBonusText(t){
+  t = String(t||'').toLowerCase();
+  return t.includes('봉사')||t.includes('열정페이')||t.includes('노피드')||t.includes('재능기부');
+}
+// ② 지금 이 투표에서 내 선택이 노피드·봉사 상태인지 (저장된 응답 + 화면 임시선택 둘 다)
+function _voteIsBonusState(v, vid, key){
+  try{
+    const opts = (v && v.options) || [];
+    const ri = (v && v.responses) ? v.responses[key] : undefined;
+    if(ri!==undefined && ri!==null && _voteOptIsBonusText(opts[ri])) return true;
+    const pi = (window._pendingVote && vid && window._pendingVote[vid]!==undefined) ? window._pendingVote[vid] : undefined;
+    if(pi!==undefined && pi!==null && _voteOptIsBonusText(opts[pi])) return true;
+  }catch(e){}
+  return false;
+}
+// ③ vid 단위 실행 잠금 — 선택지 클릭(노피드 즉시저장)과 [투표 제출]이 겹치지 않게
+function _voteBusyTry(vid){
+  window._voteBusy = window._voteBusy || {};
+  const now = Date.now();
+  const cur = window._voteBusy[vid];
+  if(cur && (now-cur) < 10000) return false;      // 진행 중 (10초 지나면 풀린 것으로 간주 — 영구잠김 방지)
+  window._voteBusy[vid] = now;
+  return true;
+}
+function _voteBusyEnd(vid){
+  try{ if(window._voteBusy) delete window._voteBusy[vid]; }catch(e){}
+}
+// ④ 출석부 키 — recordAttendance()와 같은 규칙으로 계산
+function _voteAttKey(v, myKey){
+  try{
+    const gid = v && v.group;
+    if(!gid || gid==='all' || !v.date || !myKey) return null;
+    const isStart = (v.title||'').includes('시작')||(v.title||'').includes('출근');
+    const isEnd = !isStart && ((v.title||'').includes('완료')||(v.title||'').includes('퇴근')||(v.title||'').includes('마감')||v.imageUpload);
+    if(!isStart && !isEnd) return null;
+    let date = v.date;
+    const m = (v.title||'').match(/(\d+)월\s*(\d+)일/);
+    if(m) date = `${new Date().getFullYear()}-${String(m[1]).padStart(2,'0')}-${String(m[2]).padStart(2,'0')}`;
+    return `attendance/${gid}/${getWeekKey(date)}/${myKey}/${date}`;
+  }catch(e){ return null; }
+}
+// ⑤ 오락실 키(★부계정 대응) — 롤백 때 연차 차감을 되돌릴 회원 찾기
+async function _gameKeyForRollback(myKey, gid){
+  try{
+    const k = await _gameKeyFor(myKey, gid);
+    if(k) return k;
+    const gm = await gameGet('members');
+    const bare = String(myKey||'').replace(/^[★*]/,'');
+    if(gm && bare){
+      const hit = Object.entries(gm).find(([kk,m])=>{ const clean=(m.name||'').replace(/^\*/,''); return clean===bare||clean==='★'+bare||clean.endsWith('★'+bare); });
+      if(hit) return hit[0];
+    }
+  }catch(e){}
+  return null;
+}
+// ⑥ castVote 직전 상태 기록 — 링크 저장이 실패하면 이 상태로 되돌린다
+async function _voteSnapState(vid, v, myKey, optIdx){
+  const snap = { vid, myKey, group:(v&&v.group)||'', usedDate:(getTitleDate(v)||todayStr), optIdx,
+                 resp:undefined, respHas:false, time:null, attKey:null, att:undefined, attHas:false,
+                 leaveUsed:undefined, leaveHad:false, endVid:null, endResp:undefined, endRespHas:false,
+                 endImgChk:false, endImg:undefined, endImgHas:false,
+                 wasTupide:false, links:{} };
+  try{
+    const _r = await dbGet(`votes/${vid}/responses/${myKey}`);
+    snap.resp = _r; snap.respHas = (_r!==undefined && _r!==null);
+    snap.time = await dbGet(`votes/${vid}/responseTimes/${myKey}`);
+    snap.attKey = _voteAttKey(v, myKey);
+    if(snap.attKey){ const _a = await dbGet(snap.attKey); snap.att = _a; snap.attHas = (_a!==undefined && _a!==null); }
+    const _lu = await dbGet(`votes/${vid}/leaveUsed/${myKey}`);
+    snap.leaveUsed = _lu; snap.leaveHad = (_lu!==undefined && _lu!==null);
+    // 투피드였다가 바뀌는 경우 castVote가 내 링크를 지운다 → 원래 링크도 기록
+    const _prevIdx = (v && v.responses) ? v.responses[myKey] : undefined;
+    const _prevTxt = (_prevIdx!==undefined && _prevIdx!==null) ? ((v.options||[])[_prevIdx]||'').toLowerCase() : '';
+    snap.wasTupide = _prevTxt.includes('투피드')||_prevTxt.includes('두배');
+    if(snap.wasTupide){
+      for(const kk of [myKey, myKey+'_1', myKey+'_2']){
+        const _l = await dbGet(`votes/${vid}/links/${kk}`);
+        if(_l!==undefined && _l!==null) snap.links[kk]=_l;
+      }
+    }
+    // 연차 선택 → castVote가 같은 날 '완료' 투표에도 기록한다 → 그 값도 기록
+    const _oTxt = ((v.options||[])[optIdx]||'').toLowerCase();
+    const _isLeave = _oTxt.includes('프패')||_oTxt.includes('연차')||_oTxt.includes('프리패스');
+    if(_isLeave){
+      const _all = await dbGetVotesForGroup(snap.group);
+      const _td = getTitleDate(v);
+      const _ev = Object.entries(_all||{}).find(([k,sv])=>sv && !sv.deleted && sv.group===snap.group && (sv.title||'').includes('완료') && getTitleDate(sv)===_td);
+      if(_ev){
+        snap.endVid = _ev[0];
+        const _er = await dbGet(`votes/${_ev[0]}/responses/${myKey}`);
+        snap.endResp = _er; snap.endRespHas = (_er!==undefined && _er!==null);
+        if(_ev[1] && _ev[1].imageUpload){
+          snap.endImgChk = true;
+          const _ei = await dbGet(`votes/${_ev[0]}/images/${myKey}`);
+          snap.endImg = _ei; snap.endImgHas = (_ei!==undefined && _ei!==null);
+        }
+      }
+    }
+  }catch(e){ console.warn('vote snapshot', e); }
+  return snap;
+}
+// ⑦ 롤백 — 방금 저장한 응답·출석·연차차감을 castVote 전 상태로 되돌린다
+async function _voteRollbackCast(snap){
+  if(!snap) return false;
+  const { vid, myKey } = snap;
+  let ok = true;
+  try{
+    if(snap.respHas) await dbSet(`votes/${vid}/responses/${myKey}`, snap.resp);
+    else await dbDelete(`votes/${vid}/responses/${myKey}`);
+    if(snap.time!==undefined && snap.time!==null) await dbSet(`votes/${vid}/responseTimes/${myKey}`, snap.time);
+    else await dbDelete(`votes/${vid}/responseTimes/${myKey}`);
+    if(snap.attKey){
+      if(snap.attHas) await dbSet(snap.attKey, snap.att);
+      else await dbDelete(snap.attKey);
+    }
+    // 연차 자동기록 되돌리기 (완료 투표 응답/이미지)
+    if(snap.endVid){
+      if(snap.endRespHas) await dbSet(`votes/${snap.endVid}/responses/${myKey}`, snap.endResp);
+      else await dbDelete(`votes/${snap.endVid}/responses/${myKey}`);
+      if(snap.endImgChk){
+        if(snap.endImgHas) await dbSet(`votes/${snap.endVid}/images/${myKey}`, snap.endImg);
+        else await dbDelete(`votes/${snap.endVid}/images/${myKey}`);
+      }
+    }
+    // 링크가 지워졌으면 복구 (투피드였다가 바뀐 경우)
+    if(snap.wasTupide){
+      for(const kk of Object.keys(snap.links||{})){
+        try{ await dbSet(`votes/${vid}/links/${kk}`, snap.links[kk]); }catch(e){ ok=false; }
+      }
+    }
+    // 연차 차감 되돌리기 — castVote가 남긴 leaveUsed 기록을 기준으로
+    const _luNow = await dbGet(`votes/${vid}/leaveUsed/${myKey}`);
+    if(!snap.leaveHad && _luNow){
+      const gmKey = await _gameKeyForRollback(myKey, snap.group);
+      if(gmKey){
+        if(_luNow==='manual'){
+          const cur = await gameGet(`memberLeave/${gmKey}`) || 0;
+          await gameSet(`memberLeave/${gmKey}`, Number(cur)+1);
+          try{ await gamePush(`leaveLog/${gmKey}`,{type:'give',amount:1,date:snap.usedDate,memo:'투표 링크 저장 실패 롤백',time:Date.now()}); }catch(e){}
+        } else if(_luNow==='prize'){
+          const prizesRaw = await gameGet(`memberPrizes/${gmKey}`);
+          if(Array.isArray(prizesRaw)){
+            const idx = prizesRaw.findIndex(p=>p&&p.deducted&&(p.name||'').includes('연차')&&p.usedDate===snap.usedDate);
+            if(idx>=0){ const arr=[...prizesRaw]; arr[idx]={...arr[idx],deducted:false,usedDate:null}; await gameSet(`memberPrizes/${gmKey}`,arr); }
+          } else if(prizesRaw){
+            const found = Object.entries(prizesRaw).find(([k,p])=>p&&p.deducted&&(p.name||'').includes('연차')&&p.usedDate===snap.usedDate);
+            if(found){ await gameSet(`memberPrizes/${gmKey}/${found[0]}/deducted`,false); await gameSet(`memberPrizes/${gmKey}/${found[0]}/usedDate`,null); }
+          }
+        }
+      }
+      await dbDelete(`votes/${vid}/leaveUsed/${myKey}`);
+    } else if(snap.leaveHad){
+      await dbSet(`votes/${vid}/leaveUsed/${myKey}`, snap.leaveUsed);
+    }
+    // 투피드 차감 정합을 원래 상태로 (응답이 되돌아갔으므로 다시 계산)
+    try{ await reconcileTupide(snap.group, snap.usedDate, myKey); }catch(e){}
+  }catch(e){ console.warn('vote rollback', e); ok=false; }
+  try{ console.warn('[vote] 링크 저장 실패 → 선택지 저장 롤백', vid, myKey); }catch(e){}
+  return ok;
+}
+
 // 선택지 클릭: 봉사/노피드는 즉시 저장, 그 외(참여/완료/연차/투피드)는 임시선택만
+//  ★vid 단위 잠금★ 같은 카드에서 노피드 즉시저장과 [투표 제출]이 겹치면 링크·선택이 엇갈릴 수 있어
+//   한 번에 하나만 처리한다(연타·레이스 방지).
 async function pickVoteOption(vid, optIdx){
+  if(!_voteBusyTry(vid)){ showToast('⏳ 처리 중이에요 — 잠시만 기다려 주세요'); return; }
+  try{
   const v = await dbGet(`votes/${vid}`);
   if(!v){ showToast('투표를 찾을 수 없습니다'); return; }
   if(!(await canJoinVote(v))) return;   // 연계방 멤버만 참여
   const optText = (v.options?.[optIdx]||'').toLowerCase();
-  const isBonusOnly = optText.includes('봉사')||optText.includes('열정페이')||optText.includes('노피드')||optText.includes('재능기부');
+  const isBonusOnly = _voteOptIsBonusText(optText);
   // 완료(마감) 투표는 링크 없이 선택지만 → 누르면 바로 저장
   const isEndVote = (v.title||'').includes('완료')||(v.title||'').includes('퇴근')||(v.title||'').includes('마감');
   if(isBonusOnly || isEndVote){
@@ -8489,10 +8692,17 @@ async function pickVoteOption(vid, optIdx){
     _ids.forEach(id=>{ const e=document.getElementById(id); if(e && _keep[id]){ e.value=_keep[id]; if(refreshShareWarn) refreshShareWarn(e); } });
   }catch(e){}
   showToast('선택됨 · 링크 입력 후 [투표 제출]을 눌러주세요');
+  } finally { _voteBusyEnd(vid); }
 }
 
 // 최종 제출: 임시선택(선택지) + 링크를 한 번에 저장
+//  ★vid 단위 잠금★ pickVoteOption(노피드 즉시저장)과 겹치지 않게 한 번에 하나만 처리
 async function submitVote(vid){
+  if(!_voteBusyTry(vid)){ showToast('⏳ 처리 중이에요 — 잠시만 기다려 주세요'); return; }
+  try{ return await _submitVoteInner(vid); }
+  finally{ _voteBusyEnd(vid); }
+}
+async function _submitVoteInner(vid){
   const pending = window._pendingVote ? window._pendingVote[vid] : undefined;
   const v = await dbGet(`votes/${vid}`);
   if(!v){ showToast('투표를 찾을 수 없습니다'); return; }
@@ -8548,7 +8758,10 @@ async function submitVote(vid){
   }
 
   // 1) 선택지 저장 (임시선택이 있을 때만)
+  let _snap = null;
   if(pending!==undefined){
+    // ★ 링크 저장까지 실패하면 되돌릴 수 있게, castVote 직전 상태를 먼저 기록
+    if(!isBonusOnly && preData){ try{ _snap = await _voteSnapState(vid, v, myKey, optIdx); }catch(e){ _snap=null; } }
     await castVote(vid, optIdx, true);
     if(window._pendingVote) delete window._pendingVote[vid];
     // castVote가 정원초과·연차소진 등으로 막혔으면 → 링크 저장도, 완료 팝업도 하지 않음
@@ -8569,7 +8782,13 @@ async function submitVote(vid){
     }
     const _linkOk = await submitVoteLinkNew(vid, true, preData);
     if(!_linkOk){
-      showToast('⚠️ 링크 저장 실패 — 네트워크 확인 후 링크만 다시 제출해주세요 (선택지는 저장됨)');
+      // ★ 여기서 끝내면 "출근은 저장됐는데 링크는 없는" 불일치가 남는다 → castVote 전 상태로 되돌림
+      const _rbOk = await _voteRollbackCast(_snap);
+      if(_rbOk){
+        showBigAlert('⚠️','잠시 저장이 취소됐어요','링크 저장에 실패해서\n방금 고른 선택지도 원래대로 되돌렸어요.\n\n네트워크를 확인하고\n다시 제출해 주세요.');
+      }else{
+        showBigAlert('⚠️','링크 저장 실패','선택지는 저장됐지만 링크는 비어 있어요.\n자동 되돌리기도 실패했으니\n인사팀에 알려주세요.');
+      }
       if(_currentTab==='home')loadHome(); else if(_currentTab==='dept')loadDeptPage(_currentDept);
       return;
     }
