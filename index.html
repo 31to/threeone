@@ -1163,10 +1163,12 @@ function _pushIdFromTs(ts){
   for(let i=0;i<8;i++){ out=_PUSH_CHARS.charAt(t%64)+out; t=Math.floor(t/64); }
   return out;
 }
-async function dbGetVotesForGroup(gid){
+async function dbGetVotesForGroup(gid, forceLatest){
+  // forceLatest=true → localStorage 게이트 캐시를 건너뛰고 방금 쓴 내용까지 서버에서 새로 받는다
+  //   (내 응답을 쓰는 중에는 '직전 캐시'를 쓰면 출석·투피드 정합이 한 박자 늦게 판정될 수 있음)
   // ★ 다운로드 비용 핵심 ★ 화면 표시 기간(월요일이면 8일·그 외엔 월~오늘)만큼만 받는다. (아래 _render 기간 필터와 같은 기준)
   //   네비게이션 중 같은 데이터를 반복 다운로드하지 않도록 10초 캐시(쓰기 발생 시 _dbCacheClear로 즉시 비움).
-  if(_votesListCache.data && (Date.now()-_votesListCache.t)<10000) return _votesListCache.data;
+  if(!forceLatest && _votesListCache.data && (Date.now()-_votesListCache.t)<10000) return _votesListCache.data;
   // 표시 기간 시작일(그 날 아침 생성된 투표까지 포함하도록 12시간 여유)
   const _per = _voteListPeriod();
   // ★★ 버전 게이트 ★★ votesVer(클라 변경) + 최신투표키(워커/신규 생성) + 기간 시작일 — 하나라도 바뀌면 새로 읽음.
@@ -1178,7 +1180,7 @@ async function dbGetVotesForGroup(gid){
   try{ const rn=await fetch(`${DB}/votes.json?orderBy=${encodeURIComponent('"$key"')}&limitToLast=1`); if(rn.ok){ const j=(await rn.json())||{}; _newestKey=Object.keys(j)[0]||''; } }catch{}
   const _gateKey=String(_ver)+'|'+_newestKey+'|'+_per.start;
   try{
-    if(localStorage.getItem('c31_gateKey')===_gateKey){
+    if(!forceLatest && localStorage.getItem('c31_gateKey')===_gateKey){
       const cached=localStorage.getItem('c31_votesData');
       if(cached){ const data=JSON.parse(cached); _votesListCache={t:Date.now(),data}; return data; }
     }
@@ -1536,7 +1538,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261212-2330';
+const APP_VERSION = '20261212-2340';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -6931,9 +6933,11 @@ function showIgIdError(err){
   else if(err==='korean') showBigAlert('🚫','아이디를 확인해 주세요','한글 닉네임이 아니라\n인스타그램 아이디(영문)를\n입력해 주세요. (예: narin_a.to)');
   else showBigAlert('🚫','아이디 형식 오류','인스타그램 아이디는 영문·숫자·\n밑줄(_)·마침표(.)만 가능해요.\n(예: narin_a.to)');
 }
-async function submitVoteLinkNew(vid, silent, preData){
+async function submitVoteLinkNew(vid, silent, preData, opts){
+  // opts = { voteObj, skipLockCheck, skipJoinCheck } — 호출부(제출 흐름)가 이미 확인한 것을 다시 읽지 않게 함
+  opts = opts || {};
   // 📢 관리자 개인 알림 잠금 — 확인 전까지 링크 제출 불가
-  if(CU?.role!=='admin' && (await _mnBlockIfLocked())) return false;
+  if(!opts.skipLockCheck && CU?.role!=='admin' && (await _mnBlockIfLocked())) return false;
   const nick=CU?.name||'';
   if(!nick){ showToast('⚠️ 로그인 정보 확인이 필요해요 — 새로고침 후 다시 제출'); return; }
   // ★ 인스타 /share/ 단축링크 차단 (새 링크 제출 경로 공통) — 팝업 안내 후 DB에 쓰지 않음
@@ -6941,7 +6945,7 @@ async function submitVoteLinkNew(vid, silent, preData){
     ? [preData.url, preData.url1, preData.url2]
     : [`linkUrl_${vid}`, `linkUrl_${vid}_1`, `linkUrl_${vid}_2`].map(id=>document.getElementById(id)?.value);
   if(blockedByShareLink(_urls)) return false;
-  if(!(await canJoinVote(await dbGet(`votes/${vid}`)))) return false;   // 연계방 멤버만 링크 제출
+  if(!opts.skipJoinCheck && !(await canJoinVote(opts.voteObj || await dbGet(`votes/${vid}`)))) return false;   // 연계방 멤버만 링크 제출
   // ★계정 섞임 방지★ 링크 키 = 응답(castVote)의 myKey와 '반드시 동일'하게 CU.name 기준.
   //   예전엔 CU.key로 저장해서, 부계★ 세션인데 key가 본계로 잡히면 링크만 본계 슬롯으로 새어 계정이 섞였음.
   let key=CU?.name||CU?.key||'admin';
@@ -6969,14 +6973,16 @@ async function submitVoteLinkNew(vid, silent, preData){
     const url2 = preData ? (preData.url2||'') : (document.getElementById(`linkUrl_${vid}_2`)?.value.trim());
     const note2= preData ? (preData.note2||'') : (document.getElementById(`linkNote_${vid}_2`)?.value.trim()||'');
     if(!url1&&!url2){ if(!silent) showToast('링크를 입력하세요'); return true;}
-    if(url1){
-      const ex1=await dbGet(`votes/${vid}/links/${key}_1`);
-      if(!(await dbSet(`votes/${vid}/links/${key}_1`,{nick:displayNick,id:displayId,url:cleanUrl(url1),note:note1,type,time:ex1?.time||Date.now()})))_ok=false;
-    }
-    if(url2){
-      const ex2=await dbGet(`votes/${vid}/links/${key}_2`);
-      if(!(await dbSet(`votes/${vid}/links/${key}_2`,{nick:displayNick,id:displayId,url:cleanUrl(url2),note:note2,type,time:ex2?.time||(Date.now()+1)})))_ok=false;
-    }
+    // ★ 병렬 ★ 두 슬롯(_1/_2)의 기존 시각 조회를 동시에, 저장도 동시에
+    const [ex1, ex2] = await Promise.all([
+      url1 ? dbGet(`votes/${vid}/links/${key}_1`) : Promise.resolve(null),
+      url2 ? dbGet(`votes/${vid}/links/${key}_2`) : Promise.resolve(null)
+    ]);
+    const _w = [];
+    if(url1) _w.push(dbSet(`votes/${vid}/links/${key}_1`,{nick:displayNick,id:displayId,url:cleanUrl(url1),note:note1,type,time:ex1?.time||Date.now()}));
+    if(url2) _w.push(dbSet(`votes/${vid}/links/${key}_2`,{nick:displayNick,id:displayId,url:cleanUrl(url2),note:note2,type,time:ex2?.time||(Date.now()+1)}));
+    const _res = await Promise.all(_w);
+    if(_res.some(x=>!x)) _ok=false;
   } else {
     const url = preData ? (preData.url||'') : (document.getElementById(`linkUrl_${vid}`)?.value.trim());
     const note= preData ? (preData.note||'') : (document.getElementById(`linkNote_${vid}`)?.value.trim()||'');
@@ -7086,14 +7092,18 @@ async function _submitTupide2DoSave(vid, v, key, linkId, url2, myKey, tupideIdx)
   showVoteLoading();
   try{
     if(tupideIdx!==undefined && tupideIdx>=0 && v?.responses?.[myKey]!==tupideIdx){
-      await castVote(vid, tupideIdx, true);
+      // ★ 이미 읽은 투표(v)·연계방 확인·알림 잠금 통과 결과를 넘겨 중복 조회 제거
+      await castVote(vid, tupideIdx, true, { voteObj:v, skipLockCheck:true, skipJoinCheck:true });
       if(window._pendingVote) delete window._pendingVote[vid];
       if(window._castVoteOK===false){ hideVoteLoading(); return; } // 정원초과 등으로 막혔으면 링크도 저장하지 않음
     }
     const nick=CU?.name||'';
-    const l1 = (await dbGet(`votes/${vid}/links/${key}_1`)) || (await dbGet(`votes/${vid}/links/${key}`)) || {};
-    const displayNick = l1.nick || linkId || nick;
-    const ex2 = await dbGet(`votes/${vid}/links/${key}_2`);
+    // ★ 병렬 ★ 1번째 링크(+대체 슬롯)와 2번째 링크 기존값을 동시에 읽는다
+    const [l1, ex2] = await Promise.all([
+      (async()=>{ const a=await dbGet(`votes/${vid}/links/${key}_1`); return a || await dbGet(`votes/${vid}/links/${key}`); })(),
+      dbGet(`votes/${vid}/links/${key}_2`)
+    ]);
+    const displayNick = (l1||{}).nick || linkId || nick;
     await dbSet(`votes/${vid}/links/${key}_2`, { nick:displayNick, url:cleanUrl(url2), type:'tupide', time:ex2?.time||Date.now() });
     hideVoteLoading();
     showToast('✅ 투피드로 변경 + 2번째 링크 제출됨!');
@@ -8404,9 +8414,9 @@ async function _leaveInfo(gmKey){
 // 투피드 경품 정합: 같은 날(dayKey)·같은 그룹에서 이 멤버가 투피드를 고른 투표가
 // 하나라도 있으면 경품 1개만 차감(usedDate=dayKey), 하나도 없으면 그날 차감분 복구.
 // → 시작/완료 둘 다 골라도 1개만 차감됨.
-async function reconcileTupide(group, dayKey, myKey){
+async function reconcileTupide(group, dayKey, myKey, preVotes){
   try{
-    const allV = await dbGetVotesForGroup(group) || {};
+    const allV = preVotes || await dbGetVotesForGroup(group) || {};
     let active = false;
     for(const sv of Object.values(allV)){
       if(!sv || sv.deleted || sv.group!==group) continue;
@@ -8574,12 +8584,17 @@ async function _voteSnapState(vid, v, myKey, optIdx){
                  endImgChk:false, endImg:undefined, endImgHas:false,
                  wasTupide:false, links:{} };
   try{
-    const _r = await dbGet(`votes/${vid}/responses/${myKey}`);
-    snap.resp = _r; snap.respHas = (_r!==undefined && _r!==null);
-    snap.time = await dbGet(`votes/${vid}/responseTimes/${myKey}`);
+    // ★ 병렬 조회 ★ 응답·응답시각·출석부·연차사용은 서로 독립이라 한 번에 읽는다(대기 시간 1회분)
     snap.attKey = _voteAttKey(v, myKey);
-    if(snap.attKey){ const _a = await dbGet(snap.attKey); snap.att = _a; snap.attHas = (_a!==undefined && _a!==null); }
-    const _lu = await dbGet(`votes/${vid}/leaveUsed/${myKey}`);
+    const [_r, _t, _lu, _a] = await Promise.all([
+      dbGet(`votes/${vid}/responses/${myKey}`),
+      dbGet(`votes/${vid}/responseTimes/${myKey}`),
+      dbGet(`votes/${vid}/leaveUsed/${myKey}`),
+      snap.attKey ? dbGet(snap.attKey) : Promise.resolve(undefined)
+    ]);
+    snap.resp = _r; snap.respHas = (_r!==undefined && _r!==null);
+    snap.time = _t;
+    snap.att = _a; snap.attHas = (_a!==undefined && _a!==null);
     snap.leaveUsed = _lu; snap.leaveHad = (_lu!==undefined && _lu!==null);
     // 투피드였다가 바뀌는 경우 castVote가 내 링크를 지운다 → 원래 링크도 기록
     const _prevIdx = (v && v.responses) ? v.responses[myKey] : undefined;
@@ -8596,6 +8611,7 @@ async function _voteSnapState(vid, v, myKey, optIdx){
     const _isLeave = _oTxt.includes('프패')||_oTxt.includes('연차')||_oTxt.includes('프리패스');
     if(_isLeave){
       const _all = await dbGetVotesForGroup(snap.group);
+      snap.votes = _all;   // ★ castVote의 연차 정원 확인이 같은 목록을 다시 받지 않게 함께 넘긴다
       const _td = getTitleDate(v);
       const _ev = Object.entries(_all||{}).find(([k,sv])=>sv && !sv.deleted && sv.group===snap.group && (sv.title||'').includes('완료') && getTitleDate(sv)===_td);
       if(_ev){
@@ -8820,7 +8836,8 @@ async function _submitVoteDoSave(vid, v, myKey, optIdx, pending, preData){
     if(pending!==undefined){
       // ★ 링크 저장까지 실패하면 되돌릴 수 있게, castVote 직전 상태를 먼저 기록
       if(preData){ try{ _snap = await _voteSnapState(vid, v, myKey, optIdx); }catch(e){ _snap=null; } }
-      await castVote(vid, optIdx, true);
+      // ★ 중복 조회 제거 ★ 이미 읽은 투표(v)·연계방 확인·알림 잠금 통과 결과를 넘겨 castVote가 다시 읽지 않게 한다
+      await castVote(vid, optIdx, true, { voteObj:v, skipLockCheck:true, skipJoinCheck:true, votesPre:(_snap && _snap.votes) || null });
       if(window._pendingVote) delete window._pendingVote[vid];
       // castVote가 정원초과·연차소진 등으로 막혔으면 → 링크 저장도, 완료 팝업도 하지 않음
       if(window._castVoteOK === false){
@@ -8840,7 +8857,7 @@ async function _submitVoteDoSave(vid, v, myKey, optIdx, pending, preData){
         if(_currentTab==='home')loadHome(); else if(_currentTab==='dept')loadDeptPage(_currentDept);
         return;
       }
-      const _linkOk = await submitVoteLinkNew(vid, true, preData);
+      const _linkOk = await submitVoteLinkNew(vid, true, preData, { voteObj:v, skipLockCheck:true, skipJoinCheck:true });
       if(!_linkOk){
         // ★ 여기서 끝내면 "출근은 저장됐는데 링크는 없는" 불일치가 남는다 → castVote 전 상태로 되돌림
         const _rbOk = await _voteRollbackCast(_snap);
@@ -9218,9 +9235,11 @@ async function clearDrawHistory(){
   loadSettings && loadSettings();
 }
 
-async function castVote(vid,optIdx,skipRerender){
+async function castVote(vid,optIdx,skipRerender,opts){
+  // opts = { voteObj, skipLockCheck, skipJoinCheck } — 제출 흐름이 이미 읽은 투표·통과한 확인을 재사용(중복 조회 제거)
+  opts = opts || {};
   // 📢 관리자 개인 알림 잠금 — 확인 전까지 투표 불가 (알림 팝업 다시 띄움)
-  if(CU?.role!=='admin' && (await _mnBlockIfLocked())){ window._castVoteOK=false; return; }
+  if(!opts.skipLockCheck && CU?.role!=='admin' && (await _mnBlockIfLocked())){ window._castVoteOK=false; return; }
   // 이전 호출이 에러로 안 풀렸어도 3초 지나면 무시 (영구 잠김 방지)
   const nowTs = Date.now();
   if(window._castVoting && (nowTs - (window._castVotingAt||0)) < 3000) return;
@@ -9229,10 +9248,10 @@ async function castVote(vid,optIdx,skipRerender){
   window._castVoteOK = true; // 기본 통과. 정원초과·연차소진 등 막는 지점에서만 false로 바꿈
   const myKey=CU?.name||CU?.key||'admin';
   const _voteStartUser=CU?.key||CU?.name||'admin'; // 시작 시점 사용자 고정 (안 바뀌는 key 우선)
-  const v=await dbGet(`votes/${vid}`);
+  const v=opts.voteObj || await dbGet(`votes/${vid}`);
   if(!v){showToast('투표를 찾을 수없습니다');window._castVoting=false;return;}
   if(v.closed){showToast('마감된 투표입니다');window._castVoting=false;return;}
-  if(!(await canJoinVote(v))){ window._castVoteOK=false; window._castVoting=false; return; }   // 연계방 멤버만 참여
+  if(!opts.skipJoinCheck && !(await canJoinVote(v))){ window._castVoteOK=false; window._castVoting=false; return; }   // 연계방 멤버만 참여
 
   // 선택지 타입 판별
   const newOptText = (v.options?.[optIdx]||'').toLowerCase();
@@ -9344,7 +9363,7 @@ async function castVote(vid,optIdx,skipRerender){
       const gName = groups[v.group]?.name || '';
       const quotaData = await dbGet(`leaveQuota/${gName}`);
       const quota = (quotaData!==null && quotaData!==undefined) ? quotaData : getLeaveQuota(gName);
-      const allVotes = await dbGetVotesForGroup(v.group) || {};
+      const allVotes = opts.votesPre || await dbGetVotesForGroup(v.group) || {};
       const cnt = new Set();
       for(const sv of Object.values(allVotes)){
         if(!sv || sv.deleted || sv.group!==v.group) continue;
@@ -9470,7 +9489,7 @@ async function castVote(vid,optIdx,skipRerender){
     // 투피드 → 다른 선택지: 링크 삭제 (경품 정합은 아래 reconcileTupide에서 처리)
     // ★ 링크는 닉네임 키로 저장되므로 CU.key만 지우면 링크가 남는다 → 본인 링크를 닉네임 기준으로 전부 정리
     if(wasTupide && !isTupideOpt){
-      try{ await _deleteMemberLinks(vid, myKey); }catch(e){ console.warn('link cleanup',e); }
+      try{ await _deleteMemberLinks(vid, myKey, null, v); }catch(e){ console.warn('link cleanup',e); }
     }
   }
 
@@ -9482,17 +9501,25 @@ async function castVote(vid,optIdx,skipRerender){
     window._castVoting=false;
     return;
   }
-  await dbSet(`votes/${vid}/responses/${myKey}`,optIdx);
-  dbSet(`votes/${vid}/responseTimes/${myKey}`,Date.now());
-  await reconcileTupide(v.group, usedDate, myKey);
-  await recordAttendance(vid, optIdx, myKey);
+  // ★ 응답·응답시각은 서로 독립 → 병렬 저장 (기다리는 시간 1회분)
+  await Promise.all([
+    dbSet(`votes/${vid}/responses/${myKey}`,optIdx),
+    dbSet(`votes/${vid}/responseTimes/${myKey}`,Date.now())
+  ]);
+  // ★ 투피드 정합·출석부가 같은 '그날 투표 목록'을 필요로 한다 → 저장 뒤 한 번만 읽어 둘 다에 넘긴다
+  //   (forceLatest: 방금 쓴 내 응답까지 포함한 최신 목록을 서버에서 새로 받는다 / 읽기 실패·빈 목록이면
+  //    넘기지 않고 각자가 기존 방식대로 직접 읽는다 → 출석 누락 없음)
+  let _dayVotes = null;
+  try{ const _dv = await dbGetVotesForGroup(v.group, true); if(_dv && Object.keys(_dv).length) _dayVotes = _dv; }catch(e){ _dayVotes = null; }
+  await reconcileTupide(v.group, usedDate, myKey, _dayVotes);
+  await recordAttendance(vid, optIdx, myKey, { voteObj:v, votes:_dayVotes });
 
   // 연차 선택 시 → 같은 날짜 완료 투표에도 자동 기록
   if(isLeaveOpt){
     try{
-      const curV = await dbGet(`votes/${vid}`);
+      const curV = v;
       const titleDate = getTitleDate(curV||{});
-      const allVotes3 = await dbGetVotesForGroup(v&&v.group);
+      const allVotes3 = _dayVotes || await dbGetVotesForGroup(v&&v.group);
       if(allVotes3 && curV){
         const endVote = Object.values(allVotes3).find(sv=>
           !sv.deleted && sv.group===curV.group &&
@@ -9523,7 +9550,7 @@ async function castVote(vid,optIdx,skipRerender){
     if(_isBonusOrNopid){
       try{
         // ★ 링크는 닉네임 키로 저장된다 → CU.key만 보면 '있던 링크'를 못 찾아 자동 삭제도 건너뛰었다
-        const _existed = await _deleteMemberLinks(vid, myKey);
+        const _existed = await _deleteMemberLinks(vid, myKey, null, v);
         if(_existed.length) showToast('링크가 자동 삭제됐어요');
       }catch(e){}
     }
@@ -10584,9 +10611,11 @@ async function runStockPayout(){
 }
 
 // ── 출석 자동 기록 (castVote 후 호출) ──
-async function recordAttendance(vid, optIdx, voterKey) {
+async function recordAttendance(vid, optIdx, voterKey, opts) {
   try {
-    const v = await dbGet(`votes/${vid}`);
+    // opts = { voteObj, votes } — 제출 흐름이 이미 읽은 투표·목록을 넘기면 다시 읽지 않는다
+    opts = opts || {};
+    const v = opts.voteObj || await dbGet(`votes/${vid}`);
     if(!v || !v.date || !v.group || v.group === 'all') return;
 
     const gid = v.group;
@@ -10610,7 +10639,7 @@ async function recordAttendance(vid, optIdx, voterKey) {
     const myKey = voterKey || CU?.name || CU?.key || 'guest';
 
     // 그날·그룹의 시작/완료 투표 결과 수집
-    const allVotes = await dbGet('votes') || {};
+    const allVotes = opts.votes || await dbGet('votes') || {};
     let startResult=null, endResult=null, endVoteExists=false, startVoteExists=false;
     for(const sv of Object.values(allVotes)){
       if(!sv || sv.deleted || sv.group!==gid) continue;
