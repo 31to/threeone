@@ -1536,7 +1536,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261212-2250';
+const APP_VERSION = '20261212-2310';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -7070,18 +7070,37 @@ async function _submitTupide2Inner(vid){
   if(tupideIdx===undefined){
     tupideIdx = (v?.options||[]).findIndex(o=>{ const t=(o||'').toLowerCase(); return t.includes('투피드')||t.includes('두배'); });
   }
-  if(tupideIdx!==undefined && tupideIdx>=0 && v?.responses?.[myKey]!==tupideIdx){
-    await castVote(vid, tupideIdx, true);
-    if(window._pendingVote) delete window._pendingVote[vid];
-    if(window._castVoteOK===false) return; // 정원초과 등으로 막혔으면 링크도 저장하지 않음
-  }
 
+  // ★ 저장 전 미리보기 확인 — 여기까지 사전 검증은 모두 통과(DB 쓰기 0건 상태)
   const l1 = (await dbGet(`votes/${vid}/links/${key}_1`)) || (await dbGet(`votes/${vid}/links/${key}`)) || {};
-  const displayNick = l1.nick || linkId || nick;
-  const ex2 = await dbGet(`votes/${vid}/links/${key}_2`);
-  await dbSet(`votes/${vid}/links/${key}_2`, { nick:displayNick, url:cleanUrl(url2), type:'tupide', time:ex2?.time||Date.now() });
-  showToast('✅ 투피드로 변경 + 2번째 링크 제출됨!');
-  if(_currentTab==='home')loadHome(); else if(_currentTab==='dept')loadDeptPage(_currentDept);
+  showLinkPreviewModal({
+    optionText: (v?.options?.[tupideIdx] || '오늘 일당 두배닷✨ (투피드)'),
+    igId: l1.id || l1.nick || linkId,
+    links: [{label:'2번째 링크', url:url2}],
+    onConfirm: async ()=>{ await _submitTupide2DoSave(vid, v, key, linkId, url2, myKey, tupideIdx); }
+  });
+}
+
+// 미리보기에서 [네, 제출할게요]를 누른 뒤 — 투피드 선택지 + 2번째 링크 실제 저장
+async function _submitTupide2DoSave(vid, v, key, linkId, url2, myKey, tupideIdx){
+  showVoteLoading();
+  try{
+    if(tupideIdx!==undefined && tupideIdx>=0 && v?.responses?.[myKey]!==tupideIdx){
+      await castVote(vid, tupideIdx, true);
+      if(window._pendingVote) delete window._pendingVote[vid];
+      if(window._castVoteOK===false){ hideVoteLoading(); return; } // 정원초과 등으로 막혔으면 링크도 저장하지 않음
+    }
+    const nick=CU?.name||'';
+    const l1 = (await dbGet(`votes/${vid}/links/${key}_1`)) || (await dbGet(`votes/${vid}/links/${key}`)) || {};
+    const displayNick = l1.nick || linkId || nick;
+    const ex2 = await dbGet(`votes/${vid}/links/${key}_2`);
+    await dbSet(`votes/${vid}/links/${key}_2`, { nick:displayNick, url:cleanUrl(url2), type:'tupide', time:ex2?.time||Date.now() });
+    hideVoteLoading();
+    showToast('✅ 투피드로 변경 + 2번째 링크 제출됨!');
+    if(_currentTab==='home')loadHome(); else if(_currentTab==='dept')loadDeptPage(_currentDept);
+  } finally {
+    hideVoteLoading();   // 실패·예외에도 반드시 닫기
+  }
 }
 
 // 클립보드 링크를 입력칸에 자동 붙여넣기
@@ -8667,10 +8686,17 @@ async function pickVoteOption(vid, optIdx){
   // 완료(마감) 투표는 링크 없이 선택지만 → 누르면 바로 저장
   const isEndVote = (v.title||'').includes('완료')||(v.title||'').includes('퇴근')||(v.title||'').includes('마감');
   if(isBonusOnly || isEndVote){
-    // 링크 불필요 → 바로 저장
-    await castVote(vid, optIdx);
-    if(window._pendingVote) delete window._pendingVote[vid];
-    if(window._castVoteOK !== false){
+    // 링크 불필요 → 바로 저장 (저장하는 동안 화면 전체에 '⏳ 등록중...' 로딩)
+    showVoteLoading();
+    let _savedOk=false;
+    try{
+      await castVote(vid, optIdx);
+      if(window._pendingVote) delete window._pendingVote[vid];
+      _savedOk = (window._castVoteOK !== false);
+    } finally {
+      hideVoteLoading();   // 실패·예외에도 반드시 닫아 화면이 멈추지 않게
+    }
+    if(_savedOk){
       showSubmitDonePopup(groups[v?.group]?.name||'', _voteKindOf(v), 0);
       // 방금 응답을 요약본에 즉시 반영 후 목록 다시 그림 → 퇴근완료 도장 바로 뜨게
       /* 요약본 제거: 쓰기 때마다 원본 재읽기(egress↑) 유발하던 로직 폐기 */
@@ -8707,6 +8733,8 @@ async function _submitVoteInner(vid){
   const v = await dbGet(`votes/${vid}`);
   if(!v){ showToast('투표를 찾을 수 없습니다'); return; }
   if(!(await canJoinVote(v))) return;   // 연계방 멤버만 제출
+  // 📢 관리자 개인 알림 잠금 — 미리보기 팝업을 띄우기 전에 먼저 확인한다
+  if(CU?.role!=='admin' && (await _mnBlockIfLocked())) return;
   const myKey = CU?.name||CU?.key||'admin';
   // 이미 저장된 선택이 있고 새 임시선택이 없으면 → 링크만 제출
   const already = v.responses?.[myKey];
@@ -8757,47 +8785,81 @@ async function _submitVoteInner(vid){
     preData.id = _idChk.id;
   }
 
-  // 1) 선택지 저장 (임시선택이 있을 때만)
-  let _snap = null;
-  if(pending!==undefined){
-    // ★ 링크 저장까지 실패하면 되돌릴 수 있게, castVote 직전 상태를 먼저 기록
-    if(!isBonusOnly && preData){ try{ _snap = await _voteSnapState(vid, v, myKey, optIdx); }catch(e){ _snap=null; } }
-    await castVote(vid, optIdx, true);
-    if(window._pendingVote) delete window._pendingVote[vid];
-    // castVote가 정원초과·연차소진 등으로 막혔으면 → 링크 저장도, 완료 팝업도 하지 않음
-    if(window._castVoteOK === false){
-      return;
-    }
+  // ★ 링크가 없는 제출(재능기부·열정페이 등)은 미리보기 없이 바로 저장
+  if(!preData){
+    return await _submitVoteDoSave(vid, v, myKey, optIdx, pending, null);
   }
-  // 2) 링크 저장 (미리 읽어둔 preData 사용 — DOM이 사라져도 안전)
-  if(!isBonusOnly && preData){
-    // ★ 안전장치: 선택지(응답)가 실제로 DB에 저장됐는지 확인 →
-    //   투피드/연차 제한 등으로 선택지가 저장 안 됐는데 링크만 남는 "유령 링크"를 원천 차단
-    let _respSaved=null;
-    try{ _respSaved = await dbGet(`votes/${vid}/responses/${myKey}`); }catch(e){ _respSaved=undefined; }
-    if(_respSaved===undefined || _respSaved===null){
-      showBigAlert('🚫','저장되지 않았어요','선택지가 저장되지 않아서\n링크도 저장하지 않았어요.\n\n보유 경품(투피드·연차)이 없거나\n투표 조건을 만족하지 못한 경우예요.\n다른 선택지로 다시 시도해 주세요.');
-      if(_currentTab==='home')loadHome(); else if(_currentTab==='dept')loadDeptPage(_currentDept);
-      return;
+
+  // ★ 저장 전 미리보기 확인 — 여기까지 왔으면 사전 검증(선택지·링크 입력·/share/ 차단·
+  //   인스타 아이디 형식·연계방 멤버·알림 잠금)은 전부 통과한 상태다.
+  //   DB에는 아무 것도 쓰기 전에 한 번 멈춰 "이 게시물이 맞나요?"를 띄운다(비용 0건).
+  {
+    const _links=[];
+    if(preData.type==='tupide'){
+      if(preData.url1) _links.push({label:'1번째 링크', url:preData.url1});
+      if(preData.url2) _links.push({label:'2번째 링크', url:preData.url2});
+    } else if(preData.url){
+      const _isLeave = optText.includes('연차')||optText.includes('프패')||optText.includes('프리패스');
+      _links.push({label:_isLeave?'연차 인증 링크':'참여 링크', url:preData.url});
     }
-    const _linkOk = await submitVoteLinkNew(vid, true, preData);
-    if(!_linkOk){
-      // ★ 여기서 끝내면 "출근은 저장됐는데 링크는 없는" 불일치가 남는다 → castVote 전 상태로 되돌림
-      const _rbOk = await _voteRollbackCast(_snap);
-      if(_rbOk){
-        showBigAlert('⚠️','잠시 저장이 취소됐어요','링크 저장에 실패해서\n방금 고른 선택지도 원래대로 되돌렸어요.\n\n네트워크를 확인하고\n다시 제출해 주세요.');
-      }else{
-        showBigAlert('⚠️','링크 저장 실패','선택지는 저장됐지만 링크는 비어 있어요.\n자동 되돌리기도 실패했으니\n인사팀에 알려주세요.');
+    showLinkPreviewModal({
+      optionText: (v.options?.[optIdx]||''),
+      igId: preData.id,
+      links: _links,
+      onConfirm: async ()=>{ await _submitVoteDoSave(vid, v, myKey, optIdx, pending, preData); }
+    });
+  }
+}
+
+// 미리보기에서 [네, 제출할게요]를 누른 뒤의 실제 DB 저장 (⏳ 등록중 → 완료 팝업)
+async function _submitVoteDoSave(vid, v, myKey, optIdx, pending, preData){
+  showVoteLoading();
+  try{
+    // 1) 선택지 저장 (임시선택이 있을 때만)
+    let _snap = null;
+    if(pending!==undefined){
+      // ★ 링크 저장까지 실패하면 되돌릴 수 있게, castVote 직전 상태를 먼저 기록
+      if(preData){ try{ _snap = await _voteSnapState(vid, v, myKey, optIdx); }catch(e){ _snap=null; } }
+      await castVote(vid, optIdx, true);
+      if(window._pendingVote) delete window._pendingVote[vid];
+      // castVote가 정원초과·연차소진 등으로 막혔으면 → 링크 저장도, 완료 팝업도 하지 않음
+      if(window._castVoteOK === false){
+        hideVoteLoading();
+        return;
       }
-      if(_currentTab==='home')loadHome(); else if(_currentTab==='dept')loadDeptPage(_currentDept);
-      return;
     }
+    // 2) 링크 저장 (미리보기에서 확인한 값(preData) 사용 — DOM이 사라져도 안전)
+    if(preData){
+      // ★ 안전장치: 선택지(응답)가 실제로 DB에 저장됐는지 확인 →
+      //   투피드/연차 제한 등으로 선택지가 저장 안 됐는데 링크만 남는 "유령 링크"를 원천 차단
+      let _respSaved=null;
+      try{ _respSaved = await dbGet(`votes/${vid}/responses/${myKey}`); }catch(e){ _respSaved=undefined; }
+      if(_respSaved===undefined || _respSaved===null){
+        hideVoteLoading();
+        showBigAlert('🚫','저장되지 않았어요','선택지가 저장되지 않아서\n링크도 저장하지 않았어요.\n\n보유 경품(투피드·연차)이 없거나\n투표 조건을 만족하지 못한 경우예요.\n다른 선택지로 다시 시도해 주세요.');
+        if(_currentTab==='home')loadHome(); else if(_currentTab==='dept')loadDeptPage(_currentDept);
+        return;
+      }
+      const _linkOk = await submitVoteLinkNew(vid, true, preData);
+      if(!_linkOk){
+        // ★ 여기서 끝내면 "출근은 저장됐는데 링크는 없는" 불일치가 남는다 → castVote 전 상태로 되돌림
+        const _rbOk = await _voteRollbackCast(_snap);
+        hideVoteLoading();
+        if(_rbOk){
+          showBigAlert('⚠️','잠시 저장이 취소됐어요','링크 저장에 실패해서\n방금 고른 선택지도 원래대로 되돌렸어요.\n\n네트워크를 확인하고\n다시 제출해 주세요.');
+        }else{
+          showBigAlert('⚠️','링크 저장 실패','선택지는 저장됐지만 링크는 비어 있어요.\n자동 되돌리기도 실패했으니\n인사팀에 알려주세요.');
+        }
+        if(_currentTab==='home')loadHome(); else if(_currentTab==='dept')loadDeptPage(_currentDept);
+        return;
+      }
+    }
+    hideVoteLoading();   // 저장 성공 → 로딩을 먼저 닫고
+    showSubmitDonePopup(groups[v?.group]?.name||'', _voteKindOf(v), 0);   // 바로 완료 팝업
+    if(_currentTab==='home')loadHome(); else if(_currentTab==='dept')loadDeptPage(_currentDept);
+  } finally {
+    hideVoteLoading();   // 실패·예외에도 반드시 닫아 화면이 멈추지 않게
   }
-  const _gn = groups[v?.group]?.name || '';
-  showSubmitDonePopup(_gn, _voteKindOf(v), 0);
-  // 방금 낸 응답을 요약본에 '즉시' 반영한 뒤 다시 그림 → 도장이 바로 뜨게(요약본 지연으로 도장 안 뜨던 것 해결)
-  /* 요약본 제거: 쓰기 때마다 원본 재읽기(egress↑) 유발하던 로직 폐기 */
-  if(_currentTab==='home')loadHome(); else if(_currentTab==='dept')loadDeptPage(_currentDept);
 }
 
 // ── 제출 완료 팝업 (출근/퇴근·그룹·사진장수 자동) ──
@@ -8836,6 +8898,113 @@ function showSubmitDonePopup(groupName, kind, photoCount){
     <button onclick="_closeSubmitDonePopup(${isCommentStart?'true':'false'})" style="width:100%;padding:15px;border:none;border-radius:14px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;font-size:16px;font-weight:800;cursor:pointer">확인</button>
   </div>`;
   m.style.display='flex';
+}
+
+// ══════════ ⏳ 등록중 로딩 오버레이 (DB 저장하는 동안 화면 전체) ══════════
+//  저장(투표·링크)이 시작되면 띄우고, 완료 팝업·실패 안내 전에 반드시 닫는다(finally 보장).
+let _voteLoadingDepth = 0;
+function showVoteLoading(msg, sub){
+  _voteLoadingDepth++;
+  let m=document.getElementById('voteLoadingOverlay');
+  if(!m){
+    m=document.createElement('div');
+    m.id='voteLoadingOverlay';
+    m.style.cssText='position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(45,20,30,0.42);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)';
+    document.body.appendChild(m);
+  }
+  m.innerHTML=`<div style="background:rgba(255,248,240,0.97);border-radius:20px;padding:26px 30px;text-align:center;box-shadow:0 16px 44px rgba(120,60,40,0.28);max-width:262px">
+    <div style="font-size:34px;line-height:1;margin-bottom:12px">⏳</div>
+    <div style="font-size:17px;font-weight:900;color:#3A2620">${escH(msg||'등록중...')}</div>
+    <div style="font-size:11.5px;color:#BFA397;margin-top:7px;line-height:1.5;word-break:keep-all">${escH(sub||'잠시만 기다려 주세요 · 화면을 닫지 마세요')}</div>
+  </div>`;
+  m.style.display='flex';
+}
+function hideVoteLoading(){
+  _voteLoadingDepth = Math.max(0, _voteLoadingDepth-1);
+  if(_voteLoadingDepth>0) return;
+  const m=document.getElementById('voteLoadingOverlay');
+  if(m) m.style.display='none';
+}
+
+// ══════════ 👀 링크 미리보기 확인 팝업 ("이 게시물이 맞나요?") ══════════
+//  DB에 쓰기 '전'에 사원에게 자기 링크를 한 번 보여주고 확인을 받는다.
+//  미리보기는 인스타 /embed/ iframe → Firebase 읽기/쓰기 0건.
+function _igShortcode(u){
+  const s=String(u||'').trim();
+  if(!s) return '';
+  const m=s.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i);
+  if(m) return m[1];
+  if(!/^https?:\/\//i.test(s) && /^[A-Za-z0-9_-]{5,}$/.test(s)) return s;   // 주소 없이 코드만 붙여넣은 경우
+  return '';
+}
+function _igEmbedUrl(u){
+  const code=_igShortcode(u);
+  return code ? `https://www.instagram.com/p/${encodeURIComponent(code)}/embed/` : '';
+}
+function _pvLinkHtml(label, url, idx){
+  const embed=_igEmbedUrl(url);
+  let h=`<div style="margin-top:12px">`;
+  h+=`<div style="font-size:11px;font-weight:900;color:#E8705A;margin-bottom:5px">${escH(label||('링크 '+(idx+1)))}</div>`;
+  h+=`<a href="${escH(url)}" target="_blank" rel="noopener noreferrer" style="display:block;font-size:11.5px;color:#7A5C50;text-decoration:none;word-break:break-all;background:#FFF8F0;border:1px solid #F3E1D3;border-radius:10px;padding:8px 10px;line-height:1.45">🔗 ${escH(url)}</a>`;
+  if(embed){
+    h+=`<div style="position:relative;width:100%;padding-top:125%;margin-top:8px;border-radius:14px;overflow:hidden;background:#FFF8F0;border:1px solid #F3E1D3">`
+      +`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:#BFA397;font-weight:700;line-height:1.5;padding:0 18px">미리보기 불러오는 중...</div>`
+      +`<iframe src="${escH(embed)}" loading="lazy" frameborder="0" scrolling="no" onload="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .25s"></iframe>`
+      +`</div>`;
+  } else {
+    h+=`<div style="margin-top:8px;font-size:11.5px;color:#BFA397;font-weight:700;background:#FFF8F0;border:1px dashed #F3E1D3;border-radius:10px;padding:14px;text-align:center;line-height:1.6">인스타그램 게시물 주소가 아니라서<br>미리보기를 띄울 수 없어요<div style="font-size:10.5px;font-weight:500;margin-top:4px">위 주소를 눌러 직접 확인해 주세요</div></div>`;
+  }
+  h+=`</div>`;
+  return h;
+}
+function showLinkPreviewModal(opts){
+  opts=opts||{};
+  const links=(opts.links||[]).filter(l=>l && l.url);
+  const opt=String(opts.optionText||'');
+  const igId=String(opts.igId||'').replace(/^@+/,'');
+  window._pvConfirmAction=opts.onConfirm||null;
+  let m=document.getElementById('linkPreviewModal');
+  if(!m){
+    m=document.createElement('div');
+    m.id='linkPreviewModal';
+    m.style.cssText='position:fixed;inset:0;background:rgba(45,20,30,0.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:10005;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box';
+    document.body.appendChild(m);
+  }
+  const btn=document.getElementById('linkPreviewConfirmBtn');
+  if(btn){ try{ btn.disabled=false; btn.textContent='네, 제출할게요'; }catch(e){} }
+  m.innerHTML=`<div style="background:#fff;border-radius:22px;width:100%;max-width:380px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(120,60,40,0.32);box-sizing:border-box">
+    <div style="flex:0 0 auto;padding:16px 18px 12px;text-align:center;border-bottom:1px solid #F3E1D3;background:#FFF8F0">
+      <div style="font-size:15.5px;font-weight:900;color:#3A2620">이 게시물이 맞나요?</div>
+      <div style="font-size:11.5px;color:#8A6B5E;margin-top:5px;line-height:1.5;word-break:break-all">${escH(opt)}${igId?` · <b style="color:#E8705A">@${escH(igId)}</b>`:''}</div>
+    </div>
+    <div style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 16px 14px">
+      ${links.map((l,i)=>_pvLinkHtml(l.label, l.url, i)).join('')}
+      <div style="font-size:10.5px;color:#BFA397;margin-top:12px;line-height:1.5;text-align:center">제출 후에는 링크·게시물을 바꿀 수 없어요</div>
+    </div>
+    <div style="flex:0 0 auto;padding:10px 14px 14px;border-top:1px solid #F3E1D3;display:flex;gap:8px;background:#fff">
+      <button type="button" onclick="closeLinkPreviewModal()" style="flex:1;padding:13px;border:1.5px solid #F3E1D3;border-radius:14px;background:#FFF8F0;color:#8A6B5E;font-size:14px;font-weight:900;cursor:pointer">다시 입력</button>
+      <button type="button" id="linkPreviewConfirmBtn" onclick="confirmLinkPreview()" style="flex:1.35;padding:13px;border:none;border-radius:14px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;font-size:14px;font-weight:900;cursor:pointer">네, 제출할게요</button>
+    </div>
+  </div>`;
+  m.style.display='flex';
+}
+// [다시 입력] — 닫기만. 입력값·임시선택은 그대로 둔다.
+function closeLinkPreviewModal(){
+  const m=document.getElementById('linkPreviewModal');
+  if(m) m.style.display='none';
+  window._pvConfirmAction=null;
+}
+// [네, 제출할게요] — 실제 DB 저장으로 넘어간다(저장은 ⏳ 등록중... 동안 진행)
+async function confirmLinkPreview(){
+  const act=window._pvConfirmAction;
+  window._pvConfirmAction=null;
+  const btn=document.getElementById('linkPreviewConfirmBtn');
+  if(btn){ try{ btn.disabled=true; btn.textContent='⏳ 등록중...'; }catch(e){} }
+  const m=document.getElementById('linkPreviewModal');
+  if(m) m.style.display='none';
+  if(!act) return;
+  try{ await act(); }
+  catch(e){ console.warn('[vote] 미리보기 확인 후 저장 실패', e); }
 }
 
 // ═══════ 🎴 카드 뒤집기 추첨 ═══════
