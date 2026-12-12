@@ -1536,7 +1536,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261212-2320';
+const APP_VERSION = '20261212-2330';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -8912,7 +8912,7 @@ function showVoteLoading(msg, sub){
     m.style.cssText='position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(45,20,30,0.42);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)';
     document.body.appendChild(m);
   }
-  m.innerHTML=`<div style="background:rgba(255,248,240,0.97);border-radius:20px;padding:26px 30px;text-align:center;box-shadow:0 16px 44px rgba(120,60,40,0.28);max-width:262px">
+  m.innerHTML=`<div style="background:rgba(255,248,240,0.97);border-radius:20px;padding:26px 30px;text-align:center;box-shadow:0 16px 44px rgba(120,60,40,0.28);width:262px;max-width:100%">
     <div style="font-size:34px;line-height:1;margin-bottom:12px">⏳</div>
     <div style="font-size:17px;font-weight:900;color:#3A2620">${escH(msg||'등록중...')}</div>
     <div style="font-size:11.5px;color:#BFA397;margin-top:7px;line-height:1.65;word-break:keep-all">${sub ? escH(sub) : '잠시만 기다려 주세요<br>화면을 닫지 마세요'}</div>
