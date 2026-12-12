@@ -800,8 +800,8 @@ document.addEventListener('keydown',e=>{
 // ══════════════════════════════════════════════
 // ── CORE ──
 // ══════════════════════════════════════════════
-const DB='https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app/crew31';
-const GAME_DB='https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app';
+const DB='https://threeone-room2-default-rtdb.asia-southeast1.firebasedatabase.app/crew31';
+const GAME_DB='https://threeone-room2-default-rtdb.asia-southeast1.firebasedatabase.app';
 
 // ══════════════════════════════════════════════
 // ── FCM 초기화 ──
@@ -1538,7 +1538,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261212-2340';
+const APP_VERSION = '20261213-0035';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -8462,7 +8462,7 @@ async function reconcileTupide(group, dayKey, myKey, preVotes){
 }
 
 // ── 방별 투표 참여 제한 ─────────────────────────────────────────
-// 오락실 멤버 명단(threeone-room/members)의 이름은 '그룹명+닉네임' 형식이다.
+// 오락실 멤버 명단(threeone-room2/members)의 이름은 '그룹명+닉네임' 형식이다.
 //   예) 좋아요에이스 / *좋아요에이스(맨 앞 * 표시) / 좋아요★에이스(★부계정)
 //   → 맨 앞의 '*'만 떼고 '그룹명+내 닉네임'과 '정확히 같을 때'만 그 방 멤버로 본다.
 //     '★'는 닉네임의 일부라 떼지 않는다('★에이스'와 '에이스'는 다른 사람).
@@ -12183,7 +12183,7 @@ async function pollPrizes(){
   const seenTs=getSeenTs('prizes_'+CU.key);
   // 오락실 Firebase에서 내 경품 데이터 확인
   try{
-    const GAME_DB='https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app/members';
+    const GAME_DB='https://threeone-room2-default-rtdb.asia-southeast1.firebasedatabase.app/members';
     const r=await fetch(`${GAME_DB}.json`);
     const gameMembers=await r.json();
     if(!gameMembers)return;
@@ -12191,7 +12191,7 @@ async function pollPrizes(){
     const myEntry=Object.entries(gameMembers).find(([k,m])=>(m.name||'').replace(/^\*/,'').includes(CU.name));
     if(!myEntry)return;
     const [mk]=myEntry;
-    const pr=await fetch(`https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app/memberPrizes/${mk}.json`);
+    const pr=await fetch(`https://threeone-room2-default-rtdb.asia-southeast1.firebasedatabase.app/memberPrizes/${mk}.json`);
     const prizes=await pr.json();
     if(!prizes)return;
     const arr=Array.isArray(prizes)?prizes:Object.values(prizes);

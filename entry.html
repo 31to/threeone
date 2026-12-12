@@ -699,11 +699,11 @@ input,textarea,select{font-size:16px;}
    · 전용 노드 crew31/entryRoster 만 읽고 쓴다 (다른 노드는 건드리지 않음)
    · 흐름: 면접실 → 희망 방(복수) → 당직자 안내 후 입장완료 → 희망방 다 입장 → 면접실 퇴장
    ═══════════════════════════════════════════════════════════ */
-const DB_ROOT = 'https://threeone-room-default-rtdb.asia-southeast1.firebasedatabase.app';
+const DB_ROOT = 'https://threeone-room2-default-rtdb.asia-southeast1.firebasedatabase.app';
 const BASE = DB_ROOT + '/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261211-1320';
+const BUILD = '20261213-0035';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
