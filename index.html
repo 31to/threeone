@@ -1538,7 +1538,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261213-0035';
+const APP_VERSION = '20261214-0905';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -7202,11 +7202,19 @@ document.addEventListener('paste',function(e){
   setTimeout(()=>refreshShareWarn(t),0);
 },true);
 
+// 인스타그램 게시물 주소 — 아이디(계정명)가 중간에 끼어 있어도 숏코드를 뽑는다.
+//  /p/CODE/ · /reel/CODE/ · /reels/CODE/ · /tv/CODE/ · /thanks2hn/reel/CODE/ 모두 같은 패턴
+const _IG_POST_RE = /instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i;
+
 function cleanUrl(url){
-  url=url.replace(/instagram\.com\/reel\//,'instagram.com/p/');
-  url=url.replace(/\?.*$/,'');
-  if(!url.endsWith('/'))url+='/';
-  return url;
+  const s=String(url||'').trim();
+  // 인스타 /share/ 단축링크는 손대지 않고 그대로 둔다 (blockedByShareLink 가 잡아 등록을 막는다)
+  if(isInstaShareLink(s)) return s;
+  const m=s.match(_IG_POST_RE);
+  if(m) return `https://www.instagram.com/p/${m[1]}/`;   // 항상 표준 캐노니컬 주소로
+  let out=s.replace(/\?.*$/,'');
+  if(!out.endsWith('/'))out+='/';
+  return out;
 }
 
 // 사진 전체삭제: 관리자는 누구든, 사원은 본인 것만
@@ -8949,7 +8957,7 @@ function hideVoteLoading(){
 function _igShortcode(u){
   const s=String(u||'').trim();
   if(!s) return '';
-  const m=s.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i);
+  const m=s.match(_IG_POST_RE);   // 아이디가 포함된 주소(instagram.com/thanks2hn/reel/…)도 인식
   if(m) return m[1];
   if(!/^https?:\/\//i.test(s) && /^[A-Za-z0-9_-]{5,}$/.test(s)) return s;   // 주소 없이 코드만 붙여넣은 경우
   return '';
