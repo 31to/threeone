@@ -448,17 +448,24 @@ div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-ra
 .seg-btn.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent-d);border-radius:2px;}
 /* ── 업데이트 알림 팝업 (버터크림·피치코랄) ── */
 @keyframes verPop{from{opacity:0;transform:translateY(12px) scale(.965)}to{opacity:1;transform:none}}
-#verPopup,#latePopup,#groupRestrictPopup,#inappModal{position:fixed;inset:0;z-index:100000;background:rgba(58,38,32,0.42);align-items:center;justify-content:center;padding:22px;}
+#verPopup,#latePopup,#groupRestrictPopup,#inappModal,#salesNoticeModal{position:fixed;inset:0;z-index:100000;background:rgba(58,38,32,0.42);align-items:center;justify-content:center;padding:22px;}
 #latePopup{z-index:100020;}
 #groupRestrictPopup{z-index:100030;}
-#verPopup .ver-card,#latePopup .ver-card,#groupRestrictPopup .ver-card,#inappModal .ver-card{width:100%;max-width:330px;background:linear-gradient(180deg,#FFFBF2 0%,#FFF1E4 100%);border:1px solid #F3DFCE;border-radius:24px;box-shadow:0 18px 48px rgba(226,112,90,0.28);padding:24px 20px 18px;text-align:center;animation:verPop .26s ease-out;}
-#verPopup .ver-ico,#latePopup .ver-ico,#groupRestrictPopup .ver-ico,#inappModal .ver-ico{width:56px;height:56px;margin:0 auto 12px;border-radius:18px;background:linear-gradient(135deg,#F2846E,#F9B49F);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 8px 20px rgba(226,112,90,0.3);}
-#verPopup .ver-t,#latePopup .ver-t,#groupRestrictPopup .ver-t,#inappModal .ver-t{font-size:17px;font-weight:900;color:#3A2620;letter-spacing:-0.3px;}
+#verPopup .ver-card,#latePopup .ver-card,#groupRestrictPopup .ver-card,#inappModal .ver-card,#salesNoticeModal .ver-card{width:100%;max-width:330px;background:linear-gradient(180deg,#FFFBF2 0%,#FFF1E4 100%);border:1px solid #F3DFCE;border-radius:24px;box-shadow:0 18px 48px rgba(226,112,90,0.28);padding:24px 20px 18px;text-align:center;animation:verPop .26s ease-out;}
+#verPopup .ver-ico,#latePopup .ver-ico,#groupRestrictPopup .ver-ico,#inappModal .ver-ico,#salesNoticeModal .ver-ico{width:56px;height:56px;margin:0 auto 12px;border-radius:18px;background:linear-gradient(135deg,#F2846E,#F9B49F);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 8px 20px rgba(226,112,90,0.3);}
+#verPopup .ver-t,#latePopup .ver-t,#groupRestrictPopup .ver-t,#inappModal .ver-t,#salesNoticeModal .ver-t{font-size:17px;font-weight:900;color:#3A2620;letter-spacing:-0.3px;}
 #verPopup .ver-d,#latePopup .ver-d,#groupRestrictPopup .ver-d,#inappModal .ver-d{font-size:12.5px;color:#8C6759;line-height:1.6;margin-top:7px;}
-#verPopup .ver-btns,#latePopup .ver-btns,#groupRestrictPopup .ver-btns{display:flex;gap:8px;margin-top:18px;}
-#verPopup .ver-later,#latePopup .ver-later,#groupRestrictPopup .ver-later{flex:1;padding:12px;background:#FFF1E4;color:#B0764F;border:1px solid #F3DFCE;border-radius:14px;font-size:13.5px;font-weight:800;}
-#verPopup .ver-now,#latePopup .ver-now,#groupRestrictPopup .ver-now{flex:1.35;padding:12px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;border:none;border-radius:14px;font-size:13.5px;font-weight:900;box-shadow:0 6px 16px rgba(226,112,90,0.3);}
+#verPopup .ver-btns,#latePopup .ver-btns,#groupRestrictPopup .ver-btns,#salesNoticeModal .ver-btns{display:flex;gap:8px;margin-top:18px;}
+#verPopup .ver-later,#latePopup .ver-later,#groupRestrictPopup .ver-later,#salesNoticeModal .ver-later{flex:1;padding:12px;background:#FFF1E4;color:#B0764F;border:1px solid #F3DFCE;border-radius:14px;font-size:13.5px;font-weight:800;}
+#verPopup .ver-now,#latePopup .ver-now,#groupRestrictPopup .ver-now,#salesNoticeModal .ver-now{flex:1.35;padding:12px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;border:none;border-radius:14px;font-size:13.5px;font-weight:900;box-shadow:0 6px 16px rgba(226,112,90,0.3);}
 #latePopup .ver-d b{color:#C4674A;}
+/* ── 영업건 보내기 전 안내 팝업 ── */
+#salesNoticeModal .ver-card{max-width:346px;padding:22px 18px 16px;text-align:center;}
+#salesNoticeModal .sn-list{margin-top:14px;background:#FFF8F1;border:1px dashed #F0CBB4;border-radius:14px;padding:13px 13px 12px;display:flex;flex-direction:column;gap:9px;text-align:left;}
+#salesNoticeModal .sn-item{display:flex;gap:7px;font-size:12.5px;line-height:1.7;color:#6E5044;font-weight:600;word-break:keep-all;}
+#salesNoticeModal .sn-dot{flex:0 0 auto;color:#E8705A;font-weight:900;line-height:1.7;}
+#salesNoticeModal .sn-item b{color:#C4674A;font-weight:800;}
+@media (max-width:359px){#salesNoticeModal .sn-item{font-size:12px;}}
 /* ── 카톡·인앱 브라우저 접속 경고 모달 ── */
 #inappModal{z-index:100040;background:rgba(58,38,32,0.52);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);}
 #inappModal .ver-card{max-width:336px;box-shadow:0 18px 52px rgba(226,112,90,0.34);}
@@ -1628,7 +1635,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261214-2130';
+const APP_VERSION = '20261214-2335';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -4340,7 +4347,7 @@ async function loadSalesSendPage(){
       <span style="margin-left:auto;font-size:12.5px;font-weight:900;color:${monthCount>0?'#D9694F':'#A99889'}">총 ${monthCount}건 · 주식 ${stockCount}/5${left>0?'건':' 완료'}</span>
     </div>
     ${left>0?'':`<div style="margin-top:6px;font-size:11px;color:#B08636;font-weight:700;line-height:1.6">주식 지급 5건은 다 채웠어요 · 더 보낸 영업건은 '누적'으로 접수돼요</div>`}
-    <button onclick="openSalesCompose()" style="width:100%;margin-top:12px;padding:15px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:900;letter-spacing:-0.2px;cursor:pointer;box-shadow:0 6px 16px rgba(226,112,90,0.28)">영업건보내기</button>
+    <button onclick="openSalesNoticeThenCompose()" style="width:100%;margin-top:12px;padding:15px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:900;letter-spacing:-0.2px;cursor:pointer;box-shadow:0 6px 16px rgba(226,112,90,0.28)">영업건보내기</button>
   </div>`;
 
   if(isAdmin){
@@ -4376,6 +4383,42 @@ async function loadSalesSendPage(){
   }
   html += `</div>`;
   mb.innerHTML = html;
+}
+
+// ── 사원: '영업건보내기' 누를 때 먼저 뜨는 안내 팝업 (신규 작성만 · 수정은 바로 모달) ──
+//   확인을 누르면 작성 모달(openSalesCompose)이 이어진다. 닫기·배경 탭이면 모달을 열지 않는다.
+function openSalesNoticeThenCompose(){
+  if(!CU){ showToast('로그인이 필요합니다'); return; }
+  let m = document.getElementById('salesNoticeModal');
+  if(!m){
+    m = document.createElement('div');
+    m.id = 'salesNoticeModal';
+    m.style.display = 'none';
+    document.body.appendChild(m);
+    m.onclick = e => { if(e.target === m) salesNoticeClose(); };
+  }
+  const item = (t)=>`<div class="sn-item"><span class="sn-dot">•</span><span>${t}</span></div>`;
+  m.innerHTML = `<div class="ver-card">
+    <div class="ver-ico">💌</div>
+    <div class="ver-t">영업건 보내기 전 확인해 주세요</div>
+    <div class="sn-list">
+      ${item('당일 리스트 지급은 상황에 따라 어려울 수 있어요.')}
+      ${item('주말의 경우 영업 진행이 늦어질 수 있어요.<br><b>금요일 오후는 다음주 월요일까지</b> 넉넉하게 기한 잡아주세요.')}
+      ${item('긴급건의 경우 회의실로 방문해 언급해주세요.')}
+    </div>
+    <div class="ver-btns">
+      <button class="ver-later" onclick="salesNoticeClose()">닫기</button>
+      <button class="ver-now" onclick="salesNoticeConfirm()">확인</button>
+    </div>
+  </div>`;
+  m.style.display = 'flex';
+}
+function salesNoticeClose(){
+  const m = document.getElementById('salesNoticeModal'); if(m) m.style.display = 'none';
+}
+function salesNoticeConfirm(){
+  salesNoticeClose();
+  openSalesCompose();          // 신규 작성 모달 (안내 → 작성 순서)
 }
 
 // ── 사원: 영업건 작성·수정 모달 (항목별 입력) ──
