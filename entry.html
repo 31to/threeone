@@ -703,7 +703,7 @@ const DB_ROOT = 'https://threeone-room2-default-rtdb.asia-southeast1.firebasedat
 const BASE = DB_ROOT + '/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261213-0035';
+const BUILD = '20261214-1615';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1969,6 +1969,8 @@ function payRow(e){
     const roomE = e.invitePaidRoom ? ' · ' + e.invitePaidRoom + '방' : '';
     return '<div class="it-pay"><span class="paydone">🤝 초대주식 지급완료' + esc(to) + esc(roomE) + '</span></div>';
   }
+  /* 초대자가 없으면 지급 대상이 아니다 — 버튼도 D-n·확인중·보류 배지도 띄우지 않는다 */
+  if(!inviterNickOf(e.inviter)) return '';
   const room = payRoomOf(e);
   if(!room) return '';
   const st = payStateOf(e, room);
@@ -1987,6 +1989,7 @@ async function openPay(id){
   const e = rows[id];
   if(!e) return;
   if(e.invitePaid){ toast('이미 초대주식이 지급된 입장자예요'); return; }
+  if(!inviterNickOf(e.inviter)){ toast('초대자가 없어 초대주식을 지급하지 않아요'); return; }
   const room = payRoomOf(e);
   if(!room){ toast('좋아요·좋댓 입장을 먼저 체크해 주세요'); return; }
   const st = payStateOf(e, room);
