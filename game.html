@@ -204,7 +204,7 @@ background-attachment: fixed; color: #fff; min-height: 100vh; min-height: -webki
 .room-picker { width: 100%; max-width: 340px; max-height: 84vh; overflow-y: auto; background: linear-gradient(160deg, #2d1b69, #1a0a2e); border: 1px solid var(--border); border-radius: 24px; padding: 22px 16px 16px; box-shadow: 0 16px 48px rgba(0,0,0,0.6); animation: modalIn 0.28s cubic-bezier(0.175,0.885,0.32,1.275); }
 .room-picker-emoji { text-align: center; font-size: 30px; line-height: 1; margin-bottom: 6px; }
 .room-picker-title { font-family: 'Jua', cursive; font-size: 17px; color: var(--gold); text-align: center; margin-bottom: 4px; }
-.room-picker-sub { font-size: 11px; color: rgba(255,255,255,0.5); text-align: center; margin-bottom: 14px; word-break: keep-all; }
+.room-picker-sub { font-size: 11px; color: rgba(255,255,255,0.5); text-align: center; margin-bottom: 14px; word-break: keep-all; line-height: 1.5; }
 .room-pick-item { margin-bottom: 8px; }
 .room-pick-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 16px; padding: 11px 13px; color: white; font-family: 'Pretendard', sans-serif; cursor: pointer; text-align: left; -webkit-appearance: none; transition: background 0.15s, border-color 0.15s; }
 .room-pick-btn:active { background: rgba(255,255,255,0.18); }
@@ -238,7 +238,7 @@ background-attachment: fixed; color: #fff; min-height: 100vh; min-height: -webki
 <div id="loginPage" class="login-wrap" style="background-color:#1a0a2e;position:relative;z-index:1;">
   <div class="login-logo">🎡</div>
   <div class="login-title">(주) 떠리원</div>
-  <div class="login-sub">사내 오락실 <span style="font-size:10px;color:rgba(255,255,255,0.35);">v.방고르기1215</span></div>
+  <div class="login-sub">사내 오락실 <span style="font-size:10px;color:rgba(255,255,255,0.35);">v.방고르기1215-2</span></div>
   <a href="https://31to.github.io/threeone/" target="_blank" style="display:flex;align-items:center;gap:6px;background:rgba(255,127,110,0.12);border:1.5px solid rgba(255,127,110,0.3);color:#FF7F6E;padding:8px 20px;border-radius:20px;font-size:13px;font-weight:700;text-decoration:none;margin-bottom:16px;">📋 인트라넷 바로가기</a>
   <div class="login-card">
     <div class="login-tabs">
@@ -873,7 +873,7 @@ async function openRoomPicker(matches,mode){
   _roomPickerMatches=matches.slice().sort((a,b)=>_roomSortVal(a.name)-_roomSortVal(b.name));
   _roomPickerMode=(mode==='switch')?'switch':'login';
   _roomPickerSel=-1;_roomPickerCache={};
-  document.getElementById('roomPickerSub').textContent=`입력한 닉네임이 ${_roomPickerMatches.length}개 방에 있어요. 방을 누르면 주식·경품을 볼 수 있어요`;
+  document.getElementById('roomPickerSub').innerHTML=`입력한 닉네임이 ${_roomPickerMatches.length}개 방에 있어요.<br>방을 누르면 주식·경품을 볼 수 있어요`;
   document.getElementById('roomPickerCancel').textContent=(_roomPickerMode==='switch')?'닫기':'← 다른 이름 입력';
   const enter=document.getElementById('roomPickerEnter');
   if(enter){enter.disabled=true;enter.textContent=(_roomPickerMode==='switch')?'이동하기':'입장하기';}
