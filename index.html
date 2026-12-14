@@ -448,17 +448,31 @@ div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-ra
 .seg-btn.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent-d);border-radius:2px;}
 /* ── 업데이트 알림 팝업 (버터크림·피치코랄) ── */
 @keyframes verPop{from{opacity:0;transform:translateY(12px) scale(.965)}to{opacity:1;transform:none}}
-#verPopup,#latePopup,#groupRestrictPopup{position:fixed;inset:0;z-index:100000;background:rgba(58,38,32,0.42);align-items:center;justify-content:center;padding:22px;}
+#verPopup,#latePopup,#groupRestrictPopup,#inappModal{position:fixed;inset:0;z-index:100000;background:rgba(58,38,32,0.42);align-items:center;justify-content:center;padding:22px;}
 #latePopup{z-index:100020;}
 #groupRestrictPopup{z-index:100030;}
-#verPopup .ver-card,#latePopup .ver-card,#groupRestrictPopup .ver-card{width:100%;max-width:330px;background:linear-gradient(180deg,#FFFBF2 0%,#FFF1E4 100%);border:1px solid #F3DFCE;border-radius:24px;box-shadow:0 18px 48px rgba(226,112,90,0.28);padding:24px 20px 18px;text-align:center;animation:verPop .26s ease-out;}
-#verPopup .ver-ico,#latePopup .ver-ico,#groupRestrictPopup .ver-ico{width:56px;height:56px;margin:0 auto 12px;border-radius:18px;background:linear-gradient(135deg,#F2846E,#F9B49F);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 8px 20px rgba(226,112,90,0.3);}
-#verPopup .ver-t,#latePopup .ver-t,#groupRestrictPopup .ver-t{font-size:17px;font-weight:900;color:#3A2620;letter-spacing:-0.3px;}
-#verPopup .ver-d,#latePopup .ver-d,#groupRestrictPopup .ver-d{font-size:12.5px;color:#8C6759;line-height:1.6;margin-top:7px;}
+#verPopup .ver-card,#latePopup .ver-card,#groupRestrictPopup .ver-card,#inappModal .ver-card{width:100%;max-width:330px;background:linear-gradient(180deg,#FFFBF2 0%,#FFF1E4 100%);border:1px solid #F3DFCE;border-radius:24px;box-shadow:0 18px 48px rgba(226,112,90,0.28);padding:24px 20px 18px;text-align:center;animation:verPop .26s ease-out;}
+#verPopup .ver-ico,#latePopup .ver-ico,#groupRestrictPopup .ver-ico,#inappModal .ver-ico{width:56px;height:56px;margin:0 auto 12px;border-radius:18px;background:linear-gradient(135deg,#F2846E,#F9B49F);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 8px 20px rgba(226,112,90,0.3);}
+#verPopup .ver-t,#latePopup .ver-t,#groupRestrictPopup .ver-t,#inappModal .ver-t{font-size:17px;font-weight:900;color:#3A2620;letter-spacing:-0.3px;}
+#verPopup .ver-d,#latePopup .ver-d,#groupRestrictPopup .ver-d,#inappModal .ver-d{font-size:12.5px;color:#8C6759;line-height:1.6;margin-top:7px;}
 #verPopup .ver-btns,#latePopup .ver-btns,#groupRestrictPopup .ver-btns{display:flex;gap:8px;margin-top:18px;}
 #verPopup .ver-later,#latePopup .ver-later,#groupRestrictPopup .ver-later{flex:1;padding:12px;background:#FFF1E4;color:#B0764F;border:1px solid #F3DFCE;border-radius:14px;font-size:13.5px;font-weight:800;}
 #verPopup .ver-now,#latePopup .ver-now,#groupRestrictPopup .ver-now{flex:1.35;padding:12px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;border:none;border-radius:14px;font-size:13.5px;font-weight:900;box-shadow:0 6px 16px rgba(226,112,90,0.3);}
 #latePopup .ver-d b{color:#C4674A;}
+/* ── 카톡·인앱 브라우저 접속 경고 모달 ── */
+#inappModal{z-index:100040;background:rgba(58,38,32,0.52);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);}
+#inappModal .ver-card{max-width:336px;box-shadow:0 18px 52px rgba(226,112,90,0.34);}
+#inappModal .ver-d{margin-top:9px;font-size:13px;line-height:1.62;word-break:keep-all;}
+#inappModal .ver-d b{color:#222;}
+.inapp-btns{display:flex;flex-direction:column;gap:8px;margin-top:17px;}
+.inapp-btns button{width:100%;box-sizing:border-box;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none;}
+.inapp-main{padding:14px 10px;border:none;border-radius:14px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;font-size:14px;font-weight:900;letter-spacing:-0.2px;box-shadow:0 6px 16px rgba(226,112,90,0.35);}
+.inapp-main:active{transform:translateY(1px);box-shadow:0 3px 10px rgba(226,112,90,0.3);}
+.inapp-sub{padding:12px 10px;border:1.5px solid #F3C9B4;border-radius:14px;background:#FFF8F1;color:#C4674A;font-size:13px;font-weight:800;}
+.inapp-sub:active{background:#FFF1E4;}
+.inapp-skip{margin-top:1px;padding:8px 6px;border:none;border-radius:10px;background:none;color:#B39A8D;font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:2px;}
+.inapp-skip:active{color:#8C6759;}
+.inapp-hint{margin-top:10px;font-size:11px;line-height:1.5;color:#B39A8D;word-break:keep-all;}
 /* ── 영업건 모달 '5) 결제 기한' 달력칸 (iOS WebKit <input type=date> 오른쪽 넘침 방지) ── */
 /* 래퍼가 1~4번 입력칸과 같은 테두리·배경·여백을 갖고, 안쪽 date input은 테두리 없이 폭만 100%로 채운다. */
 .salesDateWrap{display:block;position:relative;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -532,6 +546,21 @@ document.addEventListener('keydown',e=>{
   </div>
 </div>
 
+<!-- ══ 카톡·인앱 브라우저 접속 경고 모달 (인앱 감지 시 로그인 화면 위에 뜸) ══ -->
+<div id="inappModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="inappModalTitle">
+  <div class="ver-card">
+    <div class="ver-ico" id="inappModalIco">⚠️</div>
+    <div class="ver-t" id="inappModalTitle">⚠️ 카카오톡 접속 안내</div>
+    <div class="ver-d">카톡 안에서 열면 로그인이 풀리거나 계정이 꼬일 수 있어요.<br><b>Safari·Chrome 등 기본 브라우저</b>에서 열어주세요!</div>
+    <div class="inapp-btns">
+      <button class="inapp-main" onclick="openInExternalBrowser()">🌐 Safari·Chrome으로 열기</button>
+      <button class="inapp-sub" onclick="copyIntranetUrl()">🔗 주소 복사하기</button>
+      <button class="inapp-skip" onclick="closeInAppModal()">카톡에서 그냥 계속하기</button>
+    </div>
+    <div class="inapp-hint" id="inappHint">버튼이 안 열리면 주소를 복사해 Safari·Chrome 주소창에 붙여넣어 주세요</div>
+  </div>
+</div>
+
 <!-- ══ LOGIN ══ -->
 <div id="initLoader" style="position:fixed;inset:0;background:#FFFBF2;display:flex;align-items:center;justify-content:center;z-index:9999">
   <div style="font-size:40px;animation:spin 1s linear infinite">🍑</div>
@@ -562,12 +591,7 @@ document.addEventListener('keydown',e=>{
         <button class="login-btn admin" onclick="doLogin('admin')">입장하기</button>
       </div>
     </div>
-    <!-- 인앱 브라우저 안내 -->
-    <div id="inappWarn" style="display:none;width:100%;max-width:400px;margin-top:14px;background:#fff;border:2px solid #FF7043;border-radius:14px;padding:13px 16px;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,0.12)">
-      <div style="font-size:13px;font-weight:800;color:#E64A19;margin-bottom:4px">⚠️ 카톡에서 바로 열면 로그인이 섞여요</div>
-      <div style="font-size:12px;color:#5a5a5a;line-height:1.5;margin-bottom:9px">아래 버튼으로 주소를 복사해<br><b style="color:#333">Safari·Chrome 브라우저에 붙여넣어</b> 열어주세요</div>
-      <button onclick="copyIntranetUrl()" style="width:100%;padding:11px;background:#FF7043;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer">🔗 주소 복사하기</button>
-    </div>
+    <!-- 인앱 브라우저 안내는 중앙 모달(#inappModal)로 대체 (2026-12-14) -->
     <!-- 오락실 바로가기 -->
     <a href="https://31to.github.io/threeone/game.html" onclick="event.preventDefault(); _openGame('https://31to.github.io/threeone/game.html');"
       style="margin-top:16px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.88);border:1.5px solid rgba(242,132,110,0.4);color:#E8705A;padding:9px 22px;border-radius:22px;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer;box-shadow:0 4px 14px rgba(180,115,85,0.1)">
@@ -940,6 +964,22 @@ function isInAppBrowser(){
   const ua=(navigator.userAgent||'').toLowerCase();
   return /kakaotalk|instagram|fban|fbav|fb_iab|line\/|naver|daum|band|everytimeapp|snapchat|wechat|whale|trill|musical_ly|tiktok/.test(ua);
 }
+const _INAPP_LABEL={kakao:'카카오톡',instagram:'인스타그램',naver:'네이버',daum:'다음',facebook:'페이스북',line:'라인',band:'밴드',everytime:'에브리타임',tiktok:'틱톡',snapchat:'스냅챗',wechat:'위챗',whale:'웨일'}
+function _inAppKind(){
+  const ua=(navigator.userAgent||'').toLowerCase();
+  if(/kakaotalk/.test(ua)) return 'kakao';
+  if(/instagram/.test(ua)) return 'instagram';
+  if(/fban|fbav|fb_iab/.test(ua)) return 'facebook';
+  if(/line\//.test(ua)) return 'line';
+  if(/naver/.test(ua)) return 'naver';
+  if(/daum/.test(ua)) return 'daum';
+  if(/band/.test(ua)) return 'band';
+  if(/everytimeapp/.test(ua)) return 'everytime';
+  if(/snapchat/.test(ua)) return 'snapchat';
+  if(/wechat/.test(ua)) return 'wechat';
+  if(/tiktok|trill|musical_ly/.test(ua)) return 'tiktok';
+  return 'inapp';
+}
 function copyIntranetUrl(){
   const url='https://31to.github.io/threeone/';
   const done=()=>showToast('🔗 주소 복사됨! 브라우저 주소창에 붙여넣어 주세요');
@@ -953,9 +993,58 @@ function copyIntranetUrl(){
 }
 function showInAppWarnIfNeeded(){
   try{
-    const el=document.getElementById('inappWarn');
-    if(el && isInAppBrowser()) el.style.display='block';
-  }catch(e){}
+    if(!isInAppBrowser()) return;                      // 일반 브라우저(Safari·Chrome)는 팝업 없음
+    const el=document.getElementById('inappModal');
+    if(!el) return;
+    const kind=_inAppKind();
+    const label=_INAPP_LABEL[kind]||'';
+    const t=document.getElementById('inappModalTitle');
+    if(t) t.textContent = kind==='kakao' ? '⚠️ 카카오톡 접속 안내' : ('⚠️ '+(label||'인앱 브라우저')+' 접속 안내');
+    const ico=document.getElementById('inappModalIco');
+    if(ico) ico.textContent = kind==='kakao' ? '💬' : (kind==='instagram' ? '📸' : '📱');
+    el.style.display='flex';
+  }catch(e){ console.warn('showInAppWarnIfNeeded',e); }
+}
+function closeInAppModal(){
+  const el=document.getElementById('inappModal');
+  if(el) el.style.display='none';
+  // 닫으면 바로 닉네임 입력창으로 (카톡에서 그냥 계속하기)
+  setTimeout(()=>{
+    try{
+      const sec=document.getElementById('loginSectionMember');
+      const inp=document.getElementById('loginName');
+      if(sec && inp && sec.style.display!=='none') inp.focus();
+    }catch(e){}
+  },60);
+}
+function openInExternalBrowser(){
+  // 1순위: 카톡이면 카톡 스킴으로 기본 브라우저 열기, 안드로이드 인앱이면 Chrome intent
+  const url='https://31to.github.io/threeone/';
+  const enc=encodeURIComponent(url);
+  const ua=(navigator.userAgent||'').toLowerCase();
+  const kind=_inAppKind();
+  const isAndroid=/android/.test(ua);
+  const hint=document.getElementById('inappHint');
+  let tried=false;
+  try{
+    if(kind==='kakao'){
+      location.href='kakaotalk://web/openExternal?url='+enc;
+      tried=true;
+    } else if(isAndroid){
+      location.href='intent://31to.github.io/threeone/#Intent;scheme=https;package=com.android.chrome;end';
+      tried=true;
+    }
+  }catch(e){ tried=false; }
+  if(!tried){
+    // iOS 인스타·네이버 등 스킴을 쓸 수 없는 인앱은 주소를 복사해 안내
+    copyIntranetUrl();
+    if(hint) hint.textContent='주소를 복사했어요. Safari·Chrome 주소창에 붙여넣어 열어주세요!';
+    return;
+  }
+  if(hint) hint.textContent='브라우저가 안 열리면 🔗 주소 복사하기를 눌러 주소창에 붙여넣어 주세요';
+  setTimeout(()=>{
+    if(document.visibilityState==='visible') showToast('브라우저가 안 열리면 🔗 주소 복사하기를 눌러 주세요');
+  },1500);
 }
 
 // ── 세션 영속화 헬퍼 (인앱브라우저/PWA에서 localStorage가 휘발돼도 Firebase로 복원) ──
@@ -1538,7 +1627,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261214-0905';
+const APP_VERSION = '20261214-1400';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -2347,6 +2436,7 @@ async function logout(){
   try{ await dbDelete(`sessions/${key}`); }catch{}
   document.getElementById('loginPage').style.display='flex';
   document.getElementById('app').style.display='none';
+  showInAppWarnIfNeeded();
   clearInterval(window._chatPoll);
   try{ clearInterval(window._salesPoll); }catch(e){}
   ['salesBadgeTrig','salesBadgeHeart'].forEach(id=>{ const b=document.getElementById(id); if(b){ b.classList.remove('on'); b.textContent=''; } });
