@@ -198,6 +198,22 @@ background-attachment: fixed; color: #fff; min-height: 100vh; min-height: -webki
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 2px; }
+/* ── 방 선택 팝업 (닉네임만 입력하면 소속 방을 골라 입장) ── */
+.room-picker-overlay { display: none; position: fixed; inset: 0; background: rgba(8,3,20,0.88); z-index: 260; align-items: center; justify-content: center; padding: 20px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.room-picker-overlay.active { display: flex; }
+.room-picker { width: 100%; max-width: 340px; max-height: 84vh; overflow-y: auto; background: linear-gradient(160deg, #2d1b69, #1a0a2e); border: 1px solid var(--border); border-radius: 24px; padding: 22px 16px 16px; box-shadow: 0 16px 48px rgba(0,0,0,0.6); animation: modalIn 0.28s cubic-bezier(0.175,0.885,0.32,1.275); }
+.room-picker-emoji { text-align: center; font-size: 30px; line-height: 1; margin-bottom: 6px; }
+.room-picker-title { font-family: 'Jua', cursive; font-size: 17px; color: var(--gold); text-align: center; margin-bottom: 4px; }
+.room-picker-sub { font-size: 11px; color: rgba(255,255,255,0.5); text-align: center; margin-bottom: 14px; word-break: keep-all; }
+.room-pick-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 16px; padding: 11px 13px; margin-bottom: 8px; color: white; font-family: 'Pretendard', sans-serif; cursor: pointer; text-align: left; -webkit-appearance: none; }
+.room-pick-btn:active { background: rgba(255,255,255,0.18); }
+.room-pick-room { display: flex; align-items: center; gap: 6px; font-family: 'Jua', cursive; font-size: 15px; }
+.room-pick-tag { font-family: 'Pretendard', sans-serif; font-size: 9px; font-weight: 700; color: #FFD37A; background: rgba(255,211,122,0.16); border-radius: 8px; padding: 2px 6px; }
+.room-pick-sum { font-size: 11px; color: rgba(255,255,255,0.72); margin-top: 3px; white-space: nowrap; }
+.room-pick-sum b { color: var(--gold); font-family: 'Jua', cursive; font-size: 12px; }
+.room-pick-arrow { font-size: 16px; opacity: 0.45; flex-shrink: 0; }
+.room-picker-cancel { width: 100%; margin-top: 4px; padding: 11px; background: transparent; border: 1px solid rgba(255,255,255,0.16); border-radius: 14px; color: rgba(255,255,255,0.6); font-family: 'Pretendard', sans-serif; font-size: 13px; cursor: pointer; }
+.header-room-switch { display: none; margin-left: 6px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.24); border-radius: 12px; color: white; font-family: 'Pretendard', sans-serif; font-size: 10px; font-weight: 700; padding: 3px 8px; cursor: pointer; white-space: nowrap; vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -210,7 +226,7 @@ background-attachment: fixed; color: #fff; min-height: 100vh; min-height: -webki
 <div id="loginPage" class="login-wrap" style="background-color:#1a0a2e;position:relative;z-index:1;">
   <div class="login-logo">🎡</div>
   <div class="login-title">(주) 떠리원</div>
-  <div class="login-sub">사내 오락실 <span style="font-size:10px;color:rgba(255,255,255,0.35);">v.닉복구1014</span></div>
+  <div class="login-sub">사내 오락실 <span style="font-size:10px;color:rgba(255,255,255,0.35);">v.방선택1215</span></div>
   <a href="https://31to.github.io/threeone/" target="_blank" style="display:flex;align-items:center;gap:6px;background:rgba(255,127,110,0.12);border:1.5px solid rgba(255,127,110,0.3);color:#FF7F6E;padding:8px 20px;border-radius:20px;font-size:13px;font-weight:700;text-decoration:none;margin-bottom:16px;">📋 인트라넷 바로가기</a>
   <div class="login-card">
     <div class="login-tabs">
@@ -233,6 +249,16 @@ background-attachment: fixed; color: #fff; min-height: 100vh; min-height: -webki
   </div>
 </div>
 
+<div class="room-picker-overlay" id="roomPickerModal">
+  <div class="room-picker">
+    <div class="room-picker-emoji">🎡</div>
+    <div class="room-picker-title">어느 방으로 들어갈까요?</div>
+    <div class="room-picker-sub" id="roomPickerSub">소속된 방을 골라주세요</div>
+    <div id="roomPickerList"></div>
+    <button class="room-picker-cancel" id="roomPickerCancel" onclick="closeRoomPicker()">← 다른 이름 입력</button>
+  </div>
+</div>
+
 <div id="mainApp" style="display:none;background-color:#1a0a2e;min-height:100vh;min-height:100dvh;">
   <div id="app">
     <div class="header">
@@ -248,6 +274,7 @@ background-attachment: fixed; color: #fff; min-height: 100vh; min-height: -webki
       <div class="header-user">
         <strong id="headerName">-</strong>
         <span id="headerRole" style="font-size:11px;opacity:0.7;margin-left:4px;"></span>
+        <button class="header-room-switch" id="roomSwitchBtn" onclick="openMyRoomPicker()">방 바꾸기</button>
       </div>
       <!-- 멤버용 주식 드롭다운 버튼 -->
       <div id="headerStockWrap" style="display:none;width:100%;margin-top:4px;">
@@ -753,6 +780,113 @@ function pureName(name){
   return (name||'').replace(/^\*?(?:좋아요|댓글|시크릿)/, '').trim();
 }
 
+// ── 닉네임만 입력해 소속 방 찾기(방 선택) ──
+const ROOM_ORDER=['좋아요','댓글','시크릿'];
+const ROOM_EMOJI={'좋아요':'💗','댓글':'💬','시크릿':'🔒'};
+function _ws(s){return (s||'').replace(/\s+/g,'');}
+// 방 접두사·인사팀(*) 표시를 떼고 공백까지 지운 '순수 닉네임' (★ 부계정은 ★까지 구분)
+function matchName(name){return _ws(pureName(name));}
+// 이름에서 방 구분과 인사팀 계정 여부
+function roomInfo(name){
+  const raw=(name||'').trim();
+  const admin=/^\*/.test(raw);
+  const m=raw.replace(/^\*/,'').match(/^(좋아요|댓글|시크릿)/);
+  return {room:m?m[1]:'',admin};
+}
+function _roomSortVal(name){const ri=roomInfo(name);const i=ROOM_ORDER.indexOf(ri.room);return (i<0?9:i)+(ri.admin?0.5:0);}
+
+let _roomPickerMatches=[],_roomPickerMode='login';
+// 계정별 보유 주식·사용 가능 경품 수 — 상단 헤더(refreshHeaderStock/refreshHeaderPrizes)와 같은 계산식
+// memberPrizes 전체를 받지 않고 매칭된 계정 키만 병렬 조회 (다운로드 절약)
+async function memberRoomSummary(key){
+  try{
+    const [member,prizesRaw,manualLeave]=await Promise.all([
+      fbGet('members/'+key),fbGet('memberPrizes/'+key),fbGet('memberLeave/'+key)
+    ]);
+    const stock=(member&&member.stock)||0;
+    let prizeCount=0;
+    toArray(prizesRaw).forEach(p=>{if(!p||p.deducted)return;prizeCount++;});
+    const lv=Number(manualLeave)||0;
+    if(lv>0)prizeCount+=lv;
+    return {stock,prizes:prizeCount};
+  }catch(e){return {stock:0,prizes:0};}
+}
+async function openRoomPicker(matches,mode){
+  _roomPickerMatches=matches.slice().sort((a,b)=>_roomSortVal(a.name)-_roomSortVal(b.name));
+  _roomPickerMode=(mode==='switch')?'switch':'login';
+  document.getElementById('roomPickerSub').textContent=`입력한 닉네임이 ${_roomPickerMatches.length}개 방에 있어요. 들어갈 방을 골라주세요`;
+  document.getElementById('roomPickerCancel').textContent=(_roomPickerMode==='switch')?'닫기':'← 다른 이름 입력';
+  document.getElementById('roomPickerList').innerHTML=_roomPickerMatches.map((m,i)=>{
+    const ri=roomInfo(m.name);
+    return `<button class="room-pick-btn" onclick="pickRoom(${i})">
+      <div>
+        <div class="room-pick-room">${ROOM_EMOJI[ri.room]||'🎡'} ${escHtml(ri.room||'오락실')}${ri.admin?'<span class="room-pick-tag">인사팀</span>':''}</div>
+        <div class="room-pick-sum" id="roomPickSum${i}">불러오는 중...</div>
+      </div>
+      <span class="room-pick-arrow">›</span>
+    </button>`;
+  }).join('');
+  document.getElementById('roomPickerModal').classList.add('active');
+  const sums=await Promise.all(_roomPickerMatches.map(m=>memberRoomSummary(m.key)));
+  sums.forEach((s,i)=>{
+    const el=document.getElementById('roomPickSum'+i);
+    if(!el)return;
+    el.innerHTML=`🪙 주식 <b>${s.stock}주</b> · 🎁 경품 <b>${s.prizes}개</b>`;
+  });
+}
+function closeRoomPicker(){
+  const modal=document.getElementById('roomPickerModal');
+  if(modal)modal.classList.remove('active');
+  const wasLogin=(_roomPickerMode==='login');
+  _roomPickerMatches=[];_roomPickerMode='login';
+  if(wasLogin){
+    const lp=document.getElementById('loginPage');
+    const inp=document.getElementById('memberNameInput');
+    if(inp&&lp&&lp.style.display!=='none'){inp.focus();inp.select();}
+  }
+}
+function pickRoom(i){
+  const m=_roomPickerMatches[i];
+  if(!m)return;
+  const mode=_roomPickerMode;
+  const modal=document.getElementById('roomPickerModal');
+  if(modal)modal.classList.remove('active');
+  _roomPickerMatches=[];_roomPickerMode='login';
+  if(mode==='switch'&&currentUser&&currentUser.key===m.key){showToast('이미 이 방에 들어와 있어요');return;}
+  currentUser={name:m.name,role:(m.role||'member'),key:m.key};
+  // 방을 바꾸면 이전 방의 화면 캐시를 비움
+  stockViewCache=null;leaveViewCache=null;window._shuffledPrizeKeys=null;
+  _stockDropdownOpen=false;_prizeDropdownOpen=false;
+  enterApp();
+}
+// 로그인한 계정이 2개 이상 방에 속해 있으면 '방 바꾸기' 버튼 노출
+async function setupRoomSwitchBtn(){
+  const btn=document.getElementById('roomSwitchBtn');
+  if(!btn)return;
+  if(!currentUser||currentUser.role==='admin'){btn.style.display='none';return;}
+  try{
+    let members=(allMembers&&Object.keys(allMembers).length)?allMembers:await fbGet('members');
+    if(!members||!Object.keys(members).length){btn.style.display='none';return;}
+    allMembers=members;
+    const my=matchName(currentUser.name);
+    const n=Object.values(members).filter(m=>matchName(m&&m.name)===my).length;
+    btn.style.display=n>=2?'inline-block':'none';
+  }catch(e){btn.style.display='none';}
+}
+async function openMyRoomPicker(){
+  if(!currentUser||currentUser.role==='admin')return;
+  try{
+    let members=(allMembers&&Object.keys(allMembers).length)?allMembers:await fbGet('members');
+    if(!members){showToast('잠시 후 다시 시도해 주세요');return;}
+    allMembers=members;
+    const my=matchName(currentUser.name);
+    const matches=Object.entries(members).filter(([k,m])=>matchName(m&&m.name)===my).map(([key,md])=>({key,name:md.name,role:md.role||'member'}));
+    if(!matches.length){showToast('방 정보를 찾지 못했어요');return;}
+    if(matches.length<2){showToast('이 방 하나에만 속해 있어요');return;}
+    openRoomPicker(matches,'switch');
+  }catch(e){showToast('잠시 후 다시 시도해 주세요');}
+}
+
 let currentUser=null;
 (function restoreLogin(){
   const params=new URLSearchParams(window.location.search);
@@ -770,15 +904,19 @@ let currentUser=null;
       try{
         const members=await fbGet('members');
         if(members){
-          const norm=s=>(s||'').replace(/^\*/,'').trim();
-          let entry=Object.entries(members).find(([k,v])=>norm(v.name)===norm(name));
-          // 정확매칭 실패 시: 끝부분(닉네임) 일치로 보조 매칭
-          if(!entry){
-            entry=Object.entries(members).find(([k,v])=>{ const n=norm(v.name); return n && (n.endsWith(norm(name))||norm(name).endsWith(n)); });
+          const norm=s=>_ws(s).replace(/^\*/,'');
+          const target=norm(name);
+          // 1) 이름 전체(방 접두사 포함) 정확 일치
+          let pool=Object.entries(members).filter(([k,v])=>norm(v&&v.name)===target);
+          // 2) 닉네임만 온 경우 — 방 접두사·인사팀(*)를 뗀 이름으로 매칭 (★ 부계정은 ★까지 구분)
+          if(!pool.length)pool=Object.entries(members).filter(([k,v])=>matchName(v&&v.name)===target);
+          // 3) 그래도 없으면 기존 보조 매칭(끝부분 일치) — 1건만
+          if(!pool.length){
+            pool=Object.entries(members).filter(([k,v])=>{ const n=norm(v&&v.name); return !!(n&&target)&&(n.endsWith(target)||target.endsWith(n)); }).slice(0,1);
           }
-          if(entry){
-            const md=entry[1]||{};
-            currentUser={ name:md.name, role:(md.role||'member'), key:entry[0] };
+          if(pool.length===1){
+            const md=pool[0][1]||{};
+            currentUser={ name:md.name, role:(md.role||'member'), key:pool[0][0] };
             localStorage.setItem('currentUser',JSON.stringify(currentUser));
             // DOM 요소가 준비될 때까지 기다렸다가 enterApp (없으면 무한로딩됨)
             const _tryEnter=(tries)=>{
@@ -789,6 +927,18 @@ let currentUser=null;
               }
             };
             _tryEnter(30); // 최대 3초 대기
+            return;
+          }
+          if(pool.length>1){
+            // 2개 이상 방이면 바로 들어가지 않고 방 선택 팝업
+            const _tryPick=(tries)=>{
+              if(document.getElementById('roomPickerModal')){
+                openRoomPicker(pool.map(([key,md])=>({key,name:(md&&md.name)||'',role:(md&&md.role)||'member'})),'login');
+              } else if(tries>0){
+                setTimeout(()=>_tryPick(tries-1),100);
+              }
+            };
+            _tryPick(30);
             return;
           }
         }
@@ -851,12 +1001,25 @@ async function doLogin(){
     if(pw!=='admin1234'){showToast('❌ 비밀번호가 틀렸습니다');return;}
     currentUser={name:'관리자',role:'admin',key:null};enterApp();
   }else{
-    const inputName=document.getElementById('memberNameInput').value.trim();
+    // 공백은 무시하고 비교 (예: "좋아요 빽서아" → "좋아요빽서아")
+    const inputName=_ws(document.getElementById('memberNameInput').value);
     if(!inputName){showToast('이름을 입력해주세요');return;}
     const members=await fbGet('members');allMembers=members||{};
-    const match=Object.entries(allMembers).find(([k,m])=>m.name.trim()===inputName);
-    if(!match){showToast('❌ 등록되지 않은 이름입니다');return;}
-    const[key,memberData]=match;currentUser={name:memberData.name,role:'member',key};enterApp();
+    // 1) 방 이름까지 그대로 입력한 경우(기존 방식) — 정확히 일치하는 계정으로 바로 입장
+    const exact=Object.entries(allMembers).find(([k,m])=>_ws(m&&m.name)===inputName);
+    if(exact){
+      const[key,md]=exact;currentUser={name:md.name,role:(md.role||'member'),key};enterApp();return;
+    }
+    // 2) 닉네임만 입력한 경우 — 방 접두사·인사팀(*) 표시를 뗀 이름으로 찾기 (★ 부계정은 ★까지 구분)
+    const matches=Object.entries(allMembers)
+      .filter(([k,m])=>matchName(m&&m.name)===inputName)
+      .map(([key,md])=>({key,name:md.name,role:md.role||'member'}));
+    if(matches.length===0){showToast('❌ 등록되지 않은 이름입니다');return;}
+    if(matches.length===1){
+      const only=matches[0];currentUser={name:only.name,role:only.role,key:only.key};enterApp();return;
+    }
+    // 3) 2개 이상 방에 속하면 방 선택 팝업 (방마다 주식·경품 요약)
+    openRoomPicker(matches,'login');
   }
 }
 
@@ -866,6 +1029,7 @@ function enterApp(){
   document.getElementById('mainApp').style.display='';
   document.getElementById('headerName').textContent=currentUser.name;
   document.getElementById('headerRole').textContent=currentUser.role==='admin'?'관리자':'참여자';
+  setupRoomSwitchBtn();
   const isAdmin=currentUser.role==='admin';
   document.querySelectorAll('.admin-only').forEach(el=>el.style.display=isAdmin?'':'none');
   if(!isAdmin){
@@ -1235,6 +1399,8 @@ function logout(){
   currentUser=null;localStorage.removeItem('currentUser');window._shuffledPrizeKeys=null;leaveViewCache=null;
   document.getElementById('loginPage').style.display='';document.getElementById('mainApp').style.display='none';
   document.getElementById('adminPassword').value='';document.getElementById('memberNameInput').value='';
+  const _rsb=document.getElementById('roomSwitchBtn');if(_rsb)_rsb.style.display='none';
+  closeRoomPicker();
   showPage('gacha');
 }
 
