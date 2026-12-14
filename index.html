@@ -1635,7 +1635,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261214-2350';
+const APP_VERSION = '20261215-0015';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -4248,6 +4248,40 @@ function salesStatusOf(x){
   if(x && x.read === true) return { key:'checked', label:'진행중 (확인됨)', bg:'#EAF4FF', fg:'#3B78B8' };
   return { key:'pending', label:'지급 대기', bg:'#FBF0DA', fg:'#A9812F' };
 }
+// ── 이번 달 '영업왕' 순위 — 완료 건(지급 완료·누적 완료·확인 완료)만 집계한다.
+//    진행 취소(canceled)와 지급 대기·진행중은 세지 않는다.
+function salesRankDone(x){
+  if(!x || x.canceled === true) return false;
+  return (x.paidStock === true || String(x.paidRoom||'') === '누적' || !!x.paidAt);
+}
+// sender 별 완료 건수를 세어 건수 구간(dense rank) 상위 3단계를 돌려준다.
+//   [{rank:1, n:8, names:['빽서아']}, {rank:2, n:5, names:[...]}] — 같은 건수는 한 줄에 공동 순위로 묶고,
+//   동률끼리는 '완료 건을 가장 먼저 낸 사람' 순서(같으면 이름순)로 세운다.
+function salesMonthRanking(list, mk){
+  mk = mk || salesThisMonthKey();
+  const acc = {};
+  (list||[]).forEach(x=>{
+    if(!salesRankDone(x)) return;
+    if(salesMonthKeyOf(x.createdAt) !== mk) return;
+    const nm = String(x.sender||'').trim() || '이름없음';
+    if(!acc[nm]) acc[nm] = { name:nm, n:0, first:Infinity };
+    acc[nm].n += 1;
+    const t = Number(x.createdAt) || 0;
+    if(t && t < acc[nm].first) acc[nm].first = t;
+  });
+  const rows = Object.keys(acc).map(k=>acc[k])
+    .sort((a,b)=> (b.n - a.n) || (a.first - b.first) || a.name.localeCompare(b.name, 'ko'));
+  const tiers = [];
+  let rank = 0, prev = null;
+  rows.forEach(r=>{
+    if(prev === null || r.n !== prev){ rank += 1; prev = r.n; }
+    if(rank > 3) return;
+    let t = tiers[tiers.length-1];
+    if(!t || t.rank !== rank){ t = { rank, n:r.n, names:[] }; tiers.push(t); }
+    t.names.push(r.name);
+  });
+  return tiers;
+}
 
 let _salesSubCache = {t:0, data:null};
 function _salesClearCache(){ _salesSubCache={t:0,data:null}; }
@@ -4776,6 +4810,33 @@ async function renderSalesAdminBody(){
     ${card('all','전체',list.length)}
     ${card('pending','지급 대기',pending)}
     ${card('done','지급 완료',done)}
+  </div>`;
+
+  // 🏆 이번 달 영업왕 1·2·3위 — 완료 건 기준(dense rank), 취소·대기 제외
+  const rk = salesMonthRanking(list);
+  const rkMonth = +String(salesThisMonthKey()).slice(5,7) || 0;
+  const RK_MEDAL = { 1:'🥇', 2:'🥈', 3:'🥉' };
+  let rankRows = '';
+  if(!rk.length){
+    rankRows = `<div style="padding:9px 2px 2px;font-size:12px;font-weight:700;color:#B99A88;line-height:1.6">이번 달 완료된 영업건이 아직 없어요</div>`;
+  } else {
+    rk.forEach(t=>{
+      const tie = t.names.length > 1;
+      const top = t.rank === 1;
+      rankRows += `<div style="display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:11px;background:${top?'#FFF7EE':'#FFFDFA'};border:1px solid ${top?'#F5DFC9':'#F7EBE0'};margin-top:6px">
+        <span style="flex-shrink:0;width:15px;font-size:13px;line-height:1.2;text-align:center">${RK_MEDAL[t.rank]||''}</span>
+        <span style="flex-shrink:0;width:46px;font-size:11px;font-weight:900;color:${top?'#D9694F':'#A99889'};letter-spacing:-0.3px;white-space:nowrap">${tie?'공동 ':''}${t.rank}위</span>
+        <span style="flex:1;min-width:0;font-size:12.5px;font-weight:800;color:#3A2620;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere">${escH(t.names.join(' · '))}</span>
+        <span style="flex-shrink:0;padding:2px 9px;border-radius:999px;background:${top?'#FDEDE6':'#F1EAE2'};color:${top?'#D9694F':'#8C7563'};font-size:11px;font-weight:900;line-height:1.6">${t.n}건</span>
+      </div>`;
+    });
+  }
+  html += `<div id="salesRankCard" style="background:#fff;border:1px solid #F2E1D2;border-radius:16px;padding:12px 13px 11px;margin-bottom:14px;box-shadow:0 2px 10px rgba(180,115,85,0.05)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 1px 1px">
+      <div style="font-size:13.5px;font-weight:900;color:#3A2620;letter-spacing:-0.3px">🏆 ${rkMonth}월 영업왕 순위</div>
+      <div style="flex-shrink:0;font-size:10.5px;font-weight:700;color:#B99A88">지급·누적 완료 기준</div>
+    </div>
+    ${rankRows}
   </div>`;
 
   let shown = list;
