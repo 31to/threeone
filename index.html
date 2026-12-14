@@ -464,6 +464,7 @@ div[id^="voteDetail_"] > .card{margin:0 !important;border:0 !important;border-ra
 #inappModal .ver-card{max-width:336px;box-shadow:0 18px 52px rgba(226,112,90,0.34);}
 #inappModal .ver-d{margin-top:9px;font-size:13px;line-height:1.62;word-break:keep-all;}
 #inappModal .ver-d b{color:#222;}
+@media (max-width:359px){#inappModal .ver-d{font-size:12px;}}
 .inapp-btns{display:flex;flex-direction:column;gap:8px;margin-top:17px;}
 .inapp-btns button{width:100%;box-sizing:border-box;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none;}
 .inapp-main{padding:14px 10px;border:none;border-radius:14px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;font-size:14px;font-weight:900;letter-spacing:-0.2px;box-shadow:0 6px 16px rgba(226,112,90,0.35);}
@@ -551,7 +552,7 @@ document.addEventListener('keydown',e=>{
   <div class="ver-card">
     <div class="ver-ico" id="inappModalIco">⚠️</div>
     <div class="ver-t" id="inappModalTitle">⚠️ 카카오톡 접속 안내</div>
-    <div class="ver-d">카톡 안에서 열면 로그인이 풀리거나 계정이 꼬일 수 있어요.<br><b>Safari·Chrome 등 기본 브라우저</b>에서 열어주세요!</div>
+    <div class="ver-d">카톡 안에서 열면<br>로그인이 풀리거나 계정이 꼬일 수 있어요.<br><b>Safari·Chrome 등 기본 브라우저</b>에서 열어주세요!</div>
     <div class="inapp-btns">
       <button class="inapp-main" onclick="openInExternalBrowser()">🌐 Safari·Chrome으로 열기</button>
       <button class="inapp-sub" onclick="copyIntranetUrl()">🔗 주소 복사하기</button>
@@ -1627,7 +1628,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261214-1400';
+const APP_VERSION = '20261214-1415';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
