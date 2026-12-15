@@ -173,6 +173,46 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;}
 .sb-btn.on{background:#fff;color:#256B55;box-shadow:0 1px 4px rgba(36,80,62,0.12);}
 .sb-btn:active{transform:scale(.97);}
 
+/* 📅 날짜 필터 (정렬 줄 오른쪽 끝) — 미선택: 연한 민트 / 선택: 진한 초록 + ✕ */
+.sb-date{position:relative;margin-left:auto;display:flex;align-items:center;}
+.dt{display:inline-flex;align-items:stretch;border:1px solid #CFE2D8;background:#F0F7F3;border-radius:11px;overflow:hidden;transition:background .14s,border-color .14s,box-shadow .14s;}
+.dt-btn{display:inline-flex;align-items:center;gap:4px;border:none;background:none;padding:9px 11px;font-size:10.5px;font-weight:800;color:#256B55;letter-spacing:-0.3px;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.dt-btn .dt-ic{font-size:11px;line-height:1;}
+.dt-btn:active{transform:scale(.97);}
+.dt-x{display:none;align-items:center;border:none;border-left:1px solid rgba(37,107,85,0.20);background:none;padding:0 9px;font-size:10px;font-weight:900;color:#256B55;line-height:1;}
+.dt-x:active{background:rgba(0,0,0,0.08);}
+.dt.on{background:#256B55;border-color:#256B55;box-shadow:0 2px 9px rgba(37,107,85,0.24);}
+.dt.on .dt-btn{color:#fff;}
+.dt.on .dt-x{display:inline-flex;color:#fff;border-left-color:rgba(255,255,255,0.32);}
+.dt.on .dt-x:active{background:rgba(255,255,255,0.16);}
+/* 달력 팝업 */
+.cal{position:absolute;top:calc(100% + 7px);right:0;z-index:80;width:min(300px,calc(100vw - 32px));background:var(--surface);border:1px solid #DCE9E1;border-radius:16px;padding:11px 11px 10px;box-shadow:0 16px 36px rgba(36,80,62,0.20);}
+.cal[hidden]{display:none;}
+.cal-h{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.cal-t{font-size:12px;font-weight:900;color:#24332C;letter-spacing:-0.3px;font-variant-numeric:tabular-nums;}
+.cal-nav{width:26px;height:26px;padding:0;border:1px solid #DCE9E1;background:#F6FAF7;border-radius:9px;color:#256B55;font-size:14px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;}
+.cal-nav:active{transform:scale(.94);}
+.cal-q{display:flex;justify-content:center;gap:6px;margin-top:8px;}
+.cal-q button{border:1px solid #CFE2D8;background:#F0F7F3;color:#256B55;padding:5px 14px;border-radius:9px;font-size:10.5px;font-weight:800;letter-spacing:-0.2px;}
+.cal-q button:active{transform:scale(.96);}
+.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+.cal-w{margin-top:9px;}
+.cal-w span{text-align:center;font-size:9.5px;font-weight:800;color:#93A79A;letter-spacing:-0.2px;}
+.cal-w span:first-child{color:#C4553B;}
+.cal-w span:last-child{color:#2F7D65;}
+.cal-g{margin-top:4px;}
+.cal-bl{height:32px;}
+.cal-d{height:32px;padding:0;border:1px solid transparent;background:none;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:800;color:#24332C;font-variant-numeric:tabular-nums;transition:background .12s,border-color .12s,color .12s;}
+.cal-d.has{background:#F0F7F3;}
+.cal-d.today{border-color:#F2846E;}
+.cal-d.sel{background:#256B55;border-color:#256B55;color:#fff;}
+.cal-d:active{transform:scale(.95);}
+.cal-dot{display:block;width:4px;height:4px;border-radius:50%;background:#2F7D65;}
+.cal-d.sel .cal-dot{background:#fff;}
+/* 날짜 필터 걸린 빈 목록 안내 */
+.empty-x{display:inline-flex;align-items:center;gap:4px;margin-top:10px;padding:8px 15px;border:1px solid #CFE2D8;background:#F0F7F3;color:#256B55;border-radius:11px;font-size:11.5px;font-weight:800;letter-spacing:-0.2px;}
+.empty-x:active{transform:scale(.97);}
+
 /* 명단 */
 .list{margin-top:12px;display:flex;flex-direction:column;gap:10px;}
 .item{background:#fff;border:1px solid var(--hair);border-radius:16px;padding:13px 15px 12px;box-shadow:var(--shadow);}
@@ -577,6 +617,26 @@ input,textarea,select{font-size:16px;}
         <button type="button" class="sb-btn on" data-s="new" aria-pressed="true">최신순</button>
         <button type="button" class="sb-btn" data-s="old" aria-pressed="false">오래된순</button>
       </div>
+      <!-- 📅 날짜 필터 — 누르면 달력이 열리고, 고른 날 입장자만 보인다 -->
+      <div class="sb-date" id="dateBox">
+        <div class="dt" id="datePill">
+          <button type="button" class="dt-btn" id="dateBtn" aria-haspopup="dialog" aria-controls="calPop" aria-expanded="false" aria-label="날짜로 보기 — 눌러서 달력 열기"><span class="dt-ic">📅</span><span id="dateLb">전체</span></button>
+          <button type="button" class="dt-x" id="dateClear" aria-label="날짜 필터 해제 (전체 날짜 보기)">✕</button>
+        </div>
+        <div class="cal" id="calPop" role="dialog" aria-label="날짜로 명단 보기" hidden>
+          <div class="cal-h">
+            <button type="button" class="cal-nav" data-nav="-1" aria-label="이전 달">‹</button>
+            <div class="cal-t" id="calTitle">—</div>
+            <button type="button" class="cal-nav" data-nav="1" aria-label="다음 달">›</button>
+          </div>
+          <div class="cal-q">
+            <button type="button" id="calToday">오늘</button>
+            <button type="button" id="calAll">전체</button>
+          </div>
+          <div class="cal-w" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+          <div class="cal-g" id="calGrid"></div>
+        </div>
+      </div>
     </div>
 
     <div class="list" id="list"></div>
@@ -703,7 +763,7 @@ const DB_ROOT = 'https://threeone-room2-default-rtdb.asia-southeast1.firebasedat
 const BASE = DB_ROOT + '/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261214-1615';
+const BUILD = '20261215-2255';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -726,6 +786,12 @@ let lastSync = 0;
 const SORT_KEY = 'crew31EntrySort';
 let sortMode = 'new';
 try{ if(localStorage.getItem(SORT_KEY) === 'old') sortMode = 'old'; }catch(e){}
+/* 📅 날짜 필터 — 달력에서 고른 하루만 보기
+   · 다른 필터(상태 탭·검색어·정렬)와 '함께' 걸린다: e.date === dateFilter 인 사람만 남는다.
+   · 화면을 새로 열면 초기화된다(오래된 날짜만 보고 '사라진 줄' 알고 놀라지 않게). */
+let dateFilter = '';   // 'YYYY-MM-DD' 또는 ''(전체)
+let calOpen = false;   // 달력 팝업이 열려 있는지
+let calY = 0, calM = 0;  // 달력에 보고 있는 달 (연·월) — 처음 열 때 오늘(또는 선택한 날)의 달로 맞춘다
 
 /* ═══════════════════════════════════════════════════════════
    화면 버전 자동 확인 (아이폰 '홈 화면에 추가' 캐시 무효화)
@@ -1338,6 +1404,24 @@ function bindEvents(){
     if(b) setSort(b.dataset.s);
   });
 
+  /* 📅 날짜 필터 — 본문: 달력 토글 / ✕: 달력 안 열고 바로 해제 / 바깥 클릭·Esc: 달력만 닫기 */
+  $('dateBtn').addEventListener('click', () => toggleCal());
+  $('dateClear').addEventListener('click', () => { toggleCal(false); clearDateFilter(); });
+  $('calPop').addEventListener('click', e => {
+    const nav = e.target.closest('[data-nav]');
+    if(nav){ shiftCal(parseInt(nav.dataset.nav, 10)); return; }
+    if(e.target.closest('#calToday')){ pickDate(todayKST()); return; }
+    if(e.target.closest('#calAll')){ toggleCal(false); clearDateFilter(); return; }
+    const day = e.target.closest('.cal-d');
+    if(day && day.dataset.d) pickDate(day.dataset.d);
+  });
+  document.addEventListener('click', e => {
+    if(calOpen && !e.target.closest('#dateBox')) toggleCal(false);
+  });
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && calOpen) toggleCal(false);
+  });
+
   /* 희망방 칩 */
   ['a','e'].forEach(p => {
     document.querySelectorAll('#' + p + 'Wants .wchip').forEach(c => {
@@ -1383,6 +1467,7 @@ function bindEvents(){
   });
 
   $('list').addEventListener('click', e => {
+    if(e.target.closest('[data-act="alldate"]')){ clearDateFilter(); return; }
     const btn = e.target.closest('button');
     if(!btn) return;
     const item = e.target.closest('.item');
@@ -1442,6 +1527,94 @@ function setFilter(f){
   document.querySelectorAll('.gtab').forEach(t => t.classList.toggle('on', t.dataset.f === filter));
   document.querySelectorAll('.sum-card').forEach(c => c.classList.toggle('sel', c.dataset.f === filter));
   renderList();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   📅 날짜 필터 — 정렬 줄 오른쪽 끝 '달력' 버튼
+   · 미선택: 📅 전체(연한 민트) / 선택: 📅 12/14 ✕(진한 초록)
+   · ✕ 는 달력을 열지 않고 바로 전체로 해제, 버튼 본문은 달력 토글
+   · 명단이 있는 날은 연한 배경 + 초록 점(●), 오늘은 코랄 테두리, 고른 날은 진한 초록
+   · 점·인원수는 rows 전체(e.date, KST YYYY-MM-DD) 기준이고,
+     등록·수정·삭제·새로고침 뒤 render() → syncDateUI()가 달력을 다시 그린다
+   · 상태 탭·검색어·정렬과 '함께' 걸린다(e.date === dateFilter 인 사람만)
+   ═══════════════════════════════════════════════════════════ */
+function dateCounts(){
+  const m = {};
+  Object.keys(rows).forEach(id => {
+    const d = rows[id] && rows[id].date;
+    if(d && /^\d{4}-\d{2}-\d{2}$/.test(d)) m[d] = (m[d] || 0) + 1;
+  });
+  return m;
+}
+function passDate(e){
+  return !dateFilter || (!!e && e.date === dateFilter);
+}
+/* 달력이 보여 줄 달 — 고른 날이 있으면 그 달, 없으면 오늘 달 */
+function calSetMonthFrom(ds){
+  const s = /^\d{4}-\d{2}-\d{2}$/.test(ds || '') ? ds : todayKST();
+  calY = parseInt(s.slice(0,4),10);
+  calM = parseInt(s.slice(5,7),10);
+}
+function renderCal(){
+  if(!calY || !calM) calSetMonthFrom(dateFilter);
+  const counts = dateCounts();
+  const today = todayKST();
+  const firstDow = new Date(Date.UTC(calY, calM - 1, 1)).getUTCDay();
+  const lastDay = new Date(Date.UTC(calY, calM, 0)).getUTCDate();
+  let html = '';
+  for(let i = 0; i < firstDow; i++) html += '<span class="cal-bl" aria-hidden="true"></span>';
+  for(let d = 1; d <= lastDay; d++){
+    const ds = calY + '-' + String(calM).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+    const n = counts[ds] || 0;
+    const cls = 'cal-d' + (n ? ' has' : '') + (ds === today ? ' today' : '') + (ds === dateFilter ? ' sel' : '');
+    const lb = calM + '월 ' + d + '일 · ' + (n ? '입장 ' + n + '명' : '입장자 없음') + (ds === today ? ' · 오늘' : '');
+    html += '<button type="button" class="' + cls + '" data-d="' + ds + '" title="' + lb + '" aria-label="' + lb
+      + '" aria-pressed="' + (ds === dateFilter ? 'true' : 'false') + '"' + (ds === today ? ' aria-current="date"' : '') + '>'
+      + '<span aria-hidden="true">' + d + '</span>'
+      + (n ? '<span class="cal-dot" aria-hidden="true"></span>' : '') + '</button>';
+  }
+  $('calGrid').innerHTML = html;
+  $('calTitle').textContent = calY + '년 ' + calM + '월';
+}
+function toggleCal(force){
+  calOpen = (typeof force === 'boolean') ? force : !calOpen;
+  if(calOpen) calSetMonthFrom(dateFilter);
+  $('calPop').hidden = !calOpen;
+  $('dateBtn').setAttribute('aria-expanded', calOpen ? 'true' : 'false');
+  if(calOpen) renderCal();
+}
+function shiftCal(step){
+  let y = calY, m = calM + step;
+  if(m < 1){ m = 12; y -= 1; } else if(m > 12){ m = 1; y += 1; }
+  calY = y; calM = m;
+  renderCal();
+}
+/* 버튼·달력 표시를 최신 rows 기준으로 맞춘다 — render()에서 매번 호출 */
+function syncDateUI(){
+  const on = !!dateFilter;
+  $('datePill').classList.toggle('on', on);
+  $('dateLb').textContent = on ? shortDate(dateFilter) : '전체';
+  $('dateBtn').setAttribute('aria-label', on
+    ? fmtDateLong(dateFilter) + ' 입장자만 보는 중 — 눌러서 달력 열기'
+    : '날짜로 보기 — 눌러서 달력 열기');
+  $('dateBtn').setAttribute('aria-expanded', calOpen ? 'true' : 'false');
+  renderCal();   /* 닫힌 동안에도 달력을 최신으로 — 다음에 열 때 옛 표시가 남지 않게 */
+}
+function setDateFilter(ds){
+  dateFilter = /^\d{4}-\d{2}-\d{2}$/.test(ds || '') ? ds : '';
+  syncDateUI();
+  renderList();
+}
+function pickDate(ds){
+  setDateFilter(ds);
+  toggleCal(false);
+  const n = dateCounts()[ds] || 0;
+  toast(n ? shortDate(ds) + ' 입장자 ' + n + '명만 볼게요' : shortDate(ds) + '에는 면접실에 입장한 사람이 없어요');
+}
+function clearDateFilter(){
+  if(!dateFilter) return;
+  setDateFilter('');
+  toast('전체 날짜를 보고 있어요');
 }
 
 /* 체크는 체크일 뿐 — 시간은 카톡으로 확인한 실제 입장 시간을 직접 적는다(자동 입력 없음) */
@@ -1741,6 +1914,7 @@ function render(){
     : '';
   renderWaitBox();
   renderList();
+  syncDateUI();      /* 달력 버튼·점 표시를 최신 rows 기준으로 다시 그린다 */
 }
 
 function matchQuery(e){
@@ -1766,10 +1940,26 @@ function roomChip(e, g, k){
 }
 
 function renderList(){
-  const list = sortedEntries().filter(e => passFilter(e) && matchQuery(e));
+  const list = sortedEntries().filter(e => passFilter(e) && passDate(e) && matchQuery(e));
   const box = $('list');
   if(!list.length){
-    const total = allEntries().length;
+    const all = allEntries();
+    const total = all.length;
+    const dayN = dateFilter ? all.filter(e => e.date === dateFilter).length : 0;
+    if(total && dateFilter){
+      /* 날짜까지 걸었는데 0명 — 날짜 때문에 비었는지, 탭·검색어 때문에 비었는지 나눠서 안내 */
+      const t = !dayN
+        ? esc(shortDate(dateFilter)) + '에 입장한 사람이 없어요'
+        : '조건에 맞는 입장자가 없어요';
+      const s = !dayN
+        ? '다른 날짜를 고르거나 전체 날짜로 돌아가요'
+        : esc(shortDate(dateFilter)) + ' 입장자 중에서는 찾지 못했어요<br>필터나 검색어를 바꿔 보거나 전체 날짜로 돌아가요';
+      box.innerHTML = `<div class="empty"><div class="ei">📅</div>`
+        + `<div class="et">${t}</div>`
+        + `<div class="es">${s}</div>`
+        + `<button type="button" class="empty-x" data-act="alldate">전체 날짜 보기</button></div>`;
+      return;
+    }
     box.innerHTML = `<div class="empty"><div class="ei">${total ? '🔍' : '🌱'}</div>`
       + `<div class="et">${total ? '조건에 맞는 입장자가 없어요' : '아직 등록된 입장자가 없어요'}</div>`
       + `<div class="es">${total ? '검색어나 필터를 바꿔 보세요' : '위쪽 <b>새 입장자 등록</b>에서 첫 사람을 추가해 보세요'}</div></div>`;
