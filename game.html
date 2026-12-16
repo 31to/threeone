@@ -3453,7 +3453,7 @@ async function togglePrizeDropdown(name){
     html+=evWithBal.slice().reverse().map(e=>{
       bal=e._bal;
       return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.07);">
-        <div><span style="color:${e.give?'#26DE81':'#FC5C65'}">${e.give?'+1 받음':'-1 사용'}</span>${e.memo?`<span style="color:rgba(255,215,0,0.8);font-size:10px;margin-left:6px;">📝${escHtml(e.memo)}</span>`:''}<span style="color:rgba(255,255,255,0.4);font-size:10px;margin-left:6px;">잔여 ${bal}개</span></div>
+        <div><span style="color:${e.give?'#26DE81':'#FC5C65'}">${e.give?'+1 받음':'-1 사용'}</span>${e.memo?`<span style="color:rgba(255,215,0,0.8);font-size:10px;margin-left:6px;">📝 ${escHtml(e.memo)}</span>`:''}<span style="color:rgba(255,255,255,0.4);font-size:10px;margin-left:6px;">잔여 ${bal}개</span></div>
         <span style="color:rgba(255,255,255,0.35);font-size:10px;">${e.give?'지급 ':'사용 '}${escHtml(e.date||'')}</span>
       </div>`;
     }).join('');

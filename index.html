@@ -1635,7 +1635,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261215-0015';
+const APP_VERSION = '20261216-2156';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -5634,7 +5634,8 @@ async function useAttendCert(gameKey, realName, gid){
     const arr = Array.isArray(raw)?raw:(raw?Object.values(raw):[]);
     const idx = arr.findIndex(p=>p&&!p.deducted&&String(p.name||'').includes('확인증'));
     if(idx>=0){
-      arr[idx]={...arr[idx],deducted:true,usedDate:today,deductDate:today};
+      const dLabel = _attCertDateLabel(today);
+      arr[idx]={...arr[idx],deducted:true,usedDate:today,deductDate:today,...(dLabel?{deductReason:`${dLabel} 사용`}:{})};
       await gameSet(`memberPrizes/${gameKey}`,arr);
       showToast('📋 출근확인증 사용 — 오늘 출석 확인증 처리 (경품 1개 차감)');
     } else {
@@ -11088,10 +11089,16 @@ async function renderAttEditList(gid, mondayStr, dates, filter){
 }
 
 // ── '확인증' 연동 (오락실 출근확인증 경품 자동 차감·차단·복구) ──
-//   · 사용 날짜는 오늘(KST) — 출석 날짜가 아니다.
+//   · 사용 날짜(usedDate/deductDate)는 오늘(KST) — 출석 날짜가 아니다.
+//   · 오락실 '내 기록'의 📝 메모(deductReason)에는 어느 출석 날짜에 썼는지 'M/D 사용'으로 남긴다.
 //   · 보유 확인증이 없으면 출석 기록을 아예 저장하지 않고 드롭다운을 원래 값으로 되돌린다.
 //   · '확인증'에서 다른 값·('-')으로 돌리면 차감했던 확인증 1개를 미사용으로 복구한다.
 function _attKstToday(){ return new Date(Date.now()+9*3600*1000).toISOString().slice(0,10); }
+// 출석 셀 날짜(YYYY-MM-DD) → 메모용 'M/D' (예: 2026-12-14 → 12/14)
+function _attCertDateLabel(date){
+  const m = String(date||'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  return m ? `${parseInt(m[2],10)}/${parseInt(m[3],10)}` : '';
+}
 function _attPrizeList(raw){
   if(Array.isArray(raw)) return raw.map((p,i)=>({key:String(i),p,isArr:true})).filter(e=>e.p&&typeof e.p==='object');
   if(raw&&typeof raw==='object') return Object.entries(raw).map(([k,p])=>({key:k,p,isArr:false})).filter(e=>e.p&&typeof e.p==='object');
@@ -11112,7 +11119,8 @@ async function _attGameKeyFor(gid, memberName){
   }catch(e){ return null; }
 }
 // 미사용 '출근확인증' 1개를 오늘 날짜로 차감. 반환 {ok, gk, pkey, item, today} 또는 {ok:false, reason}
-async function _attUseCertPrize(gid, memberName){
+// date(출석 셀 날짜, YYYY-MM-DD)가 있으면 deductReason 에 'M/D 사용'을 남긴다(오락실 '내 기록' 📝 메모).
+async function _attUseCertPrize(gid, memberName, date){
   const today = _attKstToday();
   const gk = await _attGameKeyFor(gid, memberName);
   if(!gk) return {ok:false, reason:'no-member'};
@@ -11126,10 +11134,13 @@ async function _attUseCertPrize(gid, memberName){
   }
   if(!target) return {ok:false, reason:'no-cert', gk};
   // usedAt — 같은 날 여러 개를 썼을 때 '방금 쓴 그 항목'을 정확히 되돌리기 위한 순서표시
+  const dLabel = _attCertDateLabel(date);
+  const reason = dLabel ? `${dLabel} 사용` : null;
   const upd = {...target.p, deducted:true, usedDate:today, deductDate:today, usedAt:Date.now()};
+  if(reason) upd.deductReason = reason;
   const ok = await gameUpdate(`memberPrizes/${gk}`, {[target.key]: upd});
   if(!ok) return {ok:false, reason:'write-fail', gk};
-  return {ok:true, gk, pkey:target.key, item:target.p, today};
+  return {ok:true, gk, pkey:target.key, item:target.p, today, reason};
 }
 // 방금 차감한 확인증을 그대로 되돌렸다(저장 실패 시)
 async function _attRefundCertPrize(used){
@@ -11139,36 +11150,46 @@ async function _attRefundCertPrize(used){
     const hit = _attPrizeList(raw).find(e=>e.key===String(used.pkey));
     const base = (hit&&hit.p)||used.item;
     if(!base) return false;
-    return await gameUpdate(`memberPrizes/${used.gk}`, {[String(used.pkey)]:{...base, deducted:false, usedDate:null, deductDate:null, usedAt:null}});
+    return await gameUpdate(`memberPrizes/${used.gk}`, {[String(used.pkey)]:{...base, deducted:false, usedDate:null, deductDate:null, usedAt:null, deductReason:null}});
   }catch(e){ return false; }
 }
-// 차감했던 '출근확인증' 1개를 미사용으로 복구 — 오늘 사용분 우선, 없으면 가장 최근 사용분
-async function _attRestoreCertPrize(gid, memberName){
+// 차감했던 '출근확인증' 1개를 미사용으로 복구
+//   1) 이 출석 날짜로 차감한 새 항목(deductReason='M/D 사용') → 2) 오늘 사용분 → 3) 가장 최근 사용분
+async function _attRestoreCertPrize(gid, memberName, date){
   const today = _attKstToday();
+  const wantReason = _attCertDateLabel(date) ? `${_attCertDateLabel(date)} 사용` : null;
   const gk = await _attGameKeyFor(gid, memberName);
   if(!gk) return false;
   const raw = await gameGet(`memberPrizes/${gk}`);
   const list = _attPrizeList(raw).filter(e=>e.p.deducted===true && String(e.p.name||'').includes('확인증'));
   if(!list.length) return false;
-  // 같은 날 여러 개를 썼을 수 있으므로 '오늘 쓴 것 중 가장 나중에 쓴 항목'(usedAt → 적립시각 time)을 고른다
+  // 같은 날 여러 개를 썼을 수 있으므로 '가장 나중에 쓴 항목'(usedAt → 적립시각 time)을 고른다
   const latest = (arr)=>arr.reduce((a,b)=>{
     const av=Number(a.p.usedAt)||0, bv=Number(b.p.usedAt)||0;
     if(bv!==av) return bv>av?b:a;
     return (Number(b.p.time)||0) > (Number(a.p.time)||0) ? b : a;
   });
-  const todayList = list.filter(e=>e.p.usedDate===today || e.p.deductDate===today);
   let target;
-  if(todayList.length) target = latest(todayList);
-  else {
-    const score = e=>[String(e.p.usedDate||e.p.deductDate||''), Number(e.p.usedAt)||0, Number(e.p.time)||0];
-    target = list.reduce((a,b)=>{
-      const A=score(a), B=score(b);
-      for(let i=0;i<A.length;i++){ if(B[i]!==A[i]) return B[i]>A[i]?b:a; }
-      return a;
-    });
+  // 새 항목: 이 출석 셀 날짜로 차감된 항목이 있으면 그 항목을 먼저 복구
+  if(wantReason){
+    const sameDate = list.filter(e=>e.p.deductReason===wantReason);
+    if(sameDate.length) target = latest(sameDate);
+  }
+  // 기존 항목(날짜 메모 없음) 포함: 오늘 사용분 우선, 없으면 가장 최근 사용분
+  if(!target){
+    const todayList = list.filter(e=>e.p.usedDate===today || e.p.deductDate===today);
+    if(todayList.length) target = latest(todayList);
+    else {
+      const score = e=>[String(e.p.usedDate||e.p.deductDate||''), Number(e.p.usedAt)||0, Number(e.p.time)||0];
+      target = list.reduce((a,b)=>{
+        const A=score(a), B=score(b);
+        for(let i=0;i<A.length;i++){ if(B[i]!==A[i]) return B[i]>A[i]?b:a; }
+        return a;
+      });
+    }
   }
   try{
-    return await gameUpdate(`memberPrizes/${gk}`, {[target.key]:{...target.p, deducted:false, usedDate:null, deductDate:null, usedAt:null}});
+    return await gameUpdate(`memberPrizes/${gk}`, {[target.key]:{...target.p, deducted:false, usedDate:null, deductDate:null, usedAt:null, deductReason:null}});
   }catch(e){ return false; }
 }
 // 드롭다운 색 칩 — 현황표 셀(board)과 수정 모달(modal)의 규칙이 다르다
@@ -11202,10 +11223,10 @@ async function selectAttResult(gid, mondayStr, memberName, date, sel){
   const prev = (sel.dataset && sel.dataset.prev!=null) ? sel.dataset.prev : '';
   // 이미 그 값인 칸을 다시 고른 경우(예: '확인증'→'확인증') → 중복 차감·중복 저장 없이 그대로 둔다
   if(val === prev) return;
-  // '확인증'으로 바꾸는 경우 → 보유 출근확인증 경품 1개를 오늘 날짜로 먼저 차감
+  // '확인증'으로 바꾸는 경우 → 보유 출근확인증 경품 1개를 오늘 날짜로 먼저 차감 (메모엔 이 출석 날짜)
   let used = null;
   if(val === '확인증'){
-    used = await _attUseCertPrize(gid, memberName);
+    used = await _attUseCertPrize(gid, memberName, date);
     if(!used || !used.ok){
       _attSelectRestore(sel, prev);
       showToast('보유중인 확인증이 없어요');
@@ -11229,9 +11250,9 @@ async function selectAttResult(gid, mondayStr, memberName, date, sel){
     showToast('저장에 실패했어요. 다시 시도해 주세요');
     return;
   }
-  // '확인증'에서 다른 값·('-')으로 바뀐 경우 → 차감했던 확인증 1개 복구
+  // '확인증'에서 다른 값·('-')으로 바뀐 경우 → 차감했던 확인증 1개 복구 (이 출석 날짜로 쓴 항목 우선)
   if(prev === '확인증' && val !== '확인증'){
-    try{ await _attRestoreCertPrize(gid, memberName); }catch(e){ console.warn('cert restore', e); }
+    try{ await _attRestoreCertPrize(gid, memberName, date); }catch(e){ console.warn('cert restore', e); }
   }
   sel.dataset.prev = val;
   _attSelectPaint(sel, val);
