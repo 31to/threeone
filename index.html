@@ -1635,7 +1635,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261216-2156';
+const APP_VERSION = '20261218-0115';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -4748,6 +4748,10 @@ function salesPopupGo(){
 let _salesAdminFilter = 'all';     // all | pending | done
 let _salesAccOpen = null;          // Set<'YYYY-MM-DD'> / null = 아직 초기화 안 됨
 let _salesBusy = false;
+// 검색·기간 필터 — 입력할 때마다 DB를 다시 읽지 않고, 마지막으로 받아 둔 목록(_salesAdminList)에서만 거른다
+let _salesAdminQuery = '';         // 검색어 원문
+let _salesAdminMonthOnly = false;  // true = 이번 달(KST YYYY-MM)
+let _salesAdminList = [];          // 마지막으로 받아 둔 영업건 목록
 
 async function openSalesListModal(){
   if(CU?.role!=='admin'){ showToast('관리자 전용 메뉴입니다'); return; }
@@ -4786,7 +4790,8 @@ function salesAdminGoSend(){
 }
 function setSalesAdminFilter(f){
   _salesAdminFilter = (_salesAdminFilter === f) ? 'all' : f;
-  renderSalesAdminBody();
+  renderSalesAdminCards();      // 카드·목록만 다시 그리고 검색 입력칸은 건드리지 않는다
+  renderSalesAdminResults();
 }
 async function renderSalesAdminPage(){
   await renderSalesAdminBody();
@@ -4796,9 +4801,99 @@ async function renderSalesAdminBody(){
   const sc = body.scrollTop;
   let list = [];
   try{ _salesClearCache(); list = await dbGetSalesSubmissions(); }catch(e){ list = []; }
+  _salesAdminList = Array.isArray(list) ? list : [];
+  ensureSalesAdminShell(body);
+  renderSalesAdminCards();
+  renderSalesAdminRankCard();
+  renderSalesAdminResults();
+  body.scrollTop = sc;
+}
+
+// ── 검색바·결과 목록 분리 렌더링 ──
+//   한글 IME 조합 중에 결과 목록만 다시 그리므로 <input>이 재생성되지 않아 키보드 포커스·조합이 끊기지 않는다.
+function ensureSalesAdminShell(body){
+  if(!body) return;
+  if(document.getElementById('salesAdminSearchWrap')) return;   // 이미 만들어져 있으면 그대로 둔다(입력값 유지)
+  body.innerHTML = `
+    <div id="salesAdminCards" style="margin-bottom:14px"></div>
+    <div id="salesAdminRankWrap"></div>
+    <div id="salesAdminSearchWrap" style="position:sticky;top:-14px;z-index:6;margin:-14px -14px 12px;padding:23px 14px 8px;background:#FFF8F0;border-bottom:1px solid #F2E1D2;box-shadow:0 8px 14px -12px rgba(180,115,85,0.55)">
+      <div style="position:relative;display:flex;align-items:center">
+        <span aria-hidden="true" style="position:absolute;left:12px;font-size:13px;line-height:1;color:#C2A796;pointer-events:none">🔍</span>
+        <input id="salesAdminSearchInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" oninput="salesAdminOnSearch(this.value)" placeholder="회사·제품명, 사원명, 조건 검색 (예: 베비루미)" aria-label="영업건 검색" style="width:100%;box-sizing:border-box;padding:11px 38px 11px 33px;border:1.5px solid #F0DCC8;border-radius:13px;background:#fff;font-size:16px;font-weight:700;line-height:1.35;color:#3A2620;font-family:inherit;-webkit-appearance:none;appearance:none;outline:none">
+        <button id="salesAdminSearchClear" onclick="salesAdminClearSearch()" aria-label="검색어 지우기" style="display:none;position:absolute;right:6px;width:28px;height:28px;border-radius:50%;border:none;background:#F3E7DC;color:#8C6759;font-size:12px;font-weight:900;line-height:1;cursor:pointer;align-items:center;justify-content:center;font-family:inherit">✕</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:8px;min-width:0">
+        <span id="salesAdminPeriodChips" style="display:flex;gap:6px;flex-shrink:0"></span>
+        <span id="salesAdminResultCount" style="display:none;margin-left:auto;font-size:10.5px;font-weight:900;color:#D9694F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+      </div>
+    </div>
+    <div id="salesAdminResults"></div>`;
+  const inp = document.getElementById('salesAdminSearchInput');
+  if(inp) inp.value = _salesAdminQuery || '';
+  const clr = document.getElementById('salesAdminSearchClear');
+  if(clr) clr.style.display = (_salesAdminQuery ? 'flex' : 'none');
+  renderSalesAdminPeriodChips();
+}
+function salesAdminOnSearch(v){
+  _salesAdminQuery = String(v || '');
+  const clr = document.getElementById('salesAdminSearchClear');
+  if(clr) clr.style.display = (_salesAdminQuery ? 'flex' : 'none');
+  renderSalesAdminResults();          // 입력칸은 그대로 두고 결과만 갱신
+}
+function salesAdminClearSearch(){
+  _salesAdminQuery = '';
+  const inp = document.getElementById('salesAdminSearchInput');
+  if(inp){ inp.value = ''; try{ inp.focus(); }catch(e){} }
+  const clr = document.getElementById('salesAdminSearchClear');
+  if(clr) clr.style.display = 'none';
+  renderSalesAdminResults();
+}
+function salesAdminSetMonth(on){
+  const v = (on === true);
+  if(_salesAdminMonthOnly === v) return;
+  _salesAdminMonthOnly = v;
+  renderSalesAdminCards();
+  renderSalesAdminPeriodChips();
+  renderSalesAdminResults();
+}
+function renderSalesAdminPeriodChips(){
+  const box = document.getElementById('salesAdminPeriodChips'); if(!box) return;
+  const chip = (on, label, fn)=>`<button onclick="${fn}" aria-pressed="${on?'true':'false'}" style="padding:7px 12px;border-radius:999px;background:${on?'#FDEDE6':'#fff'};border:1.5px solid ${on?'#E8836B':'#F0DCC8'};color:${on?'#E8705A':'#8C6759'};font-size:11.5px;font-weight:900;line-height:1.4;cursor:pointer;font-family:inherit;white-space:nowrap">${label}</button>`;
+  box.innerHTML = chip(!_salesAdminMonthOnly,'전체 기간','salesAdminSetMonth(false)') + chip(_salesAdminMonthOnly,'이번 달','salesAdminSetMonth(true)');
+}
+
+// ── 검색어·기간 필터 — 추가 DB 읽기 0건. 이미 받아 둔 _salesAdminList 안에서만 거른다 ──
+function salesAdminQueryNorm(){ return String(_salesAdminQuery || '').trim().toLowerCase(); }
+function salesAdminScopeList(list){
+  const src = Array.isArray(list) ? list : [];
+  if(!_salesAdminMonthOnly) return src;
+  const mk = salesThisMonthKey();
+  return src.filter(x=>salesMonthKeyOf(x.createdAt) === mk);
+}
+function salesAdminHaystack(x){
+  if(!x) return '';
+  const f = salesFieldsOf(x);
+  return [x.sender, f.company, f.condition, f.count, f.note, f.deadlineText, f.room, f.deadline, x.text]
+    .filter(v=>v !== undefined && v !== null && String(v).trim() !== '')
+    .join('\n').toLowerCase();
+}
+function salesAdminSearchList(list){
+  const src = Array.isArray(list) ? list : [];
+  const q = salesAdminQueryNorm();
+  if(!q) return src;
+  const tokens = q.split(/\s+/).filter(Boolean);      // 띄어 쓴 말은 모두 들어 있어야 함(AND)
+  return src.filter(x=>{
+    const hay = salesAdminHaystack(x);
+    return tokens.every(t=>hay.indexOf(t) >= 0);
+  });
+}
+
+function renderSalesAdminCards(){
+  const box = document.getElementById('salesAdminCards'); if(!box) return;
+  const list = salesAdminScopeList(_salesAdminList);
   const pending = list.filter(x=>!isSalesFinalized(x)).length;
   const done = list.length - pending;
-
   const card = (key, label, cnt)=>{
     const on = _salesAdminFilter === key;
     return `<button onclick="setSalesAdminFilter('${key}')" style="flex:1;padding:13px 6px 11px;border-radius:16px;background:${on?'#FDEDE6':'#fff'};border:1.5px solid ${on?'#E8836B':'#F2E1D2'};cursor:pointer;text-align:center;box-shadow:${on?'0 3px 12px rgba(226,112,90,0.12)':'none'}">
@@ -4806,14 +4901,17 @@ async function renderSalesAdminBody(){
       <div style="font-size:11.5px;font-weight:800;color:${on?'#E8705A':'#A99889'};margin-top:2px">${label}</div>
     </button>`;
   };
-  let html = `<div style="display:flex;gap:8px;margin-bottom:14px">
+  box.innerHTML = `<div style="display:flex;gap:8px">
     ${card('all','전체',list.length)}
     ${card('pending','지급 대기',pending)}
     ${card('done','지급 완료',done)}
   </div>`;
+}
 
+function renderSalesAdminRankCard(){
+  const box = document.getElementById('salesAdminRankWrap'); if(!box) return;
   // 🏆 이번 달 영업왕 1·2·3위 — 완료 건 기준(dense rank), 취소·대기 제외
-  const rk = salesMonthRanking(list);
+  const rk = salesMonthRanking(_salesAdminList);
   const rkMonth = +String(salesThisMonthKey()).slice(5,7) || 0;
   const RK_MEDAL = { 1:'🥇', 2:'🥈', 3:'🥉' };
   let rankRows = '';
@@ -4831,21 +4929,51 @@ async function renderSalesAdminBody(){
       </div>`;
     });
   }
-  html += `<div id="salesRankCard" style="background:#fff;border:1px solid #F2E1D2;border-radius:16px;padding:12px 13px 11px;margin-bottom:14px;box-shadow:0 2px 10px rgba(180,115,85,0.05)">
+  box.innerHTML = `<div id="salesRankCard" style="background:#fff;border:1px solid #F2E1D2;border-radius:16px;padding:12px 13px 11px;margin-bottom:14px;box-shadow:0 2px 10px rgba(180,115,85,0.05)">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 1px 1px">
       <div style="font-size:13.5px;font-weight:900;color:#3A2620;letter-spacing:-0.3px">🏆 ${rkMonth}월 영업왕 순위</div>
       <div style="flex-shrink:0;font-size:10.5px;font-weight:700;color:#B99A88">지급·누적 완료 기준</div>
     </div>
     ${rankRows}
   </div>`;
+}
 
-  let shown = list;
-  if(_salesAdminFilter === 'pending') shown = list.filter(x=>!isSalesFinalized(x));
-  if(_salesAdminFilter === 'done') shown = list.filter(x=>isSalesFinalized(x));
+function renderSalesAdminResults(){
+  const box = document.getElementById('salesAdminResults'); if(!box) return;
+  const scoped = salesAdminScopeList(_salesAdminList);
+  const q = salesAdminQueryNorm();
+  const shown = salesAdminSearchList(scoped).filter(x=>{
+    if(_salesAdminFilter === 'pending') return !isSalesFinalized(x);
+    if(_salesAdminFilter === 'done') return isSalesFinalized(x);
+    return true;
+  });
+
+  // 결과 건수 안내 — 검색어나 '이번 달'이 켜졌을 때만
+  const cntEl = document.getElementById('salesAdminResultCount');
+  if(cntEl){
+    if(q){ cntEl.textContent = `검색 결과 ${shown.length}건`; cntEl.style.display = 'inline'; }
+    else if(_salesAdminMonthOnly){ cntEl.textContent = `이번 달 ${shown.length}건`; cntEl.style.display = 'inline'; }
+    else { cntEl.textContent = ''; cntEl.style.display = 'none'; }
+  }
+
+  // 아코디언 기본 상태는 처음 한 번만 — 기간 필터 기준이라 검색어에 따라 흔들리지 않는다
+  if(_salesAccOpen === null){
+    _salesAccOpen = new Set();
+    const allDates = [];
+    scoped.forEach(x=>{ const ds = salesKSTDateStr(x.createdAt); if(allDates.indexOf(ds) < 0) allDates.push(ds); });
+    allDates.sort((a,b)=>b.localeCompare(a));
+    allDates.forEach(ds=>{ if(scoped.some(x=>salesKSTDateStr(x.createdAt)===ds && !isSalesFinalized(x))) _salesAccOpen.add(ds); });
+    if(_salesAccOpen.size === 0 && allDates.length) _salesAccOpen.add(allDates[0]);
+  }
 
   if(!shown.length){
-    html += `<div style="text-align:center;padding:46px 12px;color:#B99A88;font-size:13px;background:#fff;border:1px solid #F2E1D2;border-radius:18px;line-height:1.8">${list.length?'해당하는 영업건이 없어요':'도착한 영업건이 없어요'}</div>`;
-    body.innerHTML = html;
+    let title = '';
+    if(q) title = `‘${escH(String(_salesAdminQuery).trim())}’ 검색 결과가 없어요`;
+    else if(_salesAdminMonthOnly) title = '이번 달 영업건이 없어요';
+    else if(scoped.length) title = '해당하는 영업건이 없어요';
+    else title = '도착한 영업건이 없어요';
+    const sub = q ? '<div style="margin-top:6px;font-size:11.5px;color:#C2A796">검색어를 지우면 전체 내역을 볼 수 있어요</div>' : '';
+    box.innerHTML = `<div style="text-align:center;padding:46px 12px;color:#B99A88;font-size:13px;background:#fff;border:1px solid #F2E1D2;border-radius:18px;line-height:1.8">${title}${sub}</div>`;
     return;
   }
 
@@ -4856,16 +4984,12 @@ async function renderSalesAdminBody(){
     (byDate[ds] = byDate[ds] || []).push(x);
   });
   const dates = Object.keys(byDate).sort((a,b)=>b.localeCompare(a));
-  if(_salesAccOpen === null){
-    _salesAccOpen = new Set();
-    dates.forEach(ds=>{ if(byDate[ds].some(x=>!isSalesFinalized(x))) _salesAccOpen.add(ds); });
-    if(_salesAccOpen.size === 0 && dates.length) _salesAccOpen.add(dates[0]);
-  }
 
+  let html = '';
   dates.forEach(ds=>{
     const items = byDate[ds];
     const pend = items.filter(x=>!isSalesFinalized(x)).length;
-    const open = _salesAccOpen.has(ds);
+    const open = q ? true : _salesAccOpen.has(ds);      // 검색 중에는 매칭된 날짜를 모두 펼친다
     html += `<div style="background:#fff;border:1px solid #F2E1D2;border-radius:18px;margin-bottom:10px;overflow:hidden;box-shadow:0 2px 10px rgba(180,115,85,0.05)">
       <div onclick="toggleSalesAcc('${ds}')" style="display:flex;align-items:center;gap:7px;padding:14px 15px;cursor:pointer">
         <span style="font-size:15px;font-weight:900;color:#3A2620">${salesShortDate(ds)}</span>
@@ -4877,18 +5001,19 @@ async function renderSalesAdminBody(){
     items.forEach(x=>{ html += salesCardHtml(x); });
     html += `</div></div>`;
   });
-  body.innerHTML = html;
-  body.scrollTop = sc;
+  box.innerHTML = html;
 }
+
 function toggleSalesAcc(ds){
-  if(!_salesAccOpen) _salesAccOpen = new Set();
   const b = document.getElementById('salesAccBody_'+ds);
   const a = document.getElementById('salesAccArrow_'+ds);
   if(!b) return;
   const open = b.style.display !== 'none';
-  if(open){ b.style.display='none'; _salesAccOpen.delete(ds); }
-  else { b.style.display='block'; _salesAccOpen.add(ds); }
+  b.style.display = open ? 'none' : 'block';
   if(a) a.style.transform = `rotate(${open?'180':'0'}deg)`;
+  if(salesAdminQueryNorm()) return;        // 검색 중 접기는 화면에만 반영 — 검색어를 지우면 원래 아코디언 상태로 복귀
+  if(!_salesAccOpen) _salesAccOpen = new Set();
+  if(open) _salesAccOpen.delete(ds); else _salesAccOpen.add(ds);
 }
 function salesCardHtml(x){
   const key = String(x._key||'').replace(/'/g,'');
