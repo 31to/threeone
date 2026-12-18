@@ -671,7 +671,7 @@ button.a:disabled{filter:saturate(.3) brightness(.72);cursor:default;transform:n
 <div id="loginPage" class="login-wrap" style="background-color:#14101f;position:relative;z-index:1;">
   <div class="login-logo">🎡</div>
   <div class="login-title">(주) 떠리원</div>
-  <div class="login-sub"><span class="login-sub-txt">사내 오락실</span><span class="ver">v.아케이드1218-4</span></div>
+  <div class="login-sub"><span class="login-sub-txt">사내 오락실</span><span class="ver">v.아케이드1218-5</span></div>
   <a href="https://31to.github.io/threeone/" target="_blank" class="login-link">📋 인트라넷 바로가기</a>
   <div class="login-card">
     <div class="login-tabs">
@@ -1179,6 +1179,7 @@ async function fbSet(path,data){_gCacheClear();try{await fetch(`${DB_URL}/${path
 // ── 앱 버전 업데이트 배너 (홈화면 앱 캐시 문제 해결용) ──
 async function checkUpdateBanner(){
   try{
+    _gCache.delete('appReleaseAt'); // 4초 읽기 캐시 무시하고 최신 배포 시각 확인
     const srv = await fbGet('appReleaseAt');
     if(!srv) return;
     const seen = Number(localStorage.getItem('seenReleaseAt')||'0');
@@ -1187,9 +1188,10 @@ async function checkUpdateBanner(){
     banner.style.display = (Number(srv) > seen) ? 'flex' : 'none';
   }catch(e){}
 }
+// 캐시·서비스워커를 비우고 최신 페이지(HTML/JS/CSS)를 강제로 다시 받는다. localStorage의 currentUser는 유지 → 자동 로그인 유지
 async function hardUpdate(){
   showToast('🔄 최신 버전 받는 중...');
-  try{ const srv = await fbGet('appReleaseAt'); if(srv) localStorage.setItem('seenReleaseAt', String(srv)); }catch(e){}
+  try{ _gCache.delete('appReleaseAt'); const srv = await fbGet('appReleaseAt'); if(srv) localStorage.setItem('seenReleaseAt', String(srv)); }catch(e){}
   try{ if('caches' in window){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(e){}
   try{
     if('serviceWorker' in navigator){
@@ -1202,6 +1204,12 @@ async function hardUpdate(){
     location.replace(base + '?v=' + Date.now());
   }, 600);
 }
+// 앱을 다시 열었을 때(백그라운드 → 전면) 업데이트 배너 재확인 — 로그인 화면에서도 동작
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible')return;
+  _gCacheClear();
+  checkUpdateBanner();
+});
 // (관리자) 새 버전 알리기
 async function announceNewVersion(){
   if(!confirm('지금 버전을 "새 버전"으로 알릴까요?\n앱을 연 사람들에게 업데이트 배너가 표시됩니다.\n(GitHub에 새 파일을 먼저 올렸는지 확인하세요)')) return;
@@ -1934,18 +1942,10 @@ function showPage(page){
   if(page==='settings'){loadSettings();renderLogDelMembers();}
 }
 
-// 헤더 새로고침 버튼: 현재 탭 데이터 + 헤더 정보 다시 불러오기 (페이지 리로드 없이)
+// 헤더 🔄 새로고침 버튼: 데이터만 다시 읽는 것이 아니라 캐시·서비스워커를 비우고 최신 페이지를 강제 리로드
+// (hardUpdate와 동일 — localStorage의 currentUser는 그대로라 자동 로그인 유지)
 function forceReload(){
-  if(!currentUser)return;
-  showToast('🔄 새로고침');
-  // 캐시 초기화
-  stockViewCache=null;leaveViewCache=null;window._shuffledPrizeKeys=null;
-  // 헤더 정보 갱신 (멤버)
-  if(currentUser.role!=='admin'){refreshHeaderPrizes();refreshHeaderStock();}
-  // 현재 활성 탭 다시 로드
-  const activeBtn=document.querySelector('.nav-btn.active');
-  const page=activeBtn?activeBtn.getAttribute('data-page'):'gacha';
-  showPage(page);
+  hardUpdate();
 }
 
 const SLICE_COLORS=['#FF7F6E','#5ED6B7','#FFC45E','#B98CFF','#FF9FBF','#7FC8FF','#FFD98A','#FF9F8E','#4FC1A6','#D9A9FF'];
@@ -4049,6 +4049,8 @@ async function deleteLogEntry(cat, key, idOrIdx, name){
 
 initArcadeControls();
 init();
+// 초기 로드(로그인 화면 포함)에서도 업데이트 배너 확인
+checkUpdateBanner();
 </script>
 
 </body>
