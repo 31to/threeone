@@ -335,15 +335,29 @@ body{background-color:#14101F;color:#FFF6EF;
 .roulette-pointer{top:-12px;border-left:10px solid transparent;border-right:10px solid transparent;
   border-top:18px solid #FF7F6E;filter:drop-shadow(0 0 8px rgba(255,127,110,.95));}
 .roulette-center{width:26px;height:26px;background:radial-gradient(circle at 34% 30%, #FFF6E2, #FFC45E 62%, #C98B22);border:2px solid #FFF1D0;box-shadow:0 0 14px rgba(255,196,94,.9);}
-/* 가챠 기계를 액정 톤에 맞춤 */
-#modeGachaWrap{padding-top:2px;}
-#pageGacha .machine-body{width:100%;max-width:236px;margin-bottom:0;padding:11px;border-radius:18px;
-  background:linear-gradient(160deg,#22304A,#131E31);border:2px solid rgba(255,196,94,.55);
-  box-shadow:inset 0 0 18px rgba(94,214,183,.12),0 0 18px rgba(255,196,94,.16);}
-#pageGacha .machine-screen{height:128px;margin-bottom:10px;border-radius:12px;background:#050A12;
-  border:2px solid rgba(94,214,183,.45);box-shadow:inset 0 0 20px rgba(94,214,183,.12);}
-#pageGacha .machine-label{font-family:'Galmuri11','Jua',cursive;font-size:10px;letter-spacing:1px;color:#FFC45E;margin-bottom:8px;}
-#pageGacha .machine-ball{margin-bottom:0;background:radial-gradient(circle at 35% 35%, #FFBFAC, #FF7F6E 60%, #D9523F);border:2px solid rgba(255,255,255,.35);box-shadow:0 0 16px rgba(255,127,110,.55);}
+/* 가챠 = 액정 자체가 슬롯 화면 (안쪽 중복 카드·공 장식 없음) */
+#modeGachaWrap{padding-top:0;}
+#pageGacha .machine-body{width:100%;max-width:none;margin:0;padding:0;border:none;border-radius:0;
+  background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;}
+#pageGacha .machine-label{width:100%;text-align:center;font-family:'Galmuri11','Press Start 2P',monospace;
+  font-size:8px;line-height:1.6;letter-spacing:1.6px;color:#FFC45E;margin:0 0 6px;
+  text-shadow:0 0 9px rgba(255,196,94,.7),0 0 18px rgba(255,196,94,.35);}
+#pageGacha .machine-screen{position:relative;width:100%;height:auto;min-height:196px;margin:0;
+  border-radius:10px;border:1px solid rgba(94,214,183,.20);overflow:hidden;
+  background:
+    radial-gradient(ellipse 58% 54% at 50% 48%, rgba(94,214,183,.14), transparent 72%),
+    repeating-linear-gradient(90deg, rgba(94,214,183,.09) 0 1px, transparent 1px 33.33%),
+    linear-gradient(180deg,#061019 0%,#03070E 72%,#04090F 100%);
+  box-shadow:inset 0 0 32px rgba(0,0,0,.75),inset 0 0 24px rgba(94,214,183,.06);
+  display:flex;align-items:center;justify-content:center;}
+#pageGacha .machine-screen::after{content:'';position:absolute;left:8%;right:8%;top:50%;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(94,214,183,.16),transparent);}
+#pageGacha .machine-screen .screen-idle{font-size:70px;}
+#pageGacha .machine-screen .screen-result{font-size:84px;text-shadow:0 0 26px rgba(255,196,94,.6),0 0 46px rgba(255,127,110,.35);}
+#pageGacha .machine-screen .screen-spinning{font-size:62px;}
+#pageGacha .machine-ball{display:none;}
+/* 가챠 모드에서는 액정 상단 기기 라벨(LUCKY GACHA)을 숨겨 제목이 하나만 보이게 */
+.lcd.lcd-gacha .lcd-top span:first-child{visibility:hidden;}
 #modeDartWrap .dart-board{box-shadow:0 0 24px rgba(255,127,110,.22), inset 0 0 30px rgba(10,16,30,.45);}
 /* ── 조작부: 십자키 · 스피커홀 · A 버튼 ── */
 .controls{display:flex;align-items:center;justify-content:space-between;padding:10px 6px 0;}
@@ -394,6 +408,73 @@ button.a:disabled{filter:saturate(.3) brightness(.72);cursor:default;transform:n
 .filter-tab.active{background:linear-gradient(135deg,#B98CFF,#FF7F6E);border-color:transparent;}
 .section-title{color:var(--gold);}
 .prob-fill{background:linear-gradient(90deg,#B98CFF,#FF7F6E);}
+/* ══ 로그인 화면 (아케이드 네온 톤) ══ */
+#loginPage{justify-content:center;padding:calc(30px + env(safe-area-inset-top,0px)) 20px 34px;
+  background-color:#14101F !important;
+  background-image:
+    radial-gradient(ellipse 110% 34% at 50% 4%, rgba(255,127,110,.20), transparent 66%),
+    radial-gradient(ellipse 72% 26% at 103% 58%, rgba(94,214,183,.10), transparent 70%),
+    radial-gradient(ellipse 82% 30% at -3% 86%, rgba(185,140,255,.13), transparent 70%),
+    radial-gradient(rgba(255,255,255,.06) 1px, transparent 1.3px) !important;
+  background-size:cover,cover,cover,12px 12px !important;background-attachment:fixed;}
+#loginPage::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;
+  background:
+    radial-gradient(circle at 6px 50%, #FF7F6E 0 2.4px, transparent 3px) 0 0/24px 100%,
+    radial-gradient(circle at 14px 50%, #FFC45E 0 2.4px, transparent 3px) 0 0/24px 100%,
+    radial-gradient(circle at 22px 50%, #5ED6B7 0 2.4px, transparent 3px) 0 0/24px 100%;
+  filter:drop-shadow(0 0 5px rgba(255,196,94,.7));pointer-events:none;}
+#loginPage .login-logo{width:74px;height:74px;margin-bottom:12px;border-radius:22px;font-size:40px;
+  line-height:1;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 26%, rgba(255,127,110,.26), rgba(18,13,30,.92) 74%);
+  border:1px solid rgba(255,127,110,.45);
+  box-shadow:0 0 20px rgba(255,127,110,.32),0 0 40px rgba(185,140,255,.18),inset 0 1px 0 rgba(255,255,255,.16);
+  animation:neonBreathe 3.4s ease-in-out infinite;}
+@keyframes neonBreathe{0%,100%{box-shadow:0 0 18px rgba(255,127,110,.28),0 0 34px rgba(185,140,255,.15),inset 0 1px 0 rgba(255,255,255,.16);}
+  50%{box-shadow:0 0 26px rgba(255,127,110,.5),0 0 52px rgba(185,140,255,.3),inset 0 1px 0 rgba(255,255,255,.2);}}
+#loginPage .login-title{font-family:'Galmuri11','Press Start 2P',monospace;font-size:12px;line-height:1.6;
+  letter-spacing:2.4px;color:#FFC45E;margin-bottom:7px;text-shadow:0 0 10px rgba(255,196,94,.75),0 0 20px rgba(255,196,94,.35);}
+#loginPage .login-sub{font-family:'Jua',cursive;font-size:33px;line-height:1.25;letter-spacing:3px;color:#FFF6EF;
+  margin-bottom:0;text-shadow:0 0 8px rgba(255,127,110,.95),0 0 22px rgba(255,127,110,.6),0 0 44px rgba(185,140,255,.4);}
+#loginPage .login-sub .ver{font-family:'Galmuri11',monospace;font-size:9px;letter-spacing:.6px;
+  color:rgba(255,246,239,.42);text-shadow:none;vertical-align:middle;margin-left:7px;}
+#loginPage .login-link{display:inline-flex;align-items:center;gap:6px;margin-top:20px;margin-bottom:22px;
+  padding:9px 18px;border-radius:12px;font-family:'Jua',cursive;font-size:13px;letter-spacing:.6px;
+  color:#A8EBD9;text-decoration:none;background:rgba(94,214,183,.10);
+  border:1px solid rgba(94,214,183,.42);box-shadow:0 0 14px rgba(94,214,183,.16),inset 0 0 12px rgba(94,214,183,.08);
+  transition:transform .12s ease,box-shadow .12s ease;}
+#loginPage .login-link:active{transform:translateY(2px);box-shadow:0 0 10px rgba(94,214,183,.22);}
+#loginPage .login-card{width:100%;max-width:360px;padding:18px 16px 20px;border-radius:22px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(185,140,255,.16), transparent 62%),
+    linear-gradient(180deg,#2B2352 0%,#231C44 42%,#1A1436 100%);
+  border:1px solid rgba(185,140,255,.42);
+  box-shadow:0 14px 30px rgba(0,0,0,.5),0 0 24px rgba(185,140,255,.14),inset 0 1px 0 rgba(255,255,255,.14);}
+#loginPage .login-card::before{content:'POCKET ARCADE · 떠리원';display:block;
+  font-family:'Galmuri11',monospace;font-size:8px;letter-spacing:1.2px;color:rgba(255,246,239,.4);
+  margin:-2px 0 12px;text-align:center;}
+#loginPage .login-tabs{gap:7px;margin-bottom:18px;}
+#loginPage .login-tab{padding:10px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+  background:rgba(0,0,0,.22);color:rgba(255,246,239,.55);font-family:'Jua',cursive;font-size:14px;
+  letter-spacing:.5px;box-shadow:none;}
+#loginPage .login-tab.active{color:#2A0F12;border-color:transparent;
+  background:linear-gradient(180deg,#FFB39F,#FF7F6E);
+  box-shadow:0 3px 0 #A33E48,0 0 16px rgba(255,127,110,.5),inset 0 1px 0 rgba(255,255,255,.55);}
+#loginPage .input-group{margin-bottom:12px;}
+#loginPage .input-group label{font-family:'Galmuri11',monospace;font-size:9.5px;letter-spacing:.9px;
+  color:rgba(255,246,239,.5);margin-bottom:6px;}
+#loginPage .input-group input{padding:13px 14px;border-radius:12px;background:rgba(0,0,0,.34);
+  border:1px solid rgba(94,214,183,.26);color:#FFF6EF;font-size:15px;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.5);}
+#loginPage .input-group input::placeholder{color:rgba(255,246,239,.3);}
+#loginPage .input-group input:focus{border-color:rgba(94,214,183,.85);
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.5),0 0 14px rgba(94,214,183,.32);}
+#loginPage .btn-primary{margin-top:6px;padding:15px;border-radius:16px;font-size:18px;letter-spacing:1px;
+  color:#2A0F12;background:linear-gradient(180deg,#FFB39F 0%,#FF7F6E 62%,#F0695C 100%);
+  border:1px solid rgba(255,246,239,.5);
+  box-shadow:0 5px 0 #A33E48,0 0 22px rgba(255,127,110,.5),inset 0 2px 0 rgba(255,255,255,.6);}
+#loginPage .btn-primary:active{transform:translateY(3px);
+  box-shadow:0 2px 0 #A33E48,0 0 14px rgba(255,127,110,.45),inset 0 2px 0 rgba(255,255,255,.5);}
+#loginPage .btn-primary:hover{box-shadow:0 5px 0 #A33E48,0 0 28px rgba(255,127,110,.68),inset 0 2px 0 rgba(255,255,255,.6);}
 </style>
 </head>
 <body>
@@ -406,8 +487,8 @@ button.a:disabled{filter:saturate(.3) brightness(.72);cursor:default;transform:n
 <div id="loginPage" class="login-wrap" style="background-color:#14101f;position:relative;z-index:1;">
   <div class="login-logo">🎡</div>
   <div class="login-title">(주) 떠리원</div>
-  <div class="login-sub">사내 오락실 <span style="font-size:10px;color:rgba(255,255,255,0.35);">v.아케이드1218</span></div>
-  <a href="https://31to.github.io/threeone/" target="_blank" style="display:flex;align-items:center;gap:6px;background:rgba(255,127,110,0.12);border:1.5px solid rgba(255,127,110,0.3);color:#FF7F6E;padding:8px 20px;border-radius:20px;font-size:13px;font-weight:700;text-decoration:none;margin-bottom:16px;">📋 인트라넷 바로가기</a>
+  <div class="login-sub">사내 오락실<span class="ver">v.아케이드1218</span></div>
+  <a href="https://31to.github.io/threeone/" target="_blank" class="login-link">📋 인트라넷 바로가기</a>
   <div class="login-card">
     <div class="login-tabs">
       <button class="login-tab active" onclick="switchLoginTab('member')">👤 참여자</button>
@@ -523,11 +604,10 @@ button.a:disabled{filter:saturate(.3) brightness(.72);cursor:default;transform:n
             </div>
             <button class="btn-spin" id="spinBtn" onclick="doSpin()">🎡 돌리기!</button>
           </div>
-          <div id="modeGachaWrap" class="gacha-machine-wrap" style="display:none;padding-top:4px">
+          <div id="modeGachaWrap" class="gacha-machine-wrap" style="display:none">
             <div class="machine-body" id="machineBody">
               <div class="machine-label">✨ LUCKY GACHA ✨</div>
               <div class="machine-screen"><div id="screenContent" class="screen-idle">🎰</div></div>
-              <div class="machine-ball"></div>
               <button class="btn-gacha" id="gachaSlotBtn" onclick="doGachaSlot()">뽑 기 !</button>
             </div>
           </div>
@@ -1799,6 +1879,8 @@ function switchMode(mode){
   // 액정 상단 바·하단 안내는 고른 게임에 맞춰 바뀌고, 게임기 껍데기는 그대로 유지된다.
   const cfg=ARCADE_MODES[mode]||ARCADE_MODES.roulette;
   const lcdMode=document.getElementById('lcdModeLabel'); if(lcdMode)lcdMode.textContent=cfg.lcd;
+  // 가챠는 액정 안 제목(✧ LUCKY GACHA ✧)이 Game title이므로 상단 기기 라벨은 잠근다(중복 방지)
+  const lcdEl=document.querySelector('.lcd'); if(lcdEl)lcdEl.classList.toggle('lcd-gacha',mode==='gacha');
   const foot=document.getElementById('lcdFoot'); if(foot)foot.textContent=cfg.foot;
   renderPrizeLegend();
   _aBtnSync();
