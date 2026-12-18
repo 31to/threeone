@@ -534,7 +534,12 @@ button.a:disabled{filter:saturate(.3) brightness(.72);cursor:default;transform:n
 #pageHistory input::placeholder,#pageMembers input::placeholder,#pagePrizes input::placeholder,
 #pageStock input::placeholder,#pageLeave input::placeholder,#pageSettings input::placeholder{color:rgba(255,246,239,.4)!important;}
 #pageStock select option,#pageSettings select option{background:#1A1436;color:var(--adm-txt);}
-#pageMembers input[type=checkbox]{width:18px;height:18px;accent-color:#5ED6B7;}
+#pageMembers input[type=checkbox]{width:18px;height:18px;accent-color:#5ED6B7;-webkit-appearance:none;appearance:none;
+  background:rgba(6,3,16,.6);border:2px solid rgba(94,214,183,.4);border-radius:6px;
+  display:inline-grid;place-content:center;cursor:pointer;box-shadow:inset 0 2px 6px rgba(0,0,0,.45);}
+#pageMembers input[type=checkbox]:checked{background:linear-gradient(180deg,#79EBCE,#5ED6B7);border-color:transparent;
+  box-shadow:0 0 10px rgba(94,214,183,.4);}
+#pageMembers input[type=checkbox]:checked::after{content:'✓';font-size:12px;font-weight:900;color:#062A22;line-height:1;}
 #pagePrizes label,#pageStock label,#pageLeave label,#pageSettings label{color:rgba(255,246,239,.64)!important;}
 #pageLeave input[type=date],#pageStock input[type=date],#pagePrizes input[type=date]{color-scheme:dark;}
 /* ── 기본 버튼(.btn-primary): 코랄 3D ── */
@@ -651,9 +656,9 @@ button.a:disabled{filter:saturate(.3) brightness(.72);cursor:default;transform:n
 </head>
 <body>
 <div class="toast" id="toast"></div>
-<div id="updateBanner" style="display:none;position:sticky;top:0;left:0;right:0;z-index:9999;background:#FF85C1;color:white;padding:10px 14px;align-items:center;justify-content:space-between;font-size:13px;font-weight:700">
+<div id="updateBanner" style="display:none;position:sticky;top:0;left:0;right:0;z-index:9999;background:linear-gradient(180deg,#2A2156,#1E1740);color:#FFF6EF;padding:10px 14px;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;border-bottom:1px solid rgba(255,196,94,.45);box-shadow:0 6px 18px rgba(0,0,0,.45)">
   <span>🔔 새 버전이 있어요</span>
-  <button onclick="hardUpdate()" style="background:white;color:#FF5C9D;border:none;border-radius:14px;padding:6px 16px;font-size:12px;font-weight:800;cursor:pointer">업데이트</button>
+  <button onclick="hardUpdate()" style="background:linear-gradient(180deg,#FFB39F,#FF7F6E);color:#2A0F12;border:1px solid rgba(255,246,239,.45);border-radius:14px;padding:6px 16px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #A33E48,0 0 14px rgba(255,127,110,.35)">업데이트</button>
 </div>
 
 <div id="loginPage" class="login-wrap" style="background-color:#14101f;position:relative;z-index:1;">
