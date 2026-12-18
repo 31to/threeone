@@ -5,16 +5,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>🎡 사내 오락실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&family=Press+Start+2P&display=swap');
 :root {
 --gold: #FFD700; --gold2: #FFA500; --dark: #1a0a2e; --purple: #6C35DE;
 --pink: #FF6B9D; --cyan: #00F5FF; --card: rgba(255,255,255,0.07); --border: rgba(255,255,255,0.12);
 }
-html { background-color: #1a0a2e; }
+html { background-color: #14101f; }
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body {
-font-family: 'Pretendard', sans-serif; background-color: #1a0a2e;
+font-family: 'Pretendard', sans-serif; background-color: #14101f;
 background-image: radial-gradient(ellipse at 20% 20%, rgba(108,53,222,0.5) 0%, transparent 50%), radial-gradient(ellipse at 80% 80%, rgba(255,107,157,0.4) 0%, transparent 50%), radial-gradient(ellipse at 50% 50%, rgba(0,245,255,0.15) 0%, transparent 70%);
 background-attachment: fixed; color: #fff; min-height: 100vh; min-height: -webkit-fill-available; min-height: 100dvh; overflow-x: hidden;
 }
@@ -226,6 +228,172 @@ background-attachment: fixed; color: #fff; min-height: 100vh; min-height: -webki
 .room-picker-enter:disabled { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.35); box-shadow: none; cursor: default; }
 .room-picker-cancel { width: 100%; margin-top: 6px; padding: 11px; background: transparent; border: 1px solid rgba(255,255,255,0.16); border-radius: 14px; color: rgba(255,255,255,0.6); font-family: 'Pretendard', sans-serif; font-size: 13px; cursor: pointer; }
 .header-room-switch { display: none; margin-left: 6px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.24); border-radius: 12px; color: white; font-family: 'Pretendard', sans-serif; font-size: 10px; font-weight: 700; padding: 3px 8px; cursor: pointer; white-space: nowrap; vertical-align: middle; }
+
+/* ════════════════════════════════════════════════════════════
+   🕹️ 오락실 UI 리뉴얼 (2026-12-18) — 4안
+   1안 레트로 네온 아케이드 분위기 + 3안 휴대용 게임기 프레임
+   ※ 기존 기능·ID·JS 로직은 그대로 두고 스타일·구조만 교체
+   ════════════════════════════════════════════════════════════ */
+@font-face{font-family:'Galmuri11';src:url('fonts/Galmuri11-subset.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap;}
+:root{--gold:#FFC45E;--gold2:#FF9F8E;--dark:#14101F;--purple:#B98CFF;--pink:#FF7F6E;--cyan:#5ED6B7;
+  --card:rgba(255,255,255,0.045);--border:rgba(255,255,255,0.09);
+  --coral:#FF7F6E;--mint:#5ED6B7;--lav:#B98CFF;--txt:#FFF6EF;}
+html{background-color:#14101F;}
+body{background-color:#14101F;color:#FFF6EF;
+  background-image:
+    radial-gradient(ellipse 120% 34% at 50% -10%, rgba(255,127,110,.16), transparent 72%),
+    radial-gradient(ellipse 70% 26% at 100% 16%, rgba(94,214,183,.09), transparent 72%),
+    radial-gradient(ellipse 80% 26% at 0% 62%, rgba(185,140,255,.10), transparent 72%),
+    radial-gradient(rgba(255,255,255,.055) 1px, transparent 1.3px);
+  background-size:cover,cover,cover,12px 12px;background-attachment:fixed;}
+#app{max-width:420px;}
+/* ── 헤더 ── */
+.header{display:block;padding:0 12px 9px;padding-top:max(2px,env(safe-area-inset-top,0px));
+  background:linear-gradient(180deg, rgba(30,20,52,.97), rgba(24,17,42,.94));
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(255,127,110,.22);box-shadow:0 6px 22px rgba(0,0,0,.35);}
+.header .marquee{height:10px;margin:0 -12px 7px;
+  background:
+    radial-gradient(circle at 6px 50%, #FF7F6E 0 2.4px, transparent 3px) 0 0/24px 100%,
+    radial-gradient(circle at 14px 50%, #FFC45E 0 2.4px, transparent 3px) 0 0/24px 100%,
+    radial-gradient(circle at 22px 50%, #5ED6B7 0 2.4px, transparent 3px) 0 0/24px 100%;
+  filter:drop-shadow(0 0 5px rgba(255,196,94,.75));}
+.header-top-row{margin-bottom:5px;align-items:center;}
+.header-title{font-family:'Jua',cursive;font-size:19px;letter-spacing:.5px;color:#fff;
+  text-shadow:0 0 10px rgba(255,127,110,.9),0 0 26px rgba(255,127,110,.5);}
+.btn-logout{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);color:#fff;
+  padding:5px 9px;border-radius:20px;font-size:11px;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.12);}
+.header-user{font-size:12px;color:rgba(255,246,239,.62);margin-top:1px;margin-bottom:3px;}
+.header-user strong{color:#fff;font-size:13px;font-weight:800;}
+.header-room-switch{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:rgba(255,246,239,.66);font-size:10px;font-weight:700;padding:3px 8px;border-radius:9px;}
+.header-prizes-label{font-family:'Galmuri11',monospace;font-size:9px;color:rgba(255,246,239,.38);letter-spacing:.4px;}
+/* ── 탭 ── */
+.nav{background:rgba(16,12,28,.72);border-bottom:1px solid var(--border);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}
+.nav-btn{position:relative;padding:5px 6px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;
+  background:none;border:none;border-bottom:none;color:rgba(255,246,239,.38);
+  font-family:'Galmuri11',monospace;font-size:10px;letter-spacing:.5px;}
+.nav-btn span{font-size:15px;line-height:1.25;margin-bottom:0;opacity:.75;}
+.nav-btn.active{color:#fff;border-bottom-color:transparent;background:linear-gradient(180deg, rgba(255,127,110,.20), rgba(255,127,110,0));}
+.nav-btn.active::after{content:'';position:absolute;left:22%;right:22%;bottom:0;height:3px;border-radius:3px;
+  background:linear-gradient(90deg,#FF7F6E,#FFC45E);box-shadow:0 0 10px rgba(255,127,110,.95),0 0 18px rgba(255,196,94,.6);}
+.nav-btn.active span{opacity:1;}
+/* ── 주식 지급 기준 ── */
+.notice-card{margin:0 0 8px;padding:6px 11px;border-radius:16px;border:1px solid rgba(255,196,94,.34);
+  background:linear-gradient(160deg, rgba(255,196,94,.10), rgba(255,127,110,.07));box-shadow:0 0 16px rgba(255,196,94,.1);}
+.notice-card .notice-title{font-size:12px;color:#FFC45E;margin-bottom:2px;gap:5px;text-shadow:0 0 8px rgba(255,196,94,.5);}
+.notice-card .notice-row{display:flex;align-items:center;gap:6px;font-size:11px;line-height:1.45;
+  color:rgba(255,246,239,.86);padding:1px 0;border-bottom:1px dashed rgba(255,255,255,.08);}
+.notice-card .notice-row:last-child{border-bottom:none;}
+.notice-card .notice-badge{font-family:'Galmuri11',monospace;font-size:9px;padding:1.5px 5px;border-radius:5px;
+  color:#2A0E0A;background:linear-gradient(180deg,#FFB0A2,#FF7F6E);box-shadow:0 1px 0 #B04A3C;margin-top:0;white-space:nowrap;flex-shrink:0;}
+.notice-card .notice-badge.gold{background:linear-gradient(180deg,#FFD98A,#FFC45E);color:#231405;box-shadow:0 1px 0 #B98426;}
+.notice-card .notice-sub{font-size:10px;color:rgba(255,246,239,.45);}
+/* ── 뽑기 페이지 · 판수 · 모드 토글 ── */
+#pageGacha{padding:9px 12px 6px;}
+.cost-line{text-align:center;margin:6px 0 7px;font-family:'Galmuri11',monospace;font-size:10px;letter-spacing:.4px;color:rgba(255,246,239,.42);}
+.cost-line #costInfo{color:rgba(255,246,239,.55);}
+#costStockHint{color:#FF9F8E;}
+.mode-toggle{margin-bottom:9px;padding:5px;border-radius:16px;gap:5px;background:rgba(0,0,0,.32);border:1px solid var(--border);}
+.mode-btn{padding:5px 9px;border-radius:11px;font-size:12px;color:rgba(255,246,239,.52);background:none;border:none;}
+.mode-btn.active{color:#2A0F12;background:linear-gradient(180deg,#FFB39F,#FF7F6E);
+  box-shadow:0 3px 0 #A33E48,0 0 16px rgba(255,127,110,.55),inset 0 1px 0 rgba(255,255,255,.55);}
+/* ── 휴대용 게임기 본체 (다크 레트로 베젤) ── */
+.console{position:relative;margin-top:0;border-radius:24px;padding:8px 9px 11px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(185,140,255,.18), transparent 62%),
+    linear-gradient(180deg,#33295C 0%, #281F4C 34%, #1C1638 78%, #171130 100%);
+  border:1px solid rgba(185,140,255,.42);
+  box-shadow:0 14px 30px rgba(0,0,0,.55),0 0 24px rgba(185,140,255,.16),inset 0 1px 0 rgba(255,255,255,.18),inset 0 -4px 0 rgba(0,0,0,.35);}
+.console-top{display:flex;align-items:center;justify-content:space-between;padding:0 5px 6px;}
+.brand{font-family:'Galmuri11',monospace;font-size:8.5px;letter-spacing:1.2px;color:rgba(255,246,239,.55);}
+.brand em{font-style:normal;color:#FF7F6E;text-shadow:0 0 8px rgba(255,127,110,.8);}
+.led{display:flex;align-items:center;gap:4px;font-family:'Galmuri11',monospace;font-size:7.5px;letter-spacing:1px;color:rgba(255,246,239,.55);}
+.led i{width:6px;height:6px;border-radius:50%;background:#5ED6B7;box-shadow:0 0 7px #5ED6B7,0 0 14px rgba(94,214,183,.75);animation:ledPulse 2.4s ease-in-out infinite;}
+@keyframes ledPulse{0%,100%{opacity:1}50%{opacity:.5}}
+.screen-frame{border-radius:16px;padding:2px;
+  background:linear-gradient(135deg, rgba(255,127,110,.9), rgba(255,196,94,.75) 32%, rgba(94,214,183,.8) 68%, rgba(185,140,255,.85));
+  box-shadow:0 0 16px rgba(255,127,110,.28),0 0 24px rgba(94,214,183,.14),0 4px 10px rgba(0,0,0,.4);}
+.lcd{position:relative;border-radius:14px;padding:6px 7px 7px;overflow:hidden;
+  background:radial-gradient(120% 95% at 50% 0%, #1A2740 0%, #0E1728 55%, #0A101E 100%);
+  box-shadow:inset 0 3px 14px rgba(0,0,0,.78),inset 0 -1px 0 rgba(255,255,255,.06);}
+.lcd::before{content:'';position:absolute;inset:0;border-radius:14px;pointer-events:none;z-index:6;
+  background:linear-gradient(118deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,.02) 18%, transparent 34%);}
+.lcd::after{content:'';position:absolute;inset:0;border-radius:14px;pointer-events:none;z-index:6;
+  background:repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px);}
+.lcd-top{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px 4px;
+  font-family:'Press Start 2P','Galmuri11',monospace;font-size:7px;letter-spacing:.2px;line-height:1.5;
+  color:#5ED6B7;text-shadow:0 0 8px rgba(94,214,183,.65);}
+.lcd-top .score{color:#FFC45E;text-shadow:0 0 8px rgba(255,196,94,.55);white-space:nowrap;}
+.lcd-stage{position:relative;}
+.lcd-foot{margin-top:7px;text-align:center;font-family:'Galmuri11',monospace;font-size:9px;line-height:1.5;
+  letter-spacing:.2px;color:#5ED6B7;text-shadow:0 0 8px rgba(94,214,183,.55);word-break:keep-all;}
+/* 룰렛을 액정 안에 맞춤 */
+.roulette-wrap{padding:0;width:100%;}
+.roulette-container{width:100%;max-width:238px;height:auto;aspect-ratio:1/1;margin:12px auto 2px;position:relative;}
+.roulette-canvas{width:100%;height:100%;border-radius:50%;display:block;
+  box-shadow:0 0 0 3px #FFC45E,0 0 0 7px #8B6914,0 0 18px rgba(255,127,110,.35),0 6px 16px rgba(0,0,0,.55);}
+.roulette-pointer{top:-12px;border-left:10px solid transparent;border-right:10px solid transparent;
+  border-top:18px solid #FF7F6E;filter:drop-shadow(0 0 8px rgba(255,127,110,.95));}
+.roulette-center{width:26px;height:26px;background:radial-gradient(circle at 34% 30%, #FFF6E2, #FFC45E 62%, #C98B22);border:2px solid #FFF1D0;box-shadow:0 0 14px rgba(255,196,94,.9);}
+/* 가챠 기계를 액정 톤에 맞춤 */
+#modeGachaWrap{padding-top:2px;}
+#pageGacha .machine-body{width:100%;max-width:236px;margin-bottom:0;padding:11px;border-radius:18px;
+  background:linear-gradient(160deg,#22304A,#131E31);border:2px solid rgba(255,196,94,.55);
+  box-shadow:inset 0 0 18px rgba(94,214,183,.12),0 0 18px rgba(255,196,94,.16);}
+#pageGacha .machine-screen{height:128px;margin-bottom:10px;border-radius:12px;background:#050A12;
+  border:2px solid rgba(94,214,183,.45);box-shadow:inset 0 0 20px rgba(94,214,183,.12);}
+#pageGacha .machine-label{font-family:'Galmuri11','Jua',cursive;font-size:10px;letter-spacing:1px;color:#FFC45E;margin-bottom:8px;}
+#pageGacha .machine-ball{margin-bottom:0;background:radial-gradient(circle at 35% 35%, #FFBFAC, #FF7F6E 60%, #D9523F);border:2px solid rgba(255,255,255,.35);box-shadow:0 0 16px rgba(255,127,110,.55);}
+#modeDartWrap .dart-board{box-shadow:0 0 24px rgba(255,127,110,.22), inset 0 0 30px rgba(10,16,30,.45);}
+/* ── 조작부: 십자키 · 스피커홀 · A 버튼 ── */
+.controls{display:flex;align-items:center;justify-content:space-between;padding:10px 6px 0;}
+.dpad{position:relative;width:56px;height:56px;flex-shrink:0;}
+.dpad i{position:absolute;background:linear-gradient(180deg,#463C78,#302858);border-radius:6px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 0 #100B22,0 0 10px rgba(185,140,255,.12);}
+.dpad .up{left:20px;top:0;width:16px;height:22px;}
+.dpad .dn{left:20px;bottom:0;width:16px;height:22px;}
+.dpad .lf{left:0;top:20px;width:22px;height:16px;}
+.dpad .rt{right:0;top:20px;width:22px;height:16px;}
+.dpad .cc{left:20px;top:20px;width:16px;height:16px;background:#3A3166;box-shadow:none;}
+.dpad .up::after,.dpad .dn::after,.dpad .lf::after,.dpad .rt::after{content:'';position:absolute;left:50%;top:50%;width:0;height:0;border:3.5px solid transparent;opacity:.42;}
+.dpad .up::after{transform:translate(-50%,-62%);border-bottom:4.5px solid #C9BDF5;border-top:none;}
+.dpad .dn::after{transform:translate(-50%,-38%);border-top:4.5px solid #C9BDF5;border-bottom:none;}
+.dpad .lf::after{transform:translate(-62%,-50%);border-right:4.5px solid #C9BDF5;border-left:none;}
+.dpad .rt::after{transform:translate(-38%,-50%);border-left:4.5px solid #C9BDF5;border-right:none;}
+.spk{width:36px;height:27px;flex-shrink:0;
+  background-image:radial-gradient(circle at 50% 42%, #090614 1.8px, rgba(255,255,255,.12) 2.1px, transparent 2.5px);
+  background-size:8px 8px;background-position:2px 1px;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5));}
+button.a{width:58px;height:58px;padding:0;border:none;border-radius:50%;position:relative;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;
+  font-family:'Jua',cursive;cursor:pointer;color:#3A1210;
+  background:radial-gradient(circle at 36% 28%, #FFBFAC, #FF7F6E 58%, #E5604F);
+  box-shadow:0 5px 0 #A83C3C,0 0 20px rgba(255,127,110,.58),inset 0 2px 0 rgba(255,255,255,.62);
+  transition:transform .1s ease,box-shadow .1s ease;}
+button.a:active{transform:translateY(3px);box-shadow:0 2px 0 #A83C3C,0 0 14px rgba(255,127,110,.5),inset 0 2px 0 rgba(255,255,255,.5);}
+button.a::after{content:'';position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(255,255,255,.08);pointer-events:none;}
+button.a .akey{font-size:20px;line-height:1;}
+button.a small{font-family:'Galmuri11',monospace;font-size:7px;margin-top:3px;letter-spacing:.2px;
+  max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3A1210;opacity:.85;}
+button.a:disabled{filter:saturate(.3) brightness(.72);cursor:default;transform:none;
+  box-shadow:0 5px 0 #5B3A3A,inset 0 2px 0 rgba(255,255,255,.25);}
+/* ── 이번 판 경품 / 당첨 확률 ── */
+.prize-legend{width:100%;max-width:100%;margin-top:10px;}
+.legend-hd{display:flex;align-items:center;justify-content:space-between;
+  font-family:'Galmuri11',monospace;font-size:9.5px;color:rgba(255,246,239,.38);padding:0 2px 6px;letter-spacing:.5px;}
+.legend-item{display:flex;align-items:center;gap:9px;padding:7px 11px;margin-bottom:5px;border-radius:12px;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);}
+.legend-item:last-child{margin-bottom:0;}
+.legend-color{width:9px;height:9px;border-radius:3px;flex-shrink:0;box-shadow:0 0 8px currentColor;}
+.legend-emo{font-size:15px;line-height:1;flex-shrink:0;}
+.legend-name{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:rgba(255,246,239,.92);}
+.legend-prob{font-family:'Galmuri11',monospace;font-size:10px;color:#FFC45E;flex-shrink:0;}
+/* ── 게임별 실행 버튼은 숨김(A 버튼이 대신 실행 · disabled/텍스트는 JS에서 동기화) ── */
+#spinBtn,#gachaSlotBtn,#scratchBtn,#cardBtn,#boxBtn,#dartBtn,#ladderBtn{display:none!important;}
+/* ── 관리자·기록 페이지 색감 통일(레이아웃은 그대로) ── */
+.btn-primary{background:linear-gradient(135deg,#B98CFF,#FF7F6E);box-shadow:0 4px 20px rgba(255,127,110,.35);}
+.filter-tab.active{background:linear-gradient(135deg,#B98CFF,#FF7F6E);border-color:transparent;}
+.section-title{color:var(--gold);}
+.prob-fill{background:linear-gradient(90deg,#B98CFF,#FF7F6E);}
 </style>
 </head>
 <body>
@@ -235,10 +403,10 @@ background-attachment: fixed; color: #fff; min-height: 100vh; min-height: -webki
   <button onclick="hardUpdate()" style="background:white;color:#FF5C9D;border:none;border-radius:14px;padding:6px 16px;font-size:12px;font-weight:800;cursor:pointer">업데이트</button>
 </div>
 
-<div id="loginPage" class="login-wrap" style="background-color:#1a0a2e;position:relative;z-index:1;">
+<div id="loginPage" class="login-wrap" style="background-color:#14101f;position:relative;z-index:1;">
   <div class="login-logo">🎡</div>
   <div class="login-title">(주) 떠리원</div>
-  <div class="login-sub">사내 오락실 <span style="font-size:10px;color:rgba(255,255,255,0.35);">v.방고르기1215-2</span></div>
+  <div class="login-sub">사내 오락실 <span style="font-size:10px;color:rgba(255,255,255,0.35);">v.아케이드1218</span></div>
   <a href="https://31to.github.io/threeone/" target="_blank" style="display:flex;align-items:center;gap:6px;background:rgba(255,127,110,0.12);border:1.5px solid rgba(255,127,110,0.3);color:#FF7F6E;padding:8px 20px;border-radius:20px;font-size:13px;font-weight:700;text-decoration:none;margin-bottom:16px;">📋 인트라넷 바로가기</a>
   <div class="login-card">
     <div class="login-tabs">
@@ -272,9 +440,10 @@ background-attachment: fixed; color: #fff; min-height: 100vh; min-height: -webki
   </div>
 </div>
 
-<div id="mainApp" style="display:none;background-color:#1a0a2e;min-height:100vh;min-height:100dvh;">
+<div id="mainApp" style="display:none;background-color:#14101f;min-height:100vh;min-height:100dvh;">
   <div id="app">
     <div class="header">
+      <div class="marquee"></div>
       <div class="header-top-row">
         <div style="width:60px"></div>
         <div class="header-title">🎡 사내 오락실</div>
@@ -292,8 +461,8 @@ background-attachment: fixed; color: #fff; min-height: 100vh; min-height: -webki
       <!-- 멤버용 주식 드롭다운 버튼 -->
       <div id="headerStockWrap" style="display:none;width:100%;margin-top:4px;">
         <div style="position:relative;">
-          <button onclick="toggleStockDropdown()" style="width:100%;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25);border-radius:20px;color:white;padding:5px 14px;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
-            <span>💰</span><span id="headerStockCount">0주</span><span style="font-size:10px;opacity:0.7">▼</span>
+          <button onclick="toggleStockDropdown()" style="width:100%;background:linear-gradient(180deg, rgba(255,196,94,0.16), rgba(255,196,94,0.07));border:1px solid rgba(255,196,94,0.5);border-radius:14px;color:#fff;padding:5px 10px;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 0 14px rgba(255,196,94,0.16), inset 0 1px 0 rgba(255,255,255,0.16);">
+            <span>💰</span><span id="headerStockCount" style="font-family:'Jua',cursive;font-size:15px;color:#FFC45E;">0주</span><span style="font-size:10px;opacity:0.7;color:#FFC45E">▼</span>
           </button>
           <div id="stockDropdown" style="display:none;position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);width:280px;background:linear-gradient(160deg,#2d1b69,#1a0a2e);border:1px solid var(--border);border-radius:16px;padding:14px;z-index:200;box-shadow:0 8px 32px rgba(0,0,0,0.5);">
             <div style="font-family:'Jua',cursive;font-size:14px;color:var(--gold);margin-bottom:10px;text-align:center;">💰 내 주식 현황</div>
@@ -324,75 +493,98 @@ background-attachment: fixed; color: #fff; min-height: 100vh; min-height: -webki
 
 <div class="page active" id="pageGacha">
   <div class="notice-card" id="noticeCard"></div>
-  <div style="display:flex;flex-direction:column;align-items:center;padding-top:12px">
-    <div id="costInfo" style="font-size:11px;color:rgba(255,255,255,0.45);margin-bottom:12px;">1판 = ? 주</div>
-    <input type="hidden" id="myStockDisplay">
-    <div class="mode-toggle">
-      <button class="mode-btn active" id="modeRoulette" onclick="switchMode('roulette')">🎡 룰렛</button>
-      <button class="mode-btn" id="modeGacha" onclick="switchMode('gacha')">🎰 가챠</button>
-      <button class="mode-btn" id="modeScratch" onclick="switchMode('scratch')">🎫 복권</button>
-      <button class="mode-btn" id="modeCard" onclick="switchMode('card')">🃏 카드</button>
-      <button class="mode-btn" id="modeBox" onclick="switchMode('box')">📦 상자</button>
-      <button class="mode-btn" id="modeDart" onclick="switchMode('dart')">🎯 다트</button>
-      <button class="mode-btn" id="modeLadder" onclick="switchMode('ladder')">🪜 사다리</button>
-    </div>
+  <div class="cost-line"><span id="costInfo">1판 = ? 주</span><span id="costStockHint"></span></div>
+  <input type="hidden" id="myStockDisplay">
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="modeRoulette" onclick="switchMode('roulette')">🎡 룰렛</button>
+    <button class="mode-btn" id="modeGacha" onclick="switchMode('gacha')">🎰 가챠</button>
+    <button class="mode-btn" id="modeScratch" onclick="switchMode('scratch')">🎫 복권</button>
+    <button class="mode-btn" id="modeCard" onclick="switchMode('card')">🃏 카드</button>
+    <button class="mode-btn" id="modeBox" onclick="switchMode('box')">📦 상자</button>
+    <button class="mode-btn" id="modeDart" onclick="switchMode('dart')">🎯 다트</button>
+    <button class="mode-btn" id="modeLadder" onclick="switchMode('ladder')">🪜 사다리</button>
   </div>
-  <div id="modeRouletteWrap" class="roulette-wrap" style="padding-top:0">
-    <div class="roulette-container">
-      <div class="roulette-pointer"></div>
-      <canvas class="roulette-canvas" id="rouletteCanvas" width="300" height="300"></canvas>
-      <div class="roulette-center"></div>
+
+  <!-- ══ 휴대용 게임기 본체 (7종 게임 공통 프레임) ══ -->
+  <section class="console" id="gameConsole">
+    <div class="console-top">
+      <span class="brand">POCKET ARCADE <em>·</em> 떠리원</span>
+      <span class="led"><i></i>POWER</span>
     </div>
-    <button class="btn-spin" id="spinBtn" onclick="doSpin()">🎡 돌리기!</button>
-    <div class="prize-legend" id="prizeLegend"></div>
-  </div>
-  <div id="modeGachaWrap" class="gacha-machine-wrap" style="display:none;padding-top:4px">
-    <div class="machine-body" id="machineBody">
-      <div class="machine-label">✨ LUCKY GACHA ✨</div>
-      <div class="machine-screen"><div id="screenContent" class="screen-idle">🎰</div></div>
-      <div class="machine-ball"></div>
-      <button class="btn-gacha" id="gachaSlotBtn" onclick="doGachaSlot()">뽑 기 !</button>
-    </div>
-  </div>
-  <div id="modeScratchWrap" style="display:none;padding-top:8px;text-align:center">
-    <div style="color:rgba(255,255,255,0.7);font-size:13px;font-weight:700;margin-bottom:12px">🪙 복권을 사고 동전으로 긁어보세요!</div>
-    <div id="scratchCard" style="position:relative;width:280px;height:180px;margin:0 auto;border-radius:18px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,0.45)">
-      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#2a1a4a,#4a2a6a)">
-        <div id="scratchEmoji" style="font-size:64px;line-height:1">🎁</div>
-        <div id="scratchName" style="color:#fff;font-size:19px;font-weight:800;margin-top:10px"></div>
+    <div class="screen-frame">
+      <div class="lcd">
+        <div class="lcd-top"><span id="lcdModeLabel">LUCKY ROULETTE</span><span class="score" id="lcdScore">SCORE -</span></div>
+        <div class="lcd-stage" id="gameStage">
+          <div id="modeRouletteWrap" class="roulette-wrap" style="padding-top:0">
+            <div class="roulette-container">
+              <div class="roulette-pointer"></div>
+              <canvas class="roulette-canvas" id="rouletteCanvas" width="300" height="300"></canvas>
+              <div class="roulette-center"></div>
+            </div>
+            <button class="btn-spin" id="spinBtn" onclick="doSpin()">🎡 돌리기!</button>
+          </div>
+          <div id="modeGachaWrap" class="gacha-machine-wrap" style="display:none;padding-top:4px">
+            <div class="machine-body" id="machineBody">
+              <div class="machine-label">✨ LUCKY GACHA ✨</div>
+              <div class="machine-screen"><div id="screenContent" class="screen-idle">🎰</div></div>
+              <div class="machine-ball"></div>
+              <button class="btn-gacha" id="gachaSlotBtn" onclick="doGachaSlot()">뽑 기 !</button>
+            </div>
+          </div>
+          <div id="modeScratchWrap" style="display:none;padding-top:8px;text-align:center">
+            <div style="color:rgba(255,246,239,0.7);font-size:13px;font-weight:700;margin-bottom:12px">🪙 복권을 사고 동전으로 긁어보세요!</div>
+            <div id="scratchCard" style="position:relative;width:280px;height:180px;margin:0 auto;border-radius:18px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,0.45)">
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#2a1a4a,#4a2a6a)">
+                <div id="scratchEmoji" style="font-size:64px;line-height:1">🎁</div>
+                <div id="scratchName" style="color:#fff;font-size:19px;font-weight:800;margin-top:10px"></div>
+              </div>
+              <canvas id="scratchCanvas" width="280" height="180" style="position:absolute;inset:0;touch-action:none;cursor:pointer"></canvas>
+            </div>
+            <button class="btn-spin" id="scratchBtn" onclick="startScratch()" style="margin-top:18px">🎫 복권 사기 (긁기 시작)</button>
+          </div>
+
+          <div id="modeCardWrap" style="display:none;padding-top:8px;text-align:center">
+            <div style="color:rgba(255,246,239,0.7);font-size:13px;font-weight:700;margin-bottom:14px">🃏 카드 3장 중 하나를 골라 뒤집어요!</div>
+            <div id="cardRow" style="display:flex;gap:12px;justify-content:center;perspective:800px"></div>
+            <button class="btn-spin" id="cardBtn" onclick="startCardGame()" style="margin-top:20px">🃏 카드 게임 시작</button>
+          </div>
+
+          <div id="modeBoxWrap" style="display:none;padding-top:8px;text-align:center">
+            <div style="color:rgba(255,246,239,0.7);font-size:13px;font-weight:700;margin-bottom:14px">📦 보물상자 3개 중 하나를 열어요!</div>
+            <div id="boxRow" style="display:flex;gap:14px;justify-content:center"></div>
+            <button class="btn-spin" id="boxBtn" onclick="startBoxGame()" style="margin-top:20px">📦 상자 게임 시작</button>
+          </div>
+
+          <div id="modeDartWrap" style="display:none;padding-top:8px;text-align:center">
+            <div style="color:rgba(255,246,239,0.7);font-size:13px;font-weight:700;margin-bottom:12px">🎯 버튼을 눌러 다트를 던져요!</div>
+            <div class="dart-board" style="position:relative;width:240px;height:240px;margin:0 auto;border-radius:50%;overflow:hidden">
+              <div style="position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle at center,#e11d48 0 24px,#fff 24px 48px)"></div>
+              <div id="dartPin" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:38px;transition:all .6s cubic-bezier(.2,.8,.2,1);opacity:0">🎯</div>
+            </div>
+            <button class="btn-spin" id="dartBtn" onclick="startDartGame()" style="margin-top:18px">🎯 다트 던지기</button>
+          </div>
+
+          <div id="modeLadderWrap" style="display:none;padding-top:8px;text-align:center">
+            <div style="color:rgba(255,246,239,0.7);font-size:13px;font-weight:700;margin-bottom:12px">🪜 출발 지점을 골라 사다리를 타요!</div>
+            <canvas id="ladderCanvas" width="280" height="240" style="background:rgba(255,255,255,0.04);border-radius:14px"></canvas>
+            <div id="ladderStarts" style="display:flex;gap:8px;justify-content:center;margin-top:10px"></div>
+            <button class="btn-spin" id="ladderBtn" onclick="startLadderGame()" style="margin-top:16px">🪜 사다리 새로 만들기</button>
+          </div>
+        </div>
+        <div class="lcd-foot" id="lcdFoot">A 버튼을 눌러 한 판 시작!</div>
       </div>
-      <canvas id="scratchCanvas" width="280" height="180" style="position:absolute;inset:0;touch-action:none;cursor:pointer"></canvas>
     </div>
-    <button class="btn-spin" id="scratchBtn" onclick="startScratch()" style="margin-top:18px">🎫 복권 사기 (긁기 시작)</button>
-  </div>
-
-  <div id="modeCardWrap" style="display:none;padding-top:8px;text-align:center">
-    <div style="color:rgba(255,255,255,0.7);font-size:13px;font-weight:700;margin-bottom:14px">🃏 카드 3장 중 하나를 골라 뒤집어요!</div>
-    <div id="cardRow" style="display:flex;gap:12px;justify-content:center;perspective:800px"></div>
-    <button class="btn-spin" id="cardBtn" onclick="startCardGame()" style="margin-top:20px">🃏 카드 게임 시작</button>
-  </div>
-
-  <div id="modeBoxWrap" style="display:none;padding-top:8px;text-align:center">
-    <div style="color:rgba(255,255,255,0.7);font-size:13px;font-weight:700;margin-bottom:14px">📦 보물상자 3개 중 하나를 열어요!</div>
-    <div id="boxRow" style="display:flex;gap:14px;justify-content:center"></div>
-    <button class="btn-spin" id="boxBtn" onclick="startBoxGame()" style="margin-top:20px">📦 상자 게임 시작</button>
-  </div>
-
-  <div id="modeDartWrap" style="display:none;padding-top:8px;text-align:center">
-    <div style="color:rgba(255,255,255,0.7);font-size:13px;font-weight:700;margin-bottom:12px">🎯 버튼을 눌러 다트를 던져요!</div>
-    <div style="position:relative;width:240px;height:240px;margin:0 auto">
-      <div style="position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle at center,#e11d48 0 24px,#fff 24px 48px)"></div>
-      <div id="dartPin" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:38px;transition:all .6s cubic-bezier(.2,.8,.2,1);opacity:0">🎯</div>
+    <!-- 조작부: 십자키 + 스피커홀 + A 버튼(하나만) -->
+    <div class="controls">
+      <div class="dpad"><i class="up"></i><i class="dn"></i><i class="lf"></i><i class="rt"></i><i class="cc"></i></div>
+      <div class="spk"></div>
+      <button class="a" id="aActionBtn" type="button" onclick="pressAButton()">
+        <span class="akey">A</span><small id="aBtnLabel">돌리기</small>
+      </button>
     </div>
-    <button class="btn-spin" id="dartBtn" onclick="startDartGame()" style="margin-top:18px">🎯 다트 던지기</button>
-  </div>
+  </section>
 
-  <div id="modeLadderWrap" style="display:none;padding-top:8px;text-align:center">
-    <div style="color:rgba(255,255,255,0.7);font-size:13px;font-weight:700;margin-bottom:12px">🪜 출발 지점을 골라 사다리를 타요!</div>
-    <canvas id="ladderCanvas" width="280" height="240" style="background:rgba(255,255,255,0.04);border-radius:14px"></canvas>
-    <div id="ladderStarts" style="display:flex;gap:8px;justify-content:center;margin-top:10px"></div>
-    <button class="btn-spin" id="ladderBtn" onclick="startLadderGame()" style="margin-top:16px">🪜 사다리 새로 만들기</button>
-  </div>
+  <div class="prize-legend" id="prizeLegend"></div>
 </div>
 
 <div class="page" id="pageHistory">
@@ -1455,7 +1647,7 @@ async function refreshHeaderPrizes(){
   (prizes||[]).forEach(p=>{if(p.deducted)return;const key=p.name;if(!counts[key])counts[key]={emoji:p.emoji,name:p.name,count:0};counts[key].count++;});
   if(manualLeave>0){if(counts['연차'])counts['연차'].count+=manualLeave;else counts['연차']={emoji:'🏖️',name:'연차',count:manualLeave};}
   if(Object.keys(counts).length===0)el.innerHTML='<span style="font-size:12px;color:rgba(255,255,255,0.4)">없음</span>';
-  else el.innerHTML=Object.values(counts).map(p=>`<span onclick="togglePrizeDropdown('${escHtml(p.name).replace(/'/g,"\\'")}')" style="cursor:pointer;display:flex;align-items:center;gap:3px;background:rgba(255,255,255,0.1);border-radius:10px;padding:3px 7px;"><span style="font-size:14px">${p.emoji}</span><span style="font-family:'Pretendard',sans-serif;font-size:10px;color:rgba(255,255,255,0.9);max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(p.name)}</span><span style="font-family:'Jua',cursive;color:var(--gold);font-size:11px">×${p.count}</span></span>`).join('');
+  else el.innerHTML=Object.values(counts).map(p=>`<span onclick="togglePrizeDropdown('${escHtml(p.name).replace(/'/g,"\\'")}')" style="cursor:pointer;display:flex;align-items:center;gap:3px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,196,94,0.28);border-radius:8px;padding:3px 7px;"><span style="font-size:14px">${p.emoji}</span><span style="font-family:'Pretendard',sans-serif;font-size:10px;color:#FFE9C9;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(p.name)}</span><span style="font-family:'Galmuri11','Jua',cursive;color:var(--gold);font-size:11px">×${p.count}</span></span>`).join('');
 }
 
 function logout(){
@@ -1495,7 +1687,7 @@ function forceReload(){
   showPage(page);
 }
 
-const SLICE_COLORS=['#6C35DE','#FF6B9D','#00C9A7','#F7B731','#FC5C65','#45AAF2','#A55EEA','#26DE81','#FD9644','#2BCBBA'];
+const SLICE_COLORS=['#FF7F6E','#5ED6B7','#FFC45E','#B98CFF','#FF9FBF','#7FC8FF','#FFD98A','#FF9F8E','#4FC1A6','#D9A9FF'];
 let rouletteAngle=0,isSpinning=false,currentMode='roulette',slotSpinInterval=null;
 
 function drawRoulette(){
@@ -1527,7 +1719,69 @@ function drawRoulette(){
 function renderPrizeLegend(){
   const legend=document.getElementById('prizeLegend');if(!legend)return;
   const isAdmin=currentUser&&currentUser.role==='admin';
-  legend.innerHTML=Object.values(allPrizes).map((p,i)=>`<div class="legend-item"><div class="legend-color" style="background:${SLICE_COLORS[i%SLICE_COLORS.length]}"></div><span style="font-size:18px">${p.emoji}</span><span class="legend-name">${escHtml(p.name)}</span>${isAdmin?`<span class="legend-prob">${p.prob}%</span>`:''}</div>`).join('');
+  const hd=`<div class="legend-hd"><span>이번 판 경품</span>${isAdmin?'<span>당첨 확률</span>':''}</div>`;
+  legend.innerHTML=hd+Object.values(allPrizes).map((p,i)=>`<div class="legend-item"><div class="legend-color" style="background:${SLICE_COLORS[i%SLICE_COLORS.length]}"></div><span class="legend-emo">${p.emoji}</span><span class="legend-name">${escHtml(p.name)}</span>${isAdmin?`<span class="legend-prob">${p.prob}%</span>`:''}</div>`).join('');
+}
+
+/* ══ 🕹️ 게임기 조작부: 십자키·스피커는 장식, 진짜 버튼은 'A' 하나 ══
+   각 게임의 기존 버튼(#spinBtn…#ladderBtn)은 화면에서만 숨기고
+   disabled·텍스트 변경은 그대로 살려 A 버튼에 동기화한다. */
+const ARCADE_MODES={
+  roulette:{btn:'spinBtn',      label:'돌리기', lcd:'LUCKY ROULETTE', foot:'A 버튼을 눌러 룰렛을 돌려요!',       run:function(){doSpin();}},
+  gacha:   {btn:'gachaSlotBtn', label:'뽑기',   lcd:'LUCKY GACHA',    foot:'A 버튼을 눌러 뽑기를 시작해요!',     run:function(){doGachaSlot();}},
+  scratch: {btn:'scratchBtn',   label:'복권사기', lcd:'SCRATCH CARD', foot:'A 버튼으로 복권을 사고 동전으로 긁어요!', run:function(){startScratch();}},
+  card:    {btn:'cardBtn',      label:'시작',   lcd:'CARD PICK',      foot:'A 버튼으로 시작하고 카드를 골라요!',   run:function(){startCardGame();}},
+  box:     {btn:'boxBtn',       label:'시작',   lcd:'TREASURE BOX',   foot:'A 버튼으로 시작하고 상자를 열어요!',   run:function(){startBoxGame();}},
+  dart:    {btn:'dartBtn',      label:'던지기', lcd:'DART BOARD',     foot:'A 버튼을 눌러 다트를 던져요!',       run:function(){startDartGame();}},
+  ladder:  {btn:'ladderBtn',    label:'새사다리', lcd:'LADDER',       foot:'A 버튼으로 사다리를 새로 만들어요!',   run:function(){startLadderGame();}}
+};
+function _aBtnSync(){
+  const btn=document.getElementById('aActionBtn');if(!btn)return;
+  const cfg=ARCADE_MODES[currentMode]||ARCADE_MODES.roulette;
+  const src=document.getElementById(cfg.btn);
+  const lbl=document.getElementById('aBtnLabel');
+  let text=cfg.label,busy=false;
+  if(src){
+    busy=!!src.disabled;
+    const raw=(src.textContent||'').trim();
+    if(/긁는\s*중/.test(raw)) text='긁는중';
+    else if(/골라/.test(raw)) text='골라요';
+    else if(/(한\s*판|한\s*번)\s*더/.test(raw)) text='한판더';
+  }
+  if(lbl) lbl.textContent=text;
+  btn.disabled=busy;
+}
+function pressAButton(){
+  const cfg=ARCADE_MODES[currentMode]||ARCADE_MODES.roulette;
+  const src=document.getElementById(cfg.btn);
+  if(src&&src.disabled){
+    if(typeof isSpinning!=='undefined'&&isSpinning) showToast('⏳ 진행 중이에요');
+    else showToast('주식이 부족해요');
+    return;
+  }
+  cfg.run();
+}
+let _aBtnObserver=null;
+function initArcadeControls(){
+  if(_aBtnObserver)return;
+  const ids=['spinBtn','gachaSlotBtn','scratchBtn','cardBtn','boxBtn','dartBtn','ladderBtn'];
+  try{
+    _aBtnObserver=new MutationObserver(function(){_aBtnSync();});
+    ids.forEach(function(id){var el=document.getElementById(id);if(el)_aBtnObserver.observe(el,{attributes:true,attributeFilter:['disabled','class','style'],childList:true,subtree:true,characterData:true});});
+  }catch(e){}
+  _aBtnSync();
+}
+/* 액정 상단 주식 표시(SCORE) + 판수 줄 '남은 주식' 동기화 */
+function arcadeSetStock(stock){
+  const sc=document.getElementById('lcdScore');
+  const hint=document.getElementById('costStockHint');
+  if(currentUser&&currentUser.role==='admin'){
+    if(sc)sc.textContent='SCORE ∞';
+    if(hint)hint.textContent='';
+    return;
+  }
+  if(sc)sc.textContent=(stock===null||stock===undefined)?'SCORE -':('SCORE '+stock);
+  if(hint)hint.textContent=(stock===null||stock===undefined)?'':' · 남은 주식 '+stock+'주';
 }
 
 function switchMode(mode){
@@ -1535,13 +1789,19 @@ function switchMode(mode){
   const _wraps={roulette:'modeRouletteWrap',gacha:'modeGachaWrap',scratch:'modeScratchWrap',card:'modeCardWrap',box:'modeBoxWrap',dart:'modeDartWrap',ladder:'modeLadderWrap'};
   const _btns={roulette:'modeRoulette',gacha:'modeGacha',scratch:'modeScratch',card:'modeCard',box:'modeBox',dart:'modeDart',ladder:'modeLadder'};
   for(const m in _wraps){ const el=document.getElementById(_wraps[m]); if(el)el.style.display=(m===mode)?'':'none'; const bt=document.getElementById(_btns[m]); if(bt)bt.classList.toggle('active',m===mode); }
-  if(mode==='roulette'){drawRoulette();renderPrizeLegend();}
+  if(mode==='roulette'){drawRoulette();}
   else if(mode==='scratch'){ resetScratchCard(); }
   else if(mode==='card'){ resetCardGame(); }
   else if(mode==='box'){ resetBoxGame(); }
   else if(mode==='dart'){ resetDartGame(); }
   else if(mode==='ladder'){ resetLadderGame(); }
   else if(mode==='gacha'){const sc=document.getElementById('screenContent');sc.className='screen-idle';sc.textContent='🎰';}
+  // 액정 상단 바·하단 안내는 고른 게임에 맞춰 바뀌고, 게임기 껍데기는 그대로 유지된다.
+  const cfg=ARCADE_MODES[mode]||ARCADE_MODES.roulette;
+  const lcdMode=document.getElementById('lcdModeLabel'); if(lcdMode)lcdMode.textContent=cfg.lcd;
+  const foot=document.getElementById('lcdFoot'); if(foot)foot.textContent=cfg.foot;
+  renderPrizeLegend();
+  _aBtnSync();
 }
 
 // ===== 🎫 복권 긁기 (스크래치) — 차감/지급은 기존 로직 재사용 =====
@@ -1602,10 +1862,10 @@ function _finishScratch(){
 
 // ===== 🃏 카드 뒤집기 =====
 let _cardPrize=null,_cardDone=false;
-function _mkCard(clickable){ const c=document.createElement('div'); c.style.cssText='width:78px;height:110px;border-radius:12px;background:linear-gradient(135deg,#6C35DE,#FF6B9D);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:34px;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.4);transition:transform .4s;'+(clickable?'cursor:pointer':'opacity:.6'); c.textContent='?'; return c; }
+function _mkCard(clickable){ const c=document.createElement('div'); c.style.cssText='width:78px;height:110px;border-radius:12px;background:linear-gradient(135deg,#B98CFF,#FF7F6E);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:34px;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.4);transition:transform .4s;'+(clickable?'cursor:pointer':'opacity:.6'); c.textContent='?'; return c; }
 function resetCardGame(){ _cardPrize=null;_cardDone=false; const row=document.getElementById('cardRow'); if(!row)return; row.innerHTML=''; for(let i=0;i<3;i++)row.appendChild(_mkCard(false)); const b=document.getElementById('cardBtn'); if(b){b.disabled=false;b.textContent='🃏 카드 게임 시작';} }
 async function startCardGame(){ if(isSpinning)return; const b=document.getElementById('cardBtn'); b.disabled=true; isSpinning=true; const ok=await deductStockAndCheck(); if(!ok){b.disabled=false;isSpinning=false;refreshStockDisplay(true);return;} _cardPrize=drawPrize(); _cardDone=false; const row=document.getElementById('cardRow'); row.innerHTML=''; for(let i=0;i<3;i++){ const c=_mkCard(true); c.onclick=()=>pickCard(c); row.appendChild(c); } b.textContent='👆 카드를 골라요!'; }
-function pickCard(card){ if(_cardDone)return; _cardDone=true; const prize=_cardPrize; Array.from(document.getElementById('cardRow').children).forEach(c=>{if(c!==card){c.onclick=null;c.style.opacity='.35';}}); card.style.transform='rotateY(90deg)'; setTimeout(()=>{ card.style.background='linear-gradient(135deg,#FFD54A,#FF9F43)'; card.style.transform='rotateY(0deg)'; card.innerHTML=`<div style="font-size:38px">${prize.emoji}</div><div style="font-size:11px;margin-top:4px;font-weight:800">${prize.name}</div>`; isSpinning=false; const b=document.getElementById('cardBtn'); b.disabled=false; b.textContent='🃏 한 판 더!'; finishWin(prize); refreshStockDisplay(true); },260); }
+function pickCard(card){ if(_cardDone)return; _cardDone=true; const prize=_cardPrize; Array.from(document.getElementById('cardRow').children).forEach(c=>{if(c!==card){c.onclick=null;c.style.opacity='.35';}}); card.style.transform='rotateY(90deg)'; setTimeout(()=>{ card.style.background='linear-gradient(135deg,#FFC45E,#FF7F6E)'; card.style.transform='rotateY(0deg)'; card.innerHTML=`<div style="font-size:38px">${prize.emoji}</div><div style="font-size:11px;margin-top:4px;font-weight:800">${prize.name}</div>`; isSpinning=false; const b=document.getElementById('cardBtn'); b.disabled=false; b.textContent='🃏 한 판 더!'; finishWin(prize); refreshStockDisplay(true); },260); }
 
 // ===== 📦 보물상자 =====
 let _boxPrize=null,_boxDone=false;
@@ -1623,7 +1883,7 @@ async function startDartGame(){ if(isSpinning)return; const b=document.getElemen
 let _ladderBusy=false;
 function startLadderGame(){ buildLadder(); }
 function resetLadderGame(){ buildLadder(); }
-function buildLadder(){ const cv=document.getElementById('ladderCanvas'); if(!cv)return; const ctx=cv.getContext('2d'); const N=4,W=cv.width,H=cv.height,pad=30,top=20,bot=H-30,rows=6; const xs=[]; for(let i=0;i<N;i++)xs.push(pad+i*((W-2*pad)/(N-1))); ctx.clearRect(0,0,W,H); ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=3; xs.forEach(x=>{ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bot);ctx.stroke();}); window._ladderRungs=[]; for(let r=1;r<=rows;r++){ const y=top+(bot-top)*r/(rows+1); for(let i=0;i<N-1;i++){ if(Math.random()<0.4){ ctx.beginPath();ctx.moveTo(xs[i],y);ctx.lineTo(xs[i+1],y);ctx.stroke(); window._ladderRungs.push({y:Math.round(y),i}); } } } window._ladderXs=xs; window._ladderMeta={N,top,bot,rows}; const scv=document.getElementById('ladderStarts'); scv.innerHTML=''; for(let i=0;i<N;i++){ const b=document.createElement('button'); b.textContent='🚩'+(i+1); b.style.cssText='padding:8px 10px;border:none;border-radius:10px;background:linear-gradient(135deg,#6C35DE,#FF6B9D);color:#fff;font-size:13px;font-weight:800;cursor:pointer'; b.onclick=()=>playLadder(i); scv.appendChild(b); } const btn=document.getElementById('ladderBtn'); if(btn){btn.disabled=false;btn.textContent='🪜 사다리 새로 만들기';} _ladderBusy=false; }
+function buildLadder(){ const cv=document.getElementById('ladderCanvas'); if(!cv)return; const ctx=cv.getContext('2d'); const N=4,W=cv.width,H=cv.height,pad=30,top=20,bot=H-30,rows=6; const xs=[]; for(let i=0;i<N;i++)xs.push(pad+i*((W-2*pad)/(N-1))); ctx.clearRect(0,0,W,H); ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=3; xs.forEach(x=>{ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bot);ctx.stroke();}); window._ladderRungs=[]; for(let r=1;r<=rows;r++){ const y=top+(bot-top)*r/(rows+1); for(let i=0;i<N-1;i++){ if(Math.random()<0.4){ ctx.beginPath();ctx.moveTo(xs[i],y);ctx.lineTo(xs[i+1],y);ctx.stroke(); window._ladderRungs.push({y:Math.round(y),i}); } } } window._ladderXs=xs; window._ladderMeta={N,top,bot,rows}; const scv=document.getElementById('ladderStarts'); scv.innerHTML=''; for(let i=0;i<N;i++){ const b=document.createElement('button'); b.textContent='🚩'+(i+1); b.style.cssText='padding:8px 10px;border:none;border-radius:10px;background:linear-gradient(135deg,#B98CFF,#FF7F6E);color:#fff;font-size:13px;font-weight:800;cursor:pointer'; b.onclick=()=>playLadder(i); scv.appendChild(b); } const btn=document.getElementById('ladderBtn'); if(btn){btn.disabled=false;btn.textContent='🪜 사다리 새로 만들기';} _ladderBusy=false; }
 async function playLadder(startIdx){ if(isSpinning||_ladderBusy)return; _ladderBusy=true; isSpinning=true; const ok=await deductStockAndCheck(); if(!ok){_ladderBusy=false;isSpinning=false;refreshStockDisplay(true);return;} const prize=drawPrize(); const cv=document.getElementById('ladderCanvas'); const ctx=cv.getContext('2d'); const xs=window._ladderXs, rungs=window._ladderRungs||[], {top,bot,rows}=window._ladderMeta; let col=startIdx; ctx.strokeStyle='#FFD54A'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(xs[col],top); for(let r=1;r<=rows;r++){ const ry=Math.round(top+(bot-top)*r/(rows+1)); ctx.lineTo(xs[col],ry); const right=rungs.find(g=>Math.abs(g.y-ry)<3&&g.i===col); const left=rungs.find(g=>Math.abs(g.y-ry)<3&&g.i===col-1); if(right){ctx.lineTo(xs[col+1],ry);col++;} else if(left){ctx.lineTo(xs[col-1],ry);col--;} } ctx.lineTo(xs[col],bot); ctx.stroke(); setTimeout(()=>{ isSpinning=false; _ladderBusy=false; finishWin(prize); refreshStockDisplay(true); const btn=document.getElementById('ladderBtn'); if(btn)btn.textContent='🪜 다시 만들기'; },700); }
 
 async function refreshGachaPage(){
@@ -1633,8 +1893,8 @@ async function refreshGachaPage(){
   const prizes=await fbGet('prizes');allPrizes=prizes||allPrizes;
   if(currentUser.role==='member'){
     const member=await fbGet(`members/${currentUser.key}`);const stock=member?(member.stock||0):0;
-    const noStock=stock<costPerRoll;document.getElementById('spinBtn').disabled=noStock;document.getElementById('gachaSlotBtn').disabled=noStock;
-  }else{document.getElementById('myStockDisplay').textContent='∞ 주';document.getElementById('spinBtn').disabled=false;document.getElementById('gachaSlotBtn').disabled=false;}
+    const noStock=stock<costPerRoll;document.getElementById('spinBtn').disabled=noStock;document.getElementById('gachaSlotBtn').disabled=noStock;arcadeSetStock(stock);
+  }else{document.getElementById('myStockDisplay').textContent='∞ 주';document.getElementById('spinBtn').disabled=false;document.getElementById('gachaSlotBtn').disabled=false;arcadeSetStock(null);}
   drawRoulette();renderPrizeLegend();
 }
 
@@ -1668,8 +1928,8 @@ async function deductStockAndCheck(){
 
 function refreshStockDisplay(enableBtns){
   if(currentUser.role==='member'){
-    fbGet(`members/${currentUser.key}`).then(m=>{const s=m?(m.stock||0):0;const noStock=s<costPerRoll;document.getElementById('spinBtn').disabled=noStock;document.getElementById('gachaSlotBtn').disabled=noStock;refreshHeaderStock();});
-  }else if(enableBtns){document.getElementById('spinBtn').disabled=false;document.getElementById('gachaSlotBtn').disabled=false;}
+    fbGet(`members/${currentUser.key}`).then(m=>{const s=m?(m.stock||0):0;const noStock=s<costPerRoll;document.getElementById('spinBtn').disabled=noStock;document.getElementById('gachaSlotBtn').disabled=noStock;arcadeSetStock(s);refreshHeaderStock();});
+  }else if(enableBtns){document.getElementById('spinBtn').disabled=false;document.getElementById('gachaSlotBtn').disabled=false;arcadeSetStock(null);}
 }
 
 function showPrizeModal(prize){
@@ -3357,6 +3617,7 @@ async function refreshHeaderStock(){
   const member=await fbGet('members/'+currentUser.key);
   const stock=(member&&member.stock)||0;
   document.getElementById('headerStockCount').textContent=stock+'주';
+  arcadeSetStock(stock);
 }
 
 async function toggleStockDropdown(){
@@ -3523,6 +3784,7 @@ async function deleteLogEntry(cat, key, idOrIdx, name){
   loadLogDel(key, name);
 }
 
+initArcadeControls();
 init();
 </script>
 
