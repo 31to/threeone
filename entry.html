@@ -489,6 +489,10 @@ body{background-color:var(--bg);color:var(--text);
    모든 입력칸(비밀번호·날짜·닉네임·아이디·초대자·시간·비고·검색·수정 시트)을 16px로 맞춘다. */
 input,textarea,select{font-size:16px;}
 .fi,.trow .fi,.searchbox input{font-size:16px;}
+/* 🚪 무단퇴장 (좋아요·좋댓 안내 대기·요약 카운트에서 제외) */
+.badge.left{background:#EFEAF9;color:#5E4B9C;border-color:#D8CDF0;}
+.leave.lwn.on{border-style:solid;border-color:#D8CDF0;background:#EFEAF9;color:#5E4B9C;box-shadow:0 0 0 3px rgba(120,95,190,0.10);}
+.item.left{border-color:#E2DAF5;background:#FCFBFF;}
 </style>
 </head>
 <body>
@@ -650,7 +654,7 @@ input,textarea,select{font-size:16px;}
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
     <div class="sheet-head">
       <div class="sheet-t" id="editTitle">명단 수정</div>
-      <div class="sheet-s">희망방·시간·체크·퇴장을 고치면 바로 저장돼요.</div>
+      <div class="sheet-s">희망방·시간·체크·퇴장·무단퇴장을 고치면 바로 저장돼요.</div>
     </div>
     <button class="sheet-x" onclick="closeEdit()" aria-label="닫기">✕</button>
     <div class="sheet-body">
@@ -694,8 +698,8 @@ input,textarea,select{font-size:16px;}
     <div class="due" id="eDueBox"><span>맞팔 완료기간</span><b id="eDue">—</b><em>입장날 +14일</em></div>
 
     <div class="wants">
-      <div class="wants-lb">면접실 퇴장 <em>정리 완료</em></div>
-      <div class="wchips"><button type="button" class="leave" id="eLeave" aria-pressed="false">🚪 면접실 퇴장</button></div>
+      <div class="wants-lb">면접실 퇴장 <em>정리 완료</em> · 무단퇴장 <em>대기 제외</em></div>
+      <div class="wchips"><button type="button" class="leave" id="eLeave" aria-pressed="false">🚪 면접실 퇴장</button><button type="button" class="leave lwn" id="eLwn" aria-pressed="false">🚪 무단퇴장</button></div>
     </div>
 
     <label class="fl"><span>비고</span><input class="fi" id="eMemo" placeholder="퇴사·특이사항 메모" autocomplete="off"></label>
@@ -763,7 +767,7 @@ const DB_ROOT = 'https://threeone-room2-default-rtdb.asia-southeast1.firebasedat
 const BASE = DB_ROOT + '/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261215-2255';
+const BUILD = '20261218-1330';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -961,20 +965,27 @@ function missingOf(e){
   const w = wantsOf(e);
   return GROUPS.filter((g,k) => w[k] && !e[g.done]);
 }
+/* 🚪 무단퇴장 — 대기 중 그냥 나간 사람. 켜 두면 안내 대기·요약 카운트·상태 탭에서 빠지고
+   '전체' 탭과 검색에서만 보인다(명단 정리용). 저장 필드: leftWithoutNotice: true/false */
+function isLeftWithoutNotice(e){ return !!(e && e.leftWithoutNotice); }
 function isCleanup(e){
+  if(isLeftWithoutNotice(e)) return false;
   const w = wantsOf(e);
   return w.some(Boolean) && missingOf(e).length === 0 && !e.interviewLeft;
 }
 function isComplete(e){
+  if(isLeftWithoutNotice(e)) return false;
   return !!e.interviewLeft && missingOf(e).length === 0;
 }
 function needsGuide(e){
+  if(isLeftWithoutNotice(e)) return false;
   if(e.interviewLeft) return false;
   const w = wantsOf(e);
   if(!w.some(Boolean)) return true;                 /* 희망방 미지정 → 확인 필요 */
   return missingOf(e).length > 0;
 }
 function isUrgent(e){
+  if(isLeftWithoutNotice(e)) return false;
   if(!wantsOf(e)[2] || e.followDone) return false;
   const due = dueOf(e);
   if(!due) return false;
@@ -993,7 +1004,7 @@ function waitPendingOf(e){
 function waitList(){
   /* 오래 기다린 사람부터 — 면접실 입장일이 이른 순, 같으면 먼저 등록한 순 */
   return allEntries()
-    .filter(e => waitPendingOf(e).length > 0)
+    .filter(e => !isLeftWithoutNotice(e) && waitPendingOf(e).length > 0)
     .sort((a,b) => String(a.date||'').localeCompare(String(b.date||'')) || ((a.createdAt||0) - (b.createdAt||0)));
 }
 function shortDate(s){
@@ -1182,6 +1193,7 @@ function partChips(e){
 }
 
 function stateOf(e){
+  if(isLeftWithoutNotice(e)) return {k:'left', label:'무단퇴장'};
   const w = wantsOf(e);
   const miss = missingOf(e);
   if(e.interviewLeft && miss.length) return {k:'over', label:'미입장 퇴장'};
@@ -1476,6 +1488,7 @@ function bindEvents(){
     const act = btn.dataset.act;
     if(act === 'toggle') toggleRoom(id, +btn.dataset.f);
     else if(act === 'leave') toggleLeave(id);
+    else if(act === 'lwn') toggleLeftWithoutNotice(id);
     else if(act === 'pay') openPay(id);
     else if(act === 'edit') openEdit(id);
     else if(act === 'del') openDel(id);
@@ -1499,6 +1512,7 @@ function bindEvents(){
   $('editDel').onclick = () => { if(editId){ const id = editId; closeEdit(); openDel(id); } };
   $('delYes').onclick = doDelete;
   $('eLeave').onclick = () => setLeaveBtn(!$('eLeave').classList.contains('on'));
+  $('eLwn').onclick = () => setLwnBtn(!$('eLwn').classList.contains('on'));
 
   document.addEventListener('visibilitychange', () => {
     if(!document.hidden && Date.now() - lastSync > 8000) loadAll(true);
@@ -1629,6 +1643,13 @@ function setLeaveBtn(on){
   b.setAttribute('aria-pressed', on ? 'true' : 'false');
   b.textContent = on ? '🚪 면접실 퇴장 완료' : '🚪 면접실 퇴장';
 }
+function setLwnBtn(on){
+  const b = $('eLwn');
+  if(!b) return;
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.textContent = on ? '🚪 무단퇴장 처리됨' : '🚪 무단퇴장';
+}
 
 /* ── 중복 검사 (닉네임·아이디) ──
    · 닉네임: 앞뒤 공백 제거 + 대소문자 무시
@@ -1687,6 +1708,7 @@ async function addEntry(){
     follow:  want[2] ? normalizeEntryTime($('aFt').value) : '',
     followDone:  want[2] && $('aFc').dataset.on === '1',
     interviewLeft: false,
+    leftWithoutNotice: false,
     memo: $('aMemo').value.trim(),
     createdAt: Date.now(),
     updatedAt: Date.now()
@@ -1773,6 +1795,29 @@ async function toggleLeave(id){
   }
 }
 
+/* ── 무단퇴장 토글 ──
+   · 면접실 퇴장(interviewLeft)과 별도 필드(leftWithoutNotice)로 저장 — 기존 데이터는 건드리지 않는다.
+   · 켜면 좋아요·좋댓 안내 대기, 방 안내대기·면접실 정리·맞팔 임박·초과·완료 카운트/탭에서 빠진다. */
+async function toggleLeftWithoutNotice(id){
+  const e = rows[id];
+  if(!e) return;
+  const next = !e.leftWithoutNotice;
+  const prev = !!e.leftWithoutNotice;
+  e.leftWithoutNotice = next;
+  e.updatedAt = Date.now();
+  render();
+  try{
+    await putEntry(id, e);
+    if(next) toast((e.nick || '이 입장자') + ' 님을 무단퇴장 처리했어요 · 안내 대기에서 빠져요');
+    else toast('무단퇴장을 풀었어요');
+  }catch(err){
+    console.warn('[entry] lwn failed', err);
+    e.leftWithoutNotice = prev;
+    render();
+    toast('저장 실패 — 인터넷을 확인해 주세요');
+  }
+}
+
 /* ── 수정 시트 ── */
 function openEdit(id){
   const e = rows[id];
@@ -1791,6 +1836,7 @@ function openEdit(id){
     $(k).setAttribute('aria-pressed', v ? 'true' : 'false');
   });
   setLeaveBtn(!!e.interviewLeft);
+  setLwnBtn(!!e.leftWithoutNotice);
   setWants('e', wantsOf(e));
   updateEditDue();
   syncViewport();
@@ -1837,6 +1883,7 @@ async function saveEdit(){
     follow:  want[2] ? normalizeEntryTime($('eFt').value) : '',
     followDone:  want[2] && $('eFc').dataset.on === '1',
     interviewLeft: $('eLeave').classList.contains('on'),
+    leftWithoutNotice: $('eLwn').classList.contains('on'),
     memo: $('eMemo').value.trim(),
     createdAt: e.createdAt || Date.now(),
     updatedAt: Date.now()
@@ -1974,10 +2021,12 @@ function renderList(){
     const miss = missingOf(e);
     let sub = `<b>${fmtDate(e.date) || '—'}</b> 입장 <i></i> 희망 <b>${wn.length ? esc(wn.join('·')) : '미지정'}</b>`;
     if(w[2] && due) sub += ` <i></i> 맞팔기한 <b>${fmtDate(due)}</b>`;
+    const lwn = isLeftWithoutNotice(e);
     const leaveTxt = e.interviewLeft ? '면접실 퇴장 완료' : (need ? '면접실 퇴장 확인' : '면접실 퇴장');
     const leaveCls = e.interviewLeft ? 'on' : (need ? 'need' : '');
-    const note = e.interviewLeft && miss.length ? `<span class="low-note">${esc(miss.map(g => g.name).join('·'))} 미입장</span>` : '';
-    return `<div class="item${need ? ' need' : ''}" data-id="${e._id}">
+    const note = lwn ? `<span class="low-note">안내 대기·요약 제외</span>`
+      : (e.interviewLeft && miss.length ? `<span class="low-note">${esc(miss.map(g => g.name).join('·'))} 미입장</span>` : '');
+    return `<div class="item${need ? ' need' : ''}${lwn ? ' left' : ''}" data-id="${e._id}">
       <div class="it-head">
         <div class="it-name">${esc(e.nick || '(닉네임 없음)')}${e.handle ? `<span class="it-handle">${esc(e.handle)}</span>` : ''}</div>
         <span class="badge ${st.k}">${st.label}</span>
@@ -1989,6 +2038,7 @@ function renderList(){
       ${payRow(e)}
       <div class="it-low">
         <button type="button" class="leave ${leaveCls}" data-act="leave" aria-pressed="${e.interviewLeft ? 'true' : 'false'}">🚪 ${leaveTxt}</button>
+        <button type="button" class="leave lwn ${lwn ? 'on' : ''}" data-act="lwn" aria-pressed="${lwn ? 'true' : 'false'}">${lwn ? '🚪 무단퇴장 처리됨' : '🚪 무단퇴장'}</button>
         ${note}
       </div>
       ${e.memo ? `<div class="it-memo">📝 ${esc(e.memo)}</div>` : ''}
@@ -2008,7 +2058,7 @@ function csvCell(v){
 function exportCsv(){
   const list = sortedEntries(); // 현재 선택된 정렬(최신순·오래된순) 그대로
   if(!list.length){ toast('내보낼 명단이 없어요'); return; }
-  const head = ['면접실입장날','닉네임','아이디','초대자','희망방','좋아요시간','좋아요입장','좋댓시간','좋댓입장','맞팔시간','맞팔입장','맞팔완료기간','면접실퇴장','상태','비고'];
+  const head = ['면접실입장날','닉네임','아이디','초대자','희망방','좋아요시간','좋아요입장','좋댓시간','좋댓입장','맞팔시간','맞팔입장','맞팔완료기간','면접실퇴장','무단퇴장','상태','비고'];
   const lines = [head];
   list.forEach(e => {
     const w = wantsOf(e);
@@ -2017,7 +2067,7 @@ function exportCsv(){
       w[0] ? (e.like || '') : '', w[0] && e.likeDone ? 'O' : '',
       w[1] ? (e.comment || '') : '', w[1] && e.commentDone ? 'O' : '',
       w[2] ? (e.follow || '') : '', w[2] && e.followDone ? 'O' : '',
-      dueOf(e) || '', e.interviewLeft ? 'O' : '', stateOf(e).label,
+      dueOf(e) || '', e.interviewLeft ? 'O' : '', e.leftWithoutNotice ? 'O' : '', stateOf(e).label,
       e.memo || ''
     ]);
   });
