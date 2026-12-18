@@ -417,7 +417,7 @@ button.a:disabled{filter:saturate(.3) brightness(.72);cursor:default;transform:n
     radial-gradient(ellipse 82% 30% at -3% 86%, rgba(185,140,255,.13), transparent 70%),
     radial-gradient(rgba(255,255,255,.06) 1px, transparent 1.3px) !important;
   background-size:cover,cover,cover,12px 12px !important;background-attachment:fixed;}
-#loginPage::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;
+#loginPage::before{content:'';position:absolute;left:0;right:0;top:env(safe-area-inset-top,0px);height:10px;
   background:
     radial-gradient(circle at 6px 50%, #FF7F6E 0 2.4px, transparent 3px) 0 0/24px 100%,
     radial-gradient(circle at 14px 50%, #FFC45E 0 2.4px, transparent 3px) 0 0/24px 100%,
