@@ -153,9 +153,9 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;}
 .btn-sec{width:100%;padding:13px;margin-top:8px;border:1px solid var(--border);border-radius:14px;font-size:13.5px;font-weight:800;color:#B0764F;background:#FFF7F0;}
 
 /* 필터 탭 */
-.gtabs{display:flex;gap:12px;padding:0 4px;margin-top:20px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;}
+.gtabs{display:flex;flex-wrap:wrap;gap:0 12px;padding:0 4px;margin-top:20px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;}
 .gtabs::-webkit-scrollbar{display:none;}
-.gtab{position:relative;flex:0 0 auto;padding:0 0 11px;background:none;border:none;font-size:11.5px;font-weight:700;color:#B69785;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;letter-spacing:-0.3px;}
+.gtab{position:relative;flex:0 0 auto;padding:0 0 11px;margin-bottom:2px;background:none;border:none;font-size:11.5px;font-weight:700;color:#B69785;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;letter-spacing:-0.3px;}
 .gtab.on{color:#37231D;font-weight:900;}
 .gtab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent-d);border-radius:2px;}
 .gtab .n{font-size:9.5px;font-weight:800;color:#C6AB98;font-variant-numeric:tabular-nums;}
@@ -610,6 +610,7 @@ input,textarea,select{font-size:16px;}
       <button class="gtab" data-f="clean">면접실 정리 <span class="n" id="nClean">0</span></button>
       <button class="gtab" data-f="urgent">맞팔 임박·초과 <span class="n" id="nUrgent">0</span></button>
       <button class="gtab" data-f="done">완료 <span class="n" id="nDone">0</span></button>
+      <button class="gtab" data-f="payready">초대주식 지급 <span class="n" id="nPayReady">0</span></button>
     </div>
     <div class="searchbox">
       <span class="ic">🔍</span>
@@ -767,7 +768,7 @@ const DB_ROOT = 'https://threeone-room2-default-rtdb.asia-southeast1.firebasedat
 const BASE = DB_ROOT + '/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261218-1330';
+const BUILD = '20261219-2035';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1090,7 +1091,9 @@ async function ensureAttendance(forceCurrent){
     if(attCache[g][wk] === undefined) jobs.push({g, wk});
   }));
   if(!jobs.length){
-    groups.forEach(g => { if(attState[g] !== 'ready') attState[g] = 'ready'; });
+    let changed = false;
+    groups.forEach(g => { if(attState[g] !== 'ready'){ attState[g] = 'ready'; changed = true; } });
+    if(changed) render();      /* 캐시는 다 있는데 상태만 idle/error 였을 때도 카운트·필터를 갱신 */
     return;
   }
   if(Date.now() - attFailedAt < 20000) return;   /* 실패 직후 같은 요청을 반복하지 않는다 */
@@ -1945,6 +1948,7 @@ function render(){
   const cleanCnt = list.filter(isCleanup).length;
   const urgent = list.filter(isUrgent).length;
   const done = list.filter(isComplete).length;
+  const payReady = list.filter(isInvitePayReady).length;
   $('sumTotal').textContent = total;
   $('sumWait').textContent = wait;
   $('sumClean').textContent = cleanCnt;
@@ -1954,6 +1958,7 @@ function render(){
   $('nClean').textContent = cleanCnt;
   $('nUrgent').textContent = urgent;
   $('nDone').textContent = done;
+  $('nPayReady').textContent = payReady;
   document.querySelectorAll('.gtab').forEach(t => t.classList.toggle('on', t.dataset.f === filter));
   document.querySelectorAll('.sum-card').forEach(c => c.classList.toggle('sel', c.dataset.f === filter));
   $('syncInfo').textContent = lastSync
@@ -1974,6 +1979,7 @@ function passFilter(e){
   if(filter === 'clean') return isCleanup(e);
   if(filter === 'urgent') return isUrgent(e);
   if(filter === 'done') return isComplete(e);
+  if(filter === 'payready') return isInvitePayReady(e);
   return true;
 }
 
@@ -2202,6 +2208,17 @@ function payStateOf(e, room){
   if(p.k === 'ok') return {k:'ready', open};
   if(p.k === 'unknown' || p.k === 'none') return {k:'check', open};
   return {k:'hold', open};
+}
+/* 초대주식 지급 버튼이 실제로 활성화되는 카드와 같은 조건
+   (무단퇴장 제외 · 미지급 · 초대자 있음 · 지급될 방 존재 · 입장일 +14일 경과 + 참여확인 OK) */
+function isInvitePayReady(e){
+  if(!e) return false;
+  if(isLeftWithoutNotice(e)) return false;
+  if(e.invitePaid) return false;
+  if(!inviterNickOf(e.inviter)) return false;
+  const room = payRoomOf(e);
+  if(!room) return false;
+  return payStateOf(e, room).k === 'ready';
 }
 function payRow(e){
   if(e.invitePaid){
