@@ -493,6 +493,35 @@ input,textarea,select{font-size:16px;}
 .badge.left{background:#EFEAF9;color:#5E4B9C;border-color:#D8CDF0;}
 .leave.lwn.on{border-style:solid;border-color:#D8CDF0;background:#EFEAF9;color:#5E4B9C;box-shadow:0 0 0 3px rgba(120,95,190,0.10);}
 .item.left{border-color:#E2DAF5;background:#FCFBFF;}
+/* ═══════════ 📅 날짜·시간 입력칸 옆 달력 피커 (2026-12-20) ═══════════
+   · .tin 입력칸 바로 옆 36px 📅 버튼 안에 투명한 datetime-local(.tin-dt)을 꽉 채워
+     iOS Safari·안드로이드 모두 탭 한 번에 네이티브 달력+시간 휠이 열린다.
+   · 직접 적는 텍스트 입력은 그대로 두고, 피커에서 고른 값만 'M/D HH:MM'으로 채운다. */
+.tin-wrap{position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:stretch;gap:4px;}
+.tin-wrap .fi{flex:1 1 auto;min-width:0;}
+.tin-pick-btn{position:relative;flex:0 0 36px;width:36px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;
+  border:1.5px solid #DCE9E1;border-radius:11px;background:#F0F7F3;color:#256B55;font-size:15px;line-height:1;overflow:hidden;
+  cursor:pointer;-webkit-user-select:none;user-select:none;transition:border-color .14s,transform .12s;}
+.tin-pick-btn:active{transform:scale(.95);border-color:#9CC7B4;}
+.tin-dt{position:absolute;left:-1.5px;top:-1.5px;right:-1.5px;bottom:-1.5px;width:auto;height:auto;display:block;margin:0;padding:0;border:0;opacity:0;cursor:pointer;
+  background:transparent;-webkit-appearance:none;appearance:none;}
+/* ── 초대주식 지급 방 선택(맞팔 먼저 입장) ── */
+.payroom-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+.payroom-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;padding:13px 12px;border:1.5px solid #CFE2D8;
+  border-radius:13px;background:#F4FAF6;color:#22624E;font-size:13.5px;font-weight:900;letter-spacing:-0.2px;
+  transition:transform .12s,border-color .14s;}
+.payroom-btn:active{transform:scale(.98);border-color:#9CC7B4;}
+.payroom-btn .pry{padding:3px 8px;border-radius:999px;background:#E6F2ED;border:1px solid #C3DED1;color:#5C7166;font-size:9.5px;font-weight:800;letter-spacing:-0.2px;}
+/* ── 오락실 회원 추천 후보(본계 · ★ 부계) ── */
+.pick-sec{margin:12px 2px 0;font-size:10.5px;font-weight:900;color:#256B55;letter-spacing:-0.2px;}
+.pickrow.reco{border-color:#9CC7B4;background:#F4FAF6;}
+.pk-tag.sub{color:#5C7166;background:#F0F7F3;border-color:#CFE2D8;}
+@media (max-width:359px){
+  .trow{gap:6px;}
+  .tr-name{width:38px;flex-basis:38px;}
+  .tin-pick-btn{flex-basis:32px;width:32px;}
+  .trow .fi{padding-left:9px;padding-right:9px;}
+}
 </style>
 </head>
 <body>
@@ -575,17 +604,26 @@ input,textarea,select{font-size:16px;}
         <div class="trows" id="aRows">
           <div class="trow" data-g="1">
             <div class="tr-name">좋아요</div>
-            <input class="fi tin" id="aLt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="좋아요 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <span class="tin-wrap">
+              <input class="fi tin" id="aLt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="좋아요 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+              <span class="tin-pick-btn">📅<input type="datetime-local" class="tin-dt" data-dt="aLt" step="60" tabindex="-1" aria-label="좋아요 입장 날짜·시간 달력에서 고르기"></span>
+            </span>
             <button type="button" class="chk" id="aLc" data-on="0" data-chk data-time="aLt" aria-pressed="false"><i></i>입장</button>
           </div>
           <div class="trow" data-g="2">
             <div class="tr-name">좋댓</div>
-            <input class="fi tin" id="aCt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="좋댓 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <span class="tin-wrap">
+              <input class="fi tin" id="aCt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="좋댓 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+              <span class="tin-pick-btn">📅<input type="datetime-local" class="tin-dt" data-dt="aCt" step="60" tabindex="-1" aria-label="좋댓 입장 날짜·시간 달력에서 고르기"></span>
+            </span>
             <button type="button" class="chk" id="aCc" data-on="0" data-chk data-time="aCt" aria-pressed="false"><i></i>입장</button>
           </div>
           <div class="trow" data-g="3">
             <div class="tr-name">맞팔</div>
-            <input class="fi tin" id="aFt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="맞팔 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <span class="tin-wrap">
+              <input class="fi tin" id="aFt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="맞팔 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+              <span class="tin-pick-btn">📅<input type="datetime-local" class="tin-dt" data-dt="aFt" step="60" tabindex="-1" aria-label="맞팔 입장 날짜·시간 달력에서 고르기"></span>
+            </span>
             <button type="button" class="chk" id="aFc" data-on="0" data-chk data-time="aFt" aria-pressed="false"><i></i>완료</button>
           </div>
         </div>
@@ -681,17 +719,26 @@ input,textarea,select{font-size:16px;}
     <div class="trows" id="eRows">
       <div class="trow" data-g="1">
         <div class="tr-name">좋아요</div>
-        <input class="fi tin" id="eLt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="좋아요 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <span class="tin-wrap">
+          <input class="fi tin" id="eLt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="좋아요 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <span class="tin-pick-btn">📅<input type="datetime-local" class="tin-dt" data-dt="eLt" step="60" tabindex="-1" aria-label="좋아요 입장 날짜·시간 달력에서 고르기"></span>
+        </span>
         <button type="button" class="chk" id="eLc" data-on="0" data-chk data-time="eLt" aria-pressed="false"><i></i>입장</button>
       </div>
       <div class="trow" data-g="2">
         <div class="tr-name">좋댓</div>
-        <input class="fi tin" id="eCt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="좋댓 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <span class="tin-wrap">
+          <input class="fi tin" id="eCt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="좋댓 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <span class="tin-pick-btn">📅<input type="datetime-local" class="tin-dt" data-dt="eCt" step="60" tabindex="-1" aria-label="좋댓 입장 날짜·시간 달력에서 고르기"></span>
+        </span>
         <button type="button" class="chk" id="eCc" data-on="0" data-chk data-time="eCt" aria-pressed="false"><i></i>입장</button>
       </div>
       <div class="trow" data-g="3">
         <div class="tr-name">맞팔</div>
-        <input class="fi tin" id="eFt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="맞팔 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <span class="tin-wrap">
+          <input class="fi tin" id="eFt" type="text" maxlength="16" placeholder="예: 12/12 13:25" data-tin aria-label="맞팔 입장 날짜·시간" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <span class="tin-pick-btn">📅<input type="datetime-local" class="tin-dt" data-dt="eFt" step="60" tabindex="-1" aria-label="맞팔 입장 날짜·시간 달력에서 고르기"></span>
+        </span>
         <button type="button" class="chk" id="eFc" data-on="0" data-chk data-time="eFt" aria-pressed="false"><i></i>완료</button>
       </div>
     </div>
@@ -720,6 +767,23 @@ input,textarea,select{font-size:16px;}
     <div class="dlg-btns">
       <button class="no" onclick="closeDel()">취소</button>
       <button class="yes" id="delYes">삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 🤝 초대주식 지급 방 선택 (맞팔 먼저 입장) ══════════ -->
+<div class="ov dlg-wrap" id="payRoomOv" onclick="if(event.target===this)closePayRoomPick()">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="payRoomTitle">
+    <div class="dlg-ic">🤝</div>
+    <div class="dlg-t" id="payRoomTitle">어느 방으로 지급할까요?</div>
+    <div class="dlg-d" id="payRoomDesc">—</div>
+    <div class="payroom-btns">
+      <button type="button" class="payroom-btn" data-payroom="0" id="payRoomLike">👍 좋아요</button>
+      <button type="button" class="payroom-btn" data-payroom="1" id="payRoomComment">💬 댓글</button>
+      <button type="button" class="payroom-btn" data-payroom="2" id="payRoomSecret">🤫 시크릿</button>
+    </div>
+    <div class="dlg-btns">
+      <button type="button" class="no" onclick="closePayRoomPick()">취소</button>
     </div>
   </div>
 </div>
@@ -768,7 +832,7 @@ const DB_ROOT = 'https://threeone-room2-default-rtdb.asia-southeast1.firebasedat
 const BASE = DB_ROOT + '/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261219-2035';
+const BUILD = '20261220-0310';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -949,6 +1013,63 @@ function timeStampOf(v, fallbackDate){
   const hh = m ? Math.min(23, parseInt(m[1],10)) : 0;
   const mi = m ? Math.min(59, parseInt(m[2],10)) : 0;
   return {ts: Date.parse(d + 'T00:00:00Z') + (hh * 3600000 + mi * 60000), date: d, hh, mi, hasTime: !!m};
+}
+
+/* ── 📅 날짜·시간 피커 (datetime-local ↔ 'M/D HH:MM') ──
+   · 직접 적는 텍스트(12/12 13:25 · 11/30 · 13:25)는 그대로 두고,
+     옆 📅 버튼의 투명한 네이티브 피커에서 고른 값만 'M/D HH:MM'으로 채운다.
+   · 피커를 누르기 직전에 지금 칸 값으로 피커를 미리 맞춰 둔다(수정할 때 기존 날짜·시간에서 바로 스크롤). */
+function tinTextFromDt(v){
+  const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if(!m) return '';
+  return parseInt(m[2],10) + '/' + parseInt(m[3],10) + ' ' + m[4] + ':' + m[5];
+}
+/* 피커의 기준 날짜 — 수정 모달(e*)은 #eDate(또는 그 입장자의 면접실 입장일), 등록 폼(a*)은 #aDate */
+function tinRefDate(inp){
+  const id = inp && inp.id ? inp.id : '';
+  if(id.charAt(0) === 'e'){
+    const ev = $('eDate') && $('eDate').value;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(ev || '')) return ev;
+    if(editId && rows[editId] && /^\d{4}-\d{2}-\d{2}$/.test(rows[editId].date || '')) return rows[editId].date;
+    return todayKST();
+  }
+  const av = $('aDate') && $('aDate').value;
+  return /^\d{4}-\d{2}-\d{2}$/.test(av || '') ? av : todayKST();
+}
+/* 지금 칸에 적힌 값 → datetime-local 값(YYYY-MM-DDTHH:MM)
+   · "12/12 13:25" → 기준 연도에 12/12 13:25
+   · "11/30" → 기준 연도에 11/30, 시각은 지금 KST 시각
+   · "13:25" · "1420" → 기준 날짜에 그 시각 */
+function dtValueFromTin(txt, refDate){
+  const s = String(txt == null ? '' : txt).replace(/\s+/g,' ').trim();
+  const ref = /^\d{4}-\d{2}-\d{2}$/.test(refDate || '') ? refDate : todayKST();
+  const ry = parseInt(ref.slice(0,4),10);
+  let hh = -1, mi = 0;
+  const tm = s.match(/(\d{1,2}):(\d{2})/);
+  if(tm){ hh = Math.min(23, parseInt(tm[1],10)); mi = Math.min(59, parseInt(tm[2],10)); }
+  else if(/^\d{1,4}$/.test(s)){
+    const n = normTime(s).match(/^(\d{2}):(\d{2})$/);
+    if(n){ hh = parseInt(n[1],10); mi = parseInt(n[2],10); }
+  }
+  if(hh < 0){
+    const now = new Date(Date.now() + 9 * 3600 * 1000);
+    hh = now.getUTCHours(); mi = now.getUTCMinutes();
+  }
+  let date = ref;
+  const dm = s.match(/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})/);
+  if(dm){
+    const mm = parseInt(dm[1],10), dd = parseInt(dm[2],10);
+    if(mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31){
+      const mk = yy => `${yy}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
+      let cand = mk(ry);
+      const diff = (Date.parse(cand + 'T00:00:00Z') - Date.parse(ref + 'T00:00:00Z')) / 86400000;
+      if(diff > 60) cand = mk(ry - 1);       /* 연말에 적은 '1/2' 같은 값 */
+      if(diff < -330) cand = mk(ry + 1);     /* 연초에 적은 '12/30' */
+      const back = new Date(cand + 'T00:00:00Z');
+      if(!isNaN(back) && back.toISOString().slice(0,10) === cand) date = cand;   /* 2/30 같은 없는 날짜는 기준일 유지 */
+    }
+  }
+  return date + 'T' + String(hh).padStart(2,'0') + ':' + String(mi).padStart(2,'0');
 }
 
 /* ── 희망방 · 상태 계산 ── */
@@ -1474,6 +1595,24 @@ function bindEvents(){
     inp.addEventListener('blur', () => { if(inp.value.trim()) inp.value = normalizeEntryTime(inp.value); });
   });
 
+  /* 📅 날짜·시간 피커 — 누르기 직전에 지금 칸 값으로 피커를 미리 맞추고,
+     고른 값(change)은 'M/D HH:MM'으로 해당 .tin 칸에 채워 input/change를 알린다 */
+  document.querySelectorAll('.tin-dt').forEach(dt => {
+    const inp = $(dt.dataset.dt);
+    if(!inp) return;
+    const prep = () => { dt.value = dtValueFromTin(inp.value, tinRefDate(inp)); };
+    dt.addEventListener('pointerdown', prep);
+    dt.addEventListener('focus', prep);
+    dt.addEventListener('click', prep);
+    dt.addEventListener('change', () => {
+      const txt = tinTextFromDt(dt.value);
+      if(!txt) return;
+      inp.value = txt;
+      inp.dispatchEvent(new Event('input', {bubbles:true}));
+      inp.dispatchEvent(new Event('change', {bubbles:true}));
+    });
+  });
+
   /* 📣 안내 대기 박스 — 이름을 누르면 바로 수정 시트 */
   $('waitBox').addEventListener('click', e => {
     const b = e.target.closest('.wrow');
@@ -1497,8 +1636,13 @@ function bindEvents(){
     else if(act === 'del') openDel(id);
   });
 
-  /* 🤝 초대주식 지급 확인 · 회원 선택 */
+  /* 🤝 초대주식 지급 확인 · 방 선택 · 회원 선택 */
   $('payYes').onclick = confirmPay;
+  $('payRoomOv').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-payroom]');
+    if(!b) return;
+    choosePayRoom(parseInt(b.dataset.payroom, 10));
+  });
   $('pickQ').addEventListener('input', renderPick);
   $('pickList').addEventListener('click', ev => {
     const b = ev.target.closest('.pickrow');
@@ -2134,12 +2278,24 @@ function inviterNickOf(s){
   if(at >= 0) t = t.slice(0, at);
   return t.replace(/^[\*\s]+/, '').trim();
 }
+/* 초대자 → 오락실 회원 매칭 — 본계(prefix+닉) 와 ★ 부계(prefix+★+닉) 둘 다 찾는다
+   · hits.length === 1 → 바로 확인창, 2명 이상(본계·부계)이면 추천 후보로 상단에 나란히 보여 주고 고르게 한다 */
 function gameMemberMatches(prefix, nick){
   if(!nick || !membersCache) return [];
-  const target = prefix + nick;
-  return Object.keys(membersCache)
-    .filter(k => gameNameNorm(membersCache[k] && membersCache[k].name) === target)
-    .map(k => ({key:k, name: gameNameNorm(membersCache[k].name), stock: Number(membersCache[k] && membersCache[k].stock) || 0}));
+  const baseNick = String(nick).replace(/^★+/, '').trim();
+  if(!baseNick) return [];
+  const mainTarget = prefix + baseNick;
+  const subTarget = prefix + '★' + baseNick;
+  const out = [];
+  Object.keys(membersCache).forEach(k => {
+    const md = membersCache[k];
+    const nm = gameNameNorm(md && md.name);
+    if(nm === mainTarget || nm === subTarget){
+      out.push({key:k, name:nm, stock:Number(md && md.stock) || 0, acct:(nm === subTarget) ? 'sub' : 'main'});
+    }
+  });
+  out.sort((a,b) => (a.acct === b.acct) ? 0 : (a.acct === 'main' ? -1 : 1));   /* 본계 먼저, ★ 부계 다음 */
+  return out;
 }
 /* 지급할 방 정하기 (2026-12-11 소윤님 규칙 — '참여한 방' 우선)
    · 한쪽만 입장 완료 → 그 방
@@ -2150,10 +2306,25 @@ const PAY_ROOMS = [
   {gi:1, key:'like',    done:'likeDone',    prefix:'좋아요', label:'좋아요'},
   {gi:2, key:'comment', done:'commentDone', prefix:'댓글',   label:'댓글'}
 ];
+/* 맞팔 먼저 입장한 경우 관리자가 고르는 지급 방 선택지 (좋아요 · 댓글 · 시크릿) */
+const SECRET_ROOM = {gi:0, key:'secret', done:'', prefix:'시크릿', label:'시크릿'};
+const PAY_ROOM_CHOICES = [PAY_ROOMS[0], PAY_ROOMS[1], SECRET_ROOM];
 /* 그 방의 실제 입장 시각 — 입장 체크가 없으면 null */
 function payTimeOf(e, r){
   if(!e[r.done]) return null;
   return timeStampOf(e[r.key], e.date);
+}
+/* 맞팔 먼저 입장 — 맞팔 입장은 했고, 좋아요·좋댓은 입장하지 않았거나
+   맞팔 입장 시각이 좋아요·좋댓 입장 시각 중 가장 빠른 것보다 빠를 때 */
+function isFollowFirst(e){
+  if(!e || !e.followDone) return false;
+  const ft = payTimeOf(e, {done:'followDone', key:'follow'});
+  if(!ft) return false;
+  const rooms = PAY_ROOMS.filter(r => e[r.done]).map(r => payTimeOf(e, r)).filter(Boolean);
+  if(!rooms.length) return true;
+  let earliest = rooms[0];
+  for(let i = 1; i < rooms.length; i++) if(rooms[i].ts < earliest.ts) earliest = rooms[i];
+  return ft.ts < earliest.ts;
 }
 /* 주어진 방들 중 입장 시각이 더 빠른 방 (한쪽에 시각이 없으면 시각이 있는 방) */
 function earliestRoomOf(e, list){
@@ -2178,9 +2349,14 @@ function payRoomOf(e){
   return earliestRoomOf(e, done);
 }
 /* 지급 기준일 — '지급될 방'의 실제 입장일
-   · 참여기록이 아직 없어 방이 정해지지 않았으면 둘 중 빠른 입장일(=최초 입장일)
+   · 맞팔 먼저 입장이면 맞팔 입장일(dateFromEntryTime(e.follow) || e.date)
+   · 아니면: 참여기록이 아직 없어 방이 정해지지 않았으면 둘 중 빠른 입장일(=최초 입장일)
    · 입장 시간에 날짜(12/08 15:06 등)가 적혀 있으면 그 날짜, 시각만(15:06)이면 면접실 입장일(e.date) */
 function payBaseDate(e){
+  if(isFollowFirst(e)){
+    const fd = dateFromEntryTime(e.follow) || e.date || '';
+    if(fd) return fd;
+  }
   const room = payRoomOf(e);
   const d = room ? (dateFromEntryTime(e[room.key]) || e.date || '') : '';
   if(d) return d;
@@ -2199,23 +2375,28 @@ function payOpenDate(e){
    ready 지급 가능 */
 function payStateOf(e, room){
   if(e.invitePaid) return {k:'done'};
-  if(!room) return {k:'none'};
+  const ff = isFollowFirst(e);
+  if(!room && !ff) return {k:'none'};
   const open = payOpenDate(e);
   if(!open) return {k:'none'};
   const today = todayKST();
   if(today < open) return {k:'wait', open, left: dayDiff(open, today)};
+  /* 맞팔 먼저 입장 + 14일 경과 → 관리자가 좋아요·댓글·시크릿 중 방을 고를 수 있게 바로 ready */
+  if(ff) return {k:'ready', open, ff:true};
   const p = roomPartOf(e, room);
   if(p.k === 'ok') return {k:'ready', open};
   if(p.k === 'unknown' || p.k === 'none') return {k:'check', open};
   return {k:'hold', open};
 }
 /* 초대주식 지급 버튼이 실제로 활성화되는 카드와 같은 조건
-   (무단퇴장 제외 · 미지급 · 초대자 있음 · 지급될 방 존재 · 입장일 +14일 경과 + 참여확인 OK) */
+   (무단퇴장 제외 · 미지급 · 초대자 있음 · 지급될 방 존재 · 입장일 +14일 경과 + 참여확인 OK)
+   · 맞팔 먼저 입장이면 입장일 +14일 경과 시 ready(방은 누를 때 고른다) */
 function isInvitePayReady(e){
   if(!e) return false;
   if(isLeftWithoutNotice(e)) return false;
   if(e.invitePaid) return false;
   if(!inviterNickOf(e.inviter)) return false;
+  if(isFollowFirst(e)) return payStateOf(e, null).k === 'ready';
   const room = payRoomOf(e);
   if(!room) return false;
   return payStateOf(e, room).k === 'ready';
@@ -2228,6 +2409,17 @@ function payRow(e){
   }
   /* 초대자가 없으면 지급 대상이 아니다 — 버튼도 D-n·확인중·보류 배지도 띄우지 않는다 */
   if(!inviterNickOf(e.inviter)) return '';
+  /* 맞팔 먼저 입장 — 지급 버튼을 누르면 좋아요·댓글·시크릿 중 지급할 방을 고른다 */
+  if(isFollowFirst(e)){
+    const st = payStateOf(e, null);
+    const open = esc(shortDate(st.open));
+    if(st.k === 'wait')
+      return '<div class="it-pay"><span class="payspent wait">⏳ 초대주식 D-' + String(st.left) + ' (' + open + '부터)</span></div>';
+    if(st.k === 'ready')
+      return '<div class="it-pay"><button type="button" class="paybtn" data-act="pay">🤝 초대주식 지급 · 방 선택'
+        + ' <span class="pr">방 선택</span></button></div>';
+    return '';
+  }
   const room = payRoomOf(e);
   if(!room) return '';
   const st = payStateOf(e, room);
@@ -2247,13 +2439,25 @@ async function openPay(id){
   if(!e) return;
   if(e.invitePaid){ toast('이미 초대주식이 지급된 입장자예요'); return; }
   if(!inviterNickOf(e.inviter)){ toast('초대자가 없어 초대주식을 지급하지 않아요'); return; }
+  const ff = isFollowFirst(e);
   const room = payRoomOf(e);
-  if(!room){ toast('좋아요·좋댓 입장을 먼저 체크해 주세요'); return; }
-  const st = payStateOf(e, room);
+  if(!ff && !room){ toast('좋아요·좋댓 입장을 먼저 체크해 주세요'); return; }
+  const st = ff ? payStateOf(e, null) : payStateOf(e, room);
   if(st.k === 'wait'){ toast('입장일 + 14일 뒤인 ' + shortDate(st.open) + '부터 지급할 수 있어요'); return; }
   if(st.k === 'check'){ toast('참여기록을 확인하는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   if(st.k === 'hold'){ toast('14일이 지났지만 참여 기록이 없어 지급을 보류했어요'); return; }
-  payId = id; payRoomChoice = room; payMember = null;
+  if(st.k !== 'ready'){ toast('지금은 지급할 수 없어요'); return; }
+  payId = id; payMember = null; payRoomChoice = null;
+  if(ff){ openPayRoomPick(id); return; }   /* 맞팔 먼저 입장 → 좋아요·댓글·시크릿 중 방 선택 */
+  continuePay(id, room);
+}
+
+/* 방이 정해진 뒤 — 오락실 회원 명단을 읽어 prefix+초대자 로 매칭(본계·★ 부계 둘 다) */
+async function continuePay(id, room){
+  const e = rows[id];
+  if(!e || !room) return;
+  payId = id;
+  payRoomChoice = room;
   const nick = inviterNickOf(e.inviter);
   if(!membersCache) toast('오락실 회원 명단을 불러오는 중…');
   try{ await loadGameMembers(); }
@@ -2265,9 +2469,31 @@ async function openPay(id){
   if(payId !== id) return;                  /* 불러오는 사이 다른 카드를 눌렀으면 무시 */
   const hits = gameMemberMatches(room.prefix, nick);
   if(hits.length === 1){ openPayConfirm(hits[0]); return; }
-  openPick(nick, room);                     /* 0명·2명 이상·초대자 공란 → 직접 선택 */
+  openPick(nick, room, hits);               /* 0명·2명 이상(본계·부계) → 직접 선택 */
 }
 
+/* 🤝 지급할 방 선택 모달 — 맞팔 먼저 입장한 경우 좋아요 / 댓글 / 시크릿 */
+let payRoomPickId = null;
+function openPayRoomPick(id){
+  const e = rows[id];
+  if(!e) return;
+  payRoomPickId = id;
+  $('payRoomDesc').innerHTML = '<b>' + esc(e.nick || '이 입장자') + '</b> 님 · 초대자 ' + esc(e.inviter || '—')
+    + '<br>맞팔 먼저 입장 — 지급할 방을 골라 주세요';
+  $('payRoomOv').classList.add('on');
+}
+function closePayRoomPick(keepPay){
+  $('payRoomOv').classList.remove('on');
+  payRoomPickId = null;
+  if(!keepPay){ payId = null; payRoomChoice = null; payMember = null; }
+}
+function choosePayRoom(idx){
+  const room = PAY_ROOM_CHOICES[idx];
+  const id = payRoomPickId || payId;
+  if(!room || !id) return;
+  closePayRoomPick(true);
+  continuePay(id, room);
+}
 function openPayConfirm(m){
   const e = rows[payId];
   if(!e || !payRoomChoice) return;
@@ -2330,14 +2556,21 @@ async function confirmPay(){
 }
 
 /* 오락실 회원 검색·선택 모달 */
-function openPick(nick, room){
+let pickHits = [];   /* 본계·★ 부계 추천 후보(openPick에서 받은 매칭 목록) */
+function openPick(nick, room, hits){
   pickNick = nick || '';
   pickShowAll = false;
+  pickHits = Array.isArray(hits) ? hits.slice() : [];
   if(room) payRoomChoice = room;
   const sub = $('pickSub');
   if(sub){
-    sub.textContent = (!pickNick ? '초대자가 비어 있어요' : '\'' + payRoomChoice.prefix + pickNick + '\' 회원을 정확히 1명 찾지 못했어요')
-      + ' · 지급할 회원을 눌러 주세요';
+    const baseNick = String(pickNick).replace(/^★+/, '');
+    const label = payRoomChoice ? payRoomChoice.prefix : '';
+    let msg;
+    if(!pickNick) msg = '초대자가 비어 있어요';
+    else if(pickHits.length >= 2) msg = '\'' + label + baseNick + '\' 회원이 ' + pickHits.length + '명(본계·★ 부계)이에요';
+    else msg = '\'' + label + pickNick + '\' 회원을 정확히 1명 찾지 못했어요';
+    sub.textContent = msg + ' · 지급할 회원을 눌러 주세요';
   }
   $('pickQ').value = '';
   renderPick();
@@ -2347,10 +2580,11 @@ function closePick(){ $('pickOv').classList.remove('on'); }
 function pickMembers(){
   if(!membersCache || !payRoomChoice) return [];
   const q = $('pickQ').value.trim().toLowerCase();
+  const recoKeys = pickHits.map(h => h.key);
   let arr = Object.keys(membersCache).map(k => ({
     key:k, name: gameNameNorm(membersCache[k] && membersCache[k].name),
     stock: Number(membersCache[k] && membersCache[k].stock) || 0
-  })).filter(x => x.name);
+  })).filter(x => x.name && recoKeys.indexOf(x.key) < 0);
   if(!pickShowAll) arr = arr.filter(x => x.name.indexOf(payRoomChoice.prefix) === 0);
   if(q) arr = arr.filter(x => x.name.toLowerCase().indexOf(q) >= 0);
   arr.sort((a,b) => String(a.name).localeCompare(String(b.name)));
@@ -2359,15 +2593,27 @@ function pickMembers(){
 function renderPick(){
   const box = $('pickList');
   if(!box) return;
+  const q = $('pickQ').value.trim().toLowerCase();
+  /* 추천 후보(본계·★ 부계) — 검색어를 지우지 않아도 상단에 바로 보인다 */
+  const recos = pickHits.filter(h => !q || h.name.toLowerCase().indexOf(q) >= 0);
   const arr = pickMembers();
+  const recoHtml = recos.length
+    ? '<div class="pick-sec">추천 후보 · 본계 / ★ 부계</div>'
+      + recos.map(h =>
+        '<button type="button" class="pickrow reco" data-key="' + esc(h.key) + '">'
+        + '<span class="pk-n">' + esc(h.name) + '</span>'
+        + '<span class="pk-s">' + h.stock + '주</span>'
+        + '<span class="pk-tag' + (h.acct === 'sub' ? ' sub' : '') + '">' + (h.acct === 'sub' ? '★ 부계' : '본계') + '</span></button>').join('')
+    : '';
   const rowsHtml = arr.slice(0, 300).map(x =>
     '<button type="button" class="pickrow" data-key="' + esc(x.key) + '">'
     + '<span class="pk-n">' + esc(x.name) + '</span>'
     + '<span class="pk-s">' + x.stock + '주</span>'
     + '<span class="pk-tag">지급</span></button>').join('');
-  box.innerHTML = (arr.length
-      ? rowsHtml
-      : '<div class="pick-empty">조건에 맞는 회원이 없어요' + (pickShowAll ? '' : '<br>아래에서 전체 회원을 볼 수 있어요') + '</div>')
+  const listHtml = arr.length
+    ? (recos.length ? '<div class="pick-sec">전체 회원</div>' : '') + rowsHtml
+    : (recos.length ? '' : '<div class="pick-empty">조건에 맞는 회원이 없어요' + (pickShowAll ? '' : '<br>아래에서 전체 회원을 볼 수 있어요') + '</div>');
+  box.innerHTML = recoHtml + listHtml
     + '<button type="button" class="pk-more" id="pickMore">'
     + (pickShowAll ? '방 회원만 보기' : '전체 회원 보기') + '</button>';
   const more = $('pickMore');
