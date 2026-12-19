@@ -522,6 +522,22 @@ input,textarea,select{font-size:16px;}
   .tin-pick-btn{flex-basis:32px;width:32px;}
   .trow .fi{padding-left:9px;padding-right:9px;}
 }
+/* ═══════════ ⬆️ 맨 위로 버튼 (2026-12-20) ═══════════
+   · 스크롤이 220px 넘게 내려갔을 때만 오른쪽 아래에 부드럽게 나타난다(.show)
+   · 잠금 화면에서는 #page가 hidden(display:none)이라 함께 숨겨진다
+   · z-index 40 — 수정 시트·확인창 오버레이(500)·토스트(1000)보다 아래 */
+.top-btn{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom, 0px));z-index:40;
+  width:44px;height:44px;border-radius:50%;padding:0;
+  display:flex;align-items:center;justify-content:center;
+  border:1.5px solid #CFE2D8;background:rgba(244,250,246,0.86);color:#22624E;
+  font-size:20px;font-weight:900;line-height:1;
+  box-shadow:0 8px 20px rgba(36,80,62,0.18),0 1px 0 rgba(255,255,255,0.85) inset;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  opacity:0;pointer-events:none;transform:translateY(8px);
+  transition:opacity .22s ease,transform .22s ease,background .14s,border-color .14s;
+  -webkit-tap-highlight-color:transparent;}
+.top-btn.show{opacity:1;pointer-events:auto;transform:translateY(0);}
+.top-btn:active{transform:scale(.94);border-color:#9CC7B4;background:rgba(230,242,237,0.98);}
 </style>
 </head>
 <body>
@@ -686,6 +702,7 @@ input,textarea,select{font-size:16px;}
 
     <div class="foot">떠리원 31 · 인사팀 전용<br>사원 화면과 분리된 페이지 · <span id="buildTag">entry</span></div>
   </div>
+  <button type="button" id="topBtn" class="top-btn" aria-label="맨 위로">↑</button>
 </div>
 
 <!-- ══════════ 수정 시트 ══════════ -->
@@ -832,7 +849,7 @@ const DB_ROOT = 'https://threeone-room2-default-rtdb.asia-southeast1.firebasedat
 const BASE = DB_ROOT + '/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261220-0310';
+const BUILD = '20261220-0350';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1408,6 +1425,7 @@ function openPage(){
   $('lockPage').style.display = 'none';
   $('page').hidden = false;
   initPage();
+  syncTopBtn();
 }
 function logout(){
   localStorage.removeItem(AUTH_KEY);
@@ -1415,6 +1433,7 @@ function logout(){
   $('lockPage').style.display = 'flex';
   $('lockPw').value = '';
   $('lockPw').focus();
+  syncTopBtn();
 }
 
 /* ── 화면 초기화 ── */
@@ -1506,7 +1525,23 @@ function syncViewport(){
   syncViewport();
 })();
 
+/* ── ⬆️ 맨 위로 버튼 — 220px 이상 내려갔을 때만 표시 (잠금 화면·로그아웃 시 숨김) ── */
+function syncTopBtn(){
+  const b = $('topBtn');
+  if(!b) return;
+  const open = !$('page').hidden;
+  b.classList.toggle('show', open && window.scrollY >= 220);
+}
+let topRaf = 0;
+window.addEventListener('scroll', () => {
+  if(topRaf) return;
+  topRaf = requestAnimationFrame(() => { topRaf = 0; syncTopBtn(); });
+}, {passive:true});
+window.addEventListener('resize', syncTopBtn);
+
 function bindEvents(){
+  /* ⬆️ 맨 위로 — 부드럽게 맨 위로 이동하면 220px 아래로 올라가며 버튼이 다시 숨는다 */
+  $('topBtn').onclick = () => window.scrollTo({top: 0, behavior: 'smooth'});
   /* 새로고침 = 명단 데이터 + 화면 버전까지 함께 새로 받는다 */
   $('reloadBtn').onclick = () => { loadAll(false); checkEntryUpdate(); ensureAttendance(true); };
   $('logoutBtn').onclick = logout;
