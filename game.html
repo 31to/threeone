@@ -671,7 +671,7 @@ button.a:disabled{filter:saturate(.3) brightness(.72);cursor:default;transform:n
 <div id="loginPage" class="login-wrap" style="background-color:#14101f;position:relative;z-index:1;">
   <div class="login-logo">🎡</div>
   <div class="login-title">(주) 떠리원</div>
-  <div class="login-sub"><span class="login-sub-txt">사내 오락실</span><span class="ver">v.아케이드1218-5</span></div>
+  <div class="login-sub"><span class="login-sub-txt">사내 오락실</span><span class="ver">v.아케이드1220</span></div>
   <a href="https://31to.github.io/threeone/" target="_blank" class="login-link">📋 인트라넷 바로가기</a>
   <div class="login-card">
     <div class="login-tabs">
@@ -874,10 +874,17 @@ button.a:disabled{filter:saturate(.3) brightness(.72);cursor:default;transform:n
 <div class="page" id="pageMembers">
   <div class="section-title">👥 멤버 관리</div>
   <div class="card">
+    <div style="font-size:12px;color:rgba(255,246,239,.5);margin-bottom:6px;line-height:1.5;word-break:keep-all;text-wrap:balance"><span style="display:inline-block">방 선택 (여러 개 가능 ·</span> <span style="display:inline-block">미선택 시 입력한 이름 그대로)</span></div>
+    <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <label style="display:flex;align-items:center;gap:5px;font-size:14px;cursor:pointer"><input type="checkbox" id="addGrp좋아요" style="width:18px;height:18px" onchange="updateAddMemberPreview()">👍 좋아요</label>
+      <label style="display:flex;align-items:center;gap:5px;font-size:14px;cursor:pointer"><input type="checkbox" id="addGrp댓글" style="width:18px;height:18px" onchange="updateAddMemberPreview()">💬 댓글</label>
+      <label style="display:flex;align-items:center;gap:5px;font-size:14px;cursor:pointer"><input type="checkbox" id="addGrp시크릿" style="width:18px;height:18px" onchange="updateAddMemberPreview()">🤫 시크릿</label>
+    </div>
     <div class="input-group" style="margin-bottom:10px">
       <label>새 멤버 이름</label>
-      <input type="text" id="newMemberName" placeholder="이름 입력">
+      <input type="text" id="newMemberName" placeholder="이름 입력" autocomplete="off" oninput="updateAddMemberPreview()">
     </div>
+    <div id="addMemberPreview" style="display:none;font-size:12px;color:#A8EBD9;margin:-2px 2px 10px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere"></div>
     <button class="btn-primary" onclick="addMember()">+ 멤버 추가</button>
   </div>
   <div class="card" style="margin-top:10px">
@@ -2722,17 +2729,52 @@ function renderMemberList(){
   list.innerHTML=html;
 }
 
+// 새 멤버 방 선택: 체크 상태에 따라 placeholder·미리보기 갱신
+function updateAddMemberPreview(){
+  const nameEl=document.getElementById('newMemberName');
+  const prev=document.getElementById('addMemberPreview');
+  if(!nameEl||!prev) return;
+  const groups=[];
+  ['좋아요','댓글','시크릿'].forEach(g=>{ if(document.getElementById('addGrp'+g)?.checked) groups.push(g); });
+  nameEl.placeholder = groups.length>0 ? '닉네임만 입력 (예: 김철수)' : '이름 입력';
+  const name=(nameEl.value||'').trim();
+  if(name && groups.length>0){
+    const nfc=name.normalize('NFC');
+    const targets=groups.map(g=>nfc.startsWith(g)?name:g+name);
+    prev.textContent='등록될 이름: '+targets.join(', ');
+    prev.style.display='block';
+  }else{
+    prev.textContent='';
+    prev.style.display='none';
+  }
+}
+
 async function addMember(){
   const raw=document.getElementById('newMemberName').value;
   const name=(raw||'').trim();if(!name){showToast('이름을 입력하세요');return;}
   // 공백·전각공백 정규화 후 비교 (보이지 않는 차이로 중복 등록되는 것 방지)
   const norm=s=>(s||'').replace(/\s+/g,'').normalize('NFC');
-  const target=norm(name);
+  // 방 선택(복수 가능): 체크된 방 접두사를 붙이되 이미 그 방 이름으로 시작하면 그대로 둔다
+  const groups=[];
+  ['좋아요','댓글','시크릿'].forEach(g=>{ if(document.getElementById('addGrp'+g)?.checked) groups.push(g); });
+  const nfc=name.normalize('NFC');
+  const targets = groups.length>0
+    ? groups.map(g=>nfc.startsWith(g)?name:g+name)
+    : [name];
   // ★ 추가 직전 DB에서 최신 목록을 다시 읽어 검사 (오래된 스냅샷/다른 기기 대비)
   const latest=(await fbGet('members'))||{};
   allMembers=latest;
-  if(Object.values(latest).some(m=>norm(m.name)===target)){showToast('이미 존재하는 이름입니다');return;}
-  await fbPush('members',{name,stock:0});document.getElementById('newMemberName').value='';showToast(`✅ ${name} 추가됨`);loadMembers();
+  const exist=new Set(Object.values(latest).map(m=>norm(m&&m.name)).filter(Boolean));
+  const todo=targets.filter(t=>!exist.has(norm(t)));
+  const skipped=targets.length-todo.length;
+  if(todo.length===0){showToast('이미 존재하는 이름입니다');return;}
+  for(const targetName of todo){
+    await fbPush('members',{name:targetName,stock:0});
+  }
+  document.getElementById('newMemberName').value='';
+  updateAddMemberPreview();
+  showToast(`✅ ${todo.join(', ')} 추가됨` + (skipped>0 ? ` (중복 ${skipped}건 제외)` : ''));
+  loadMembers();
 }
 
 // ⭐ 부계정 만들기: 오락실(그룹★닉, 그룹별) + 인트라넷(★닉 하나) 자동 등록
