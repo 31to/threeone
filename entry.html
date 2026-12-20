@@ -493,6 +493,16 @@ input,textarea,select{font-size:16px;}
 .badge.left{background:#EFEAF9;color:#5E4B9C;border-color:#D8CDF0;}
 .leave.lwn.on{border-style:solid;border-color:#D8CDF0;background:#EFEAF9;color:#5E4B9C;box-shadow:0 0 0 3px rgba(120,95,190,0.10);}
 .item.left{border-color:#E2DAF5;background:#FCFBFF;}
+/* 👋 퇴사 (안내 대기·요약 카운트·초대주식 지급에서 제외 — 차분한 슬레이트 회색) */
+.badge.resigned{background:#ECEFF2;color:#52616D;border-color:#D5DDE3;}
+.leave.resign.on{border-style:solid;border-color:#D3DBE1;background:#ECEFF2;color:#52616D;box-shadow:0 0 0 3px rgba(82,97,109,0.10);}
+.item.resigned{border-color:#DDE4E9;background:#FAFCFD;}
+.it-low .leave{white-space:nowrap;flex:0 0 auto;}
+.wants-lb{flex-wrap:wrap;row-gap:4px;}
+@media (max-width:359px){
+  .it-low{gap:5px;}
+  .it-low .leave{padding:7px 9px;font-size:10.5px;}
+}
 /* ═══════════ 📅 날짜·시간 입력칸 옆 달력 피커 (2026-12-20) ═══════════
    · .tin 입력칸 바로 옆 36px 📅 버튼 안에 투명한 datetime-local(.tin-dt)을 꽉 채워
      iOS Safari·안드로이드 모두 탭 한 번에 네이티브 달력+시간 휠이 열린다.
@@ -710,7 +720,7 @@ input,textarea,select{font-size:16px;}
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
     <div class="sheet-head">
       <div class="sheet-t" id="editTitle">명단 수정</div>
-      <div class="sheet-s">희망방·시간·체크·퇴장·무단퇴장을 고치면 바로 저장돼요.</div>
+      <div class="sheet-s">희망방·시간·체크·퇴장·무단퇴장·퇴사를 고치면 바로 저장돼요.</div>
     </div>
     <button class="sheet-x" onclick="closeEdit()" aria-label="닫기">✕</button>
     <div class="sheet-body">
@@ -763,8 +773,8 @@ input,textarea,select{font-size:16px;}
     <div class="due" id="eDueBox"><span>맞팔 완료기간</span><b id="eDue">—</b><em>입장날 +14일</em></div>
 
     <div class="wants">
-      <div class="wants-lb">면접실 퇴장 <em>정리 완료</em> · 무단퇴장 <em>대기 제외</em></div>
-      <div class="wchips"><button type="button" class="leave" id="eLeave" aria-pressed="false">🚪 면접실 퇴장</button><button type="button" class="leave lwn" id="eLwn" aria-pressed="false">🚪 무단퇴장</button></div>
+      <div class="wants-lb">면접실 퇴장 <em>정리 완료</em> · 무단퇴장 <em>대기 제외</em> · 퇴사 <em>요약 제외</em></div>
+      <div class="wchips"><button type="button" class="leave" id="eLeave" aria-pressed="false">🚪 면접실 퇴장</button><button type="button" class="leave lwn" id="eLwn" aria-pressed="false">🚪 무단퇴장</button><button type="button" class="leave resign" id="eResign" aria-pressed="false">👋 퇴사</button></div>
     </div>
 
     <label class="fl"><span>비고</span><input class="fi" id="eMemo" placeholder="퇴사·특이사항 메모" autocomplete="off"></label>
@@ -849,7 +859,7 @@ const DB_ROOT = 'https://threeone-room2-default-rtdb.asia-southeast1.firebasedat
 const BASE = DB_ROOT + '/crew31/entryRoster';
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261220-0350';
+const BUILD = '20261221-0350';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1107,17 +1117,23 @@ function missingOf(e){
 /* 🚪 무단퇴장 — 대기 중 그냥 나간 사람. 켜 두면 안내 대기·요약 카운트·상태 탭에서 빠지고
    '전체' 탭과 검색에서만 보인다(명단 정리용). 저장 필드: leftWithoutNotice: true/false */
 function isLeftWithoutNotice(e){ return !!(e && e.leftWithoutNotice); }
+/* 👋 퇴사 — 실제로 퇴사한 사람. 켜 두면 무단퇴장과 같은 기준으로 안내 대기·요약 카운트·상태 탭·
+   초대주식 지급에서 빠지고 '전체' 탭과 검색에서만 보인다(명단 정리용). 저장 필드: resigned: true/false */
+function isResigned(e){ return !!(e && e.resigned); }
 function isCleanup(e){
   if(isLeftWithoutNotice(e)) return false;
+  if(isResigned(e)) return false;
   const w = wantsOf(e);
   return w.some(Boolean) && missingOf(e).length === 0 && !e.interviewLeft;
 }
 function isComplete(e){
   if(isLeftWithoutNotice(e)) return false;
+  if(isResigned(e)) return false;
   return !!e.interviewLeft && missingOf(e).length === 0;
 }
 function needsGuide(e){
   if(isLeftWithoutNotice(e)) return false;
+  if(isResigned(e)) return false;
   if(e.interviewLeft) return false;
   const w = wantsOf(e);
   if(!w.some(Boolean)) return true;                 /* 희망방 미지정 → 확인 필요 */
@@ -1125,6 +1141,7 @@ function needsGuide(e){
 }
 function isUrgent(e){
   if(isLeftWithoutNotice(e)) return false;
+  if(isResigned(e)) return false;
   if(!wantsOf(e)[2] || e.followDone) return false;
   const due = dueOf(e);
   if(!due) return false;
@@ -1143,7 +1160,7 @@ function waitPendingOf(e){
 function waitList(){
   /* 오래 기다린 사람부터 — 면접실 입장일이 이른 순, 같으면 먼저 등록한 순 */
   return allEntries()
-    .filter(e => !isLeftWithoutNotice(e) && waitPendingOf(e).length > 0)
+    .filter(e => !isLeftWithoutNotice(e) && !isResigned(e) && waitPendingOf(e).length > 0)
     .sort((a,b) => String(a.date||'').localeCompare(String(b.date||'')) || ((a.createdAt||0) - (b.createdAt||0)));
 }
 function shortDate(s){
@@ -1334,6 +1351,7 @@ function partChips(e){
 }
 
 function stateOf(e){
+  if(isResigned(e)) return {k:'resigned', label:'퇴사'};
   if(isLeftWithoutNotice(e)) return {k:'left', label:'무단퇴장'};
   const w = wantsOf(e);
   const miss = missingOf(e);
@@ -1666,6 +1684,7 @@ function bindEvents(){
     if(act === 'toggle') toggleRoom(id, +btn.dataset.f);
     else if(act === 'leave') toggleLeave(id);
     else if(act === 'lwn') toggleLeftWithoutNotice(id);
+    else if(act === 'resign') toggleResign(id);
     else if(act === 'pay') openPay(id);
     else if(act === 'edit') openEdit(id);
     else if(act === 'del') openDel(id);
@@ -1695,6 +1714,7 @@ function bindEvents(){
   $('delYes').onclick = doDelete;
   $('eLeave').onclick = () => setLeaveBtn(!$('eLeave').classList.contains('on'));
   $('eLwn').onclick = () => setLwnBtn(!$('eLwn').classList.contains('on'));
+  $('eResign').onclick = () => setResignBtn(!$('eResign').classList.contains('on'));
 
   document.addEventListener('visibilitychange', () => {
     if(!document.hidden && Date.now() - lastSync > 8000) loadAll(true);
@@ -1832,6 +1852,13 @@ function setLwnBtn(on){
   b.setAttribute('aria-pressed', on ? 'true' : 'false');
   b.textContent = on ? '🚪 무단퇴장 처리됨' : '🚪 무단퇴장';
 }
+function setResignBtn(on){
+  const b = $('eResign');
+  if(!b) return;
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.textContent = on ? '👋 퇴사 처리됨' : '👋 퇴사';
+}
 
 /* ── 중복 검사 (닉네임·아이디) ──
    · 닉네임: 앞뒤 공백 제거 + 대소문자 무시
@@ -1891,6 +1918,7 @@ async function addEntry(){
     followDone:  want[2] && $('aFc').dataset.on === '1',
     interviewLeft: false,
     leftWithoutNotice: false,
+    resigned: false,
     memo: $('aMemo').value.trim(),
     createdAt: Date.now(),
     updatedAt: Date.now()
@@ -2000,6 +2028,29 @@ async function toggleLeftWithoutNotice(id){
   }
 }
 
+/* ── 퇴사 토글 ──
+   · 무단퇴장(leftWithoutNotice)과 별도 필드(resigned)로 저장 — 기존 데이터는 건드리지 않는다.
+   · 켜면 좋아요·좋댓 안내 대기, 방 안내대기·면접실 정리·맞팔 임박·초과·완료·초대주식 지급 카운트/탭에서 빠진다. */
+async function toggleResign(id){
+  const e = rows[id];
+  if(!e) return;
+  const next = !e.resigned;
+  const prev = !!e.resigned;
+  e.resigned = next;
+  e.updatedAt = Date.now();
+  render();
+  try{
+    await putEntry(id, e);
+    if(next) toast((e.nick || '이 입장자') + ' 님을 퇴사 처리했어요 · 안내 대기에서 빠져요');
+    else toast('퇴사 처리를 풀었어요');
+  }catch(err){
+    console.warn('[entry] resign failed', err);
+    e.resigned = prev;
+    render();
+    toast('저장 실패 — 인터넷을 확인해 주세요');
+  }
+}
+
 /* ── 수정 시트 ── */
 function openEdit(id){
   const e = rows[id];
@@ -2019,6 +2070,7 @@ function openEdit(id){
   });
   setLeaveBtn(!!e.interviewLeft);
   setLwnBtn(!!e.leftWithoutNotice);
+  setResignBtn(!!e.resigned);
   setWants('e', wantsOf(e));
   updateEditDue();
   syncViewport();
@@ -2066,6 +2118,7 @@ async function saveEdit(){
     followDone:  want[2] && $('eFc').dataset.on === '1',
     interviewLeft: $('eLeave').classList.contains('on'),
     leftWithoutNotice: $('eLwn').classList.contains('on'),
+    resigned: $('eResign').classList.contains('on'),
     memo: $('eMemo').value.trim(),
     createdAt: e.createdAt || Date.now(),
     updatedAt: Date.now()
@@ -2207,11 +2260,12 @@ function renderList(){
     let sub = `<b>${fmtDate(e.date) || '—'}</b> 입장 <i></i> 희망 <b>${wn.length ? esc(wn.join('·')) : '미지정'}</b>`;
     if(w[2] && due) sub += ` <i></i> 맞팔기한 <b>${fmtDate(due)}</b>`;
     const lwn = isLeftWithoutNotice(e);
+    const resigned = isResigned(e);
     const leaveTxt = e.interviewLeft ? '면접실 퇴장 완료' : (need ? '면접실 퇴장 확인' : '면접실 퇴장');
     const leaveCls = e.interviewLeft ? 'on' : (need ? 'need' : '');
-    const note = lwn ? `<span class="low-note">안내 대기·요약 제외</span>`
+    const note = (lwn || resigned) ? `<span class="low-note">안내 대기·요약 제외</span>`
       : (e.interviewLeft && miss.length ? `<span class="low-note">${esc(miss.map(g => g.name).join('·'))} 미입장</span>` : '');
-    return `<div class="item${need ? ' need' : ''}${lwn ? ' left' : ''}" data-id="${e._id}">
+    return `<div class="item${need ? ' need' : ''}${resigned ? ' resigned' : ''}${lwn ? ' left' : ''}" data-id="${e._id}">
       <div class="it-head">
         <div class="it-name">${esc(e.nick || '(닉네임 없음)')}${e.handle ? `<span class="it-handle">${esc(e.handle)}</span>` : ''}</div>
         <span class="badge ${st.k}">${st.label}</span>
@@ -2224,6 +2278,7 @@ function renderList(){
       <div class="it-low">
         <button type="button" class="leave ${leaveCls}" data-act="leave" aria-pressed="${e.interviewLeft ? 'true' : 'false'}">🚪 ${leaveTxt}</button>
         <button type="button" class="leave lwn ${lwn ? 'on' : ''}" data-act="lwn" aria-pressed="${lwn ? 'true' : 'false'}">${lwn ? '🚪 무단퇴장 처리됨' : '🚪 무단퇴장'}</button>
+        <button type="button" class="leave resign ${resigned ? 'on' : ''}" data-act="resign" aria-pressed="${resigned ? 'true' : 'false'}">${resigned ? '👋 퇴사 처리됨' : '👋 퇴사'}</button>
         ${note}
       </div>
       ${e.memo ? `<div class="it-memo">📝 ${esc(e.memo)}</div>` : ''}
@@ -2243,7 +2298,7 @@ function csvCell(v){
 function exportCsv(){
   const list = sortedEntries(); // 현재 선택된 정렬(최신순·오래된순) 그대로
   if(!list.length){ toast('내보낼 명단이 없어요'); return; }
-  const head = ['면접실입장날','닉네임','아이디','초대자','희망방','좋아요시간','좋아요입장','좋댓시간','좋댓입장','맞팔시간','맞팔입장','맞팔완료기간','면접실퇴장','무단퇴장','상태','비고'];
+  const head = ['면접실입장날','닉네임','아이디','초대자','희망방','좋아요시간','좋아요입장','좋댓시간','좋댓입장','맞팔시간','맞팔입장','맞팔완료기간','면접실퇴장','무단퇴장','퇴사','상태','비고'];
   const lines = [head];
   list.forEach(e => {
     const w = wantsOf(e);
@@ -2252,7 +2307,7 @@ function exportCsv(){
       w[0] ? (e.like || '') : '', w[0] && e.likeDone ? 'O' : '',
       w[1] ? (e.comment || '') : '', w[1] && e.commentDone ? 'O' : '',
       w[2] ? (e.follow || '') : '', w[2] && e.followDone ? 'O' : '',
-      dueOf(e) || '', e.interviewLeft ? 'O' : '', e.leftWithoutNotice ? 'O' : '', stateOf(e).label,
+      dueOf(e) || '', e.interviewLeft ? 'O' : '', e.leftWithoutNotice ? 'O' : '', e.resigned ? 'O' : '', stateOf(e).label,
       e.memo || ''
     ]);
   });
@@ -2409,6 +2464,7 @@ function payOpenDate(e){
    hold  14일은 지났지만 참여확인(✅)이 없음 → 지급 보류
    ready 지급 가능 */
 function payStateOf(e, room){
+  if(isResigned(e)) return {k:'none'};
   if(e.invitePaid) return {k:'done'};
   const ff = isFollowFirst(e);
   if(!room && !ff) return {k:'none'};
@@ -2428,6 +2484,7 @@ function payStateOf(e, room){
    · 맞팔 먼저 입장이면 입장일 +14일 경과 시 ready(방은 누를 때 고른다) */
 function isInvitePayReady(e){
   if(!e) return false;
+  if(isResigned(e)) return false;
   if(isLeftWithoutNotice(e)) return false;
   if(e.invitePaid) return false;
   if(!inviterNickOf(e.inviter)) return false;
@@ -2442,6 +2499,7 @@ function payRow(e){
     const roomE = e.invitePaidRoom ? ' · ' + e.invitePaidRoom + '방' : '';
     return '<div class="it-pay"><span class="paydone">🤝 초대주식 지급완료' + esc(to) + esc(roomE) + '</span></div>';
   }
+  if(isResigned(e)) return '';
   /* 초대자가 없으면 지급 대상이 아니다 — 버튼도 D-n·확인중·보류 배지도 띄우지 않는다 */
   if(!inviterNickOf(e.inviter)) return '';
   /* 맞팔 먼저 입장 — 지급 버튼을 누르면 좋아요·댓글·시크릿 중 지급할 방을 고른다 */
