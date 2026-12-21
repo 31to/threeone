@@ -1260,6 +1260,54 @@ function _pushIdFromTs(ts){
   for(let i=0;i<8;i++){ out=_PUSH_CHARS.charAt(t%64)+out; t=Math.floor(t/64); }
   return out;
 }
+// ══════════════════════════════════════════════════════════════
+// ── 투표 아카이브(votesArchive) ──
+//   다운로드 절감을 위해 35일(2026-12-21 기준 2026-11-16) 이전 투표를
+//   crew31/votes 에서 crew31/votesArchive 로 분리 보관했다.
+//   · 최근 투표(votes)는 기존 화면·현황·참여와 100% 동일하게 그대로 읽는다.
+//   · 과거 날짜를 조회하는 관리자 기능만 해당 날짜가 오래됐으면 votesArchive에서 읽는다.
+// ══════════════════════════════════════════════════════════════
+const VOTES_ARCHIVE_CUTOFF = '2026-11-16';   // 이 날짜 이전 투표는 votesArchive에 있음
+function _votesSrcForDate(dateStr){ return (dateStr && dateStr < VOTES_ARCHIVE_CUTOFF) ? 'votesArchive' : 'votes'; }
+// 한 소스에서 key(생성시각) 범위로 투표 조회. 실패 시에만 소스 전체 폴백
+async function _dbFetchVotesKeyRange(src, fromMs, toMs){
+  try{
+    const url=`${DB}/${src}.json?orderBy=${encodeURIComponent('"$key"')}&startAt=${encodeURIComponent('"'+_pushIdFromTs(fromMs)+'"')}&endAt=${encodeURIComponent('"'+_pushIdFromTs(toMs)+'"')}`;
+    const controller=new AbortController(); const t=setTimeout(()=>controller.abort(),8000);
+    const r=await fetch(url,{signal:controller.signal}); clearTimeout(t);
+    if(r.ok){ const j=await r.json(); if(j) return j; }
+  }catch{}
+  try{ return await dbGet(src) || {}; }catch{ return {}; }
+}
+// 하루치 투표만 조회(생성시각 기준 전날~다음날 여유). 오래된 날짜면 votesArchive에서 읽는다.
+async function dbGetVotesForDate(dateStr){
+  if(!dateStr) return {};
+  const base=new Date(dateStr+'T00:00:00+09:00').getTime();
+  if(isNaN(base)) return {};
+  const from=base-24*3600000, to=base+48*3600000;
+  if(_votesSrcForDate(dateStr)==='votes') return await _dbFetchVotesKeyRange('votes', from, to);
+  const out=await _dbFetchVotesKeyRange('votesArchive', from, to);
+  // 기준일 근처(경계)에는 제목 날짜는 이전 날이지만 마감일이 기준일 이후라 votes에 남은 투표가 있을 수 있다 → 함께 합침
+  const cutMs=new Date(VOTES_ARCHIVE_CUTOFF+'T00:00:00+09:00').getTime();
+  if(to >= cutMs-2*86400000){
+    try{ Object.assign(out, await _dbFetchVotesKeyRange('votes', Math.max(from, cutMs-2*86400000), to)); }catch{}
+  }
+  return out;
+}
+// 기간(시작~종료 YYYY-MM-DD) 투표 조회. 기간이 기준일을 걸치면 두 소스를 합친다.
+async function dbGetVotesForRange(startDate, endDate){
+  const s=new Date(startDate+'T00:00:00+09:00').getTime()-24*3600000;
+  const e=new Date(endDate+'T00:00:00+09:00').getTime()+48*3600000;
+  if(isNaN(s)||isNaN(e)) return {};
+  const cutMs=new Date(VOTES_ARCHIVE_CUTOFF+'T00:00:00+09:00').getTime();
+  if(e < cutMs) return await _dbFetchVotesKeyRange('votesArchive', s, e);
+  if(s >= cutMs-24*3600000) return await _dbFetchVotesKeyRange('votes', s, e);
+  const [oldPart, newPart] = await Promise.all([
+    _dbFetchVotesKeyRange('votesArchive', s, cutMs),
+    _dbFetchVotesKeyRange('votes', cutMs-24*3600000, e)
+  ]);
+  return Object.assign({}, oldPart, newPart);
+}
 async function dbGetVotesForGroup(gid, forceLatest){
   // forceLatest=true → localStorage 게이트 캐시를 건너뛰고 방금 쓴 내용까지 서버에서 새로 받는다
   //   (내 응답을 쓰는 중에는 '직전 캐시'를 쓰면 출석·투피드 정합이 한 박자 늦게 판정될 수 있음)
@@ -1635,7 +1683,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261218-1330';
+const APP_VERSION = '20261221-1040';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -2168,7 +2216,7 @@ async function diagMissingVoter(){
   const name = prompt('진단할 사람 이름 (예: 이든맘)', '이든맘');
   if(!name) return;
   const date = prompt('날짜 (예: 2026-06-01)', '2026-06-01');
-  const votes = await dbGet('votes')||{};
+  const votes = await dbGetVotesForDate(date)||{};   // 그날 하루치(오래된 날짜면 아카이브)
   let out = `[${name}] ${date} 표 위치 진단\n\n`;
   let found = 0;
   Object.entries(votes).forEach(([vid,v])=>{
@@ -2490,7 +2538,7 @@ async function checkAutoVote(){
   const dateLabel = `${now.getMonth()+1}월 ${now.getDate()}일 ${_days[now.getDay()]}요일`;
 
   // 이미 같은 제목의 투표가 오늘 존재하는지 확인 (여러 기기 중복 생성 방지)
-  const existingVotes = await dbGet('votes') || {};
+  const existingVotes = await dbGetVotesRecentDays(2) || {};   // 전체 votes 대신 최근 2일치만
   function voteExists(title, group){
     return Object.values(existingVotes).some(sv=>sv && !sv.deleted && sv.group===group && sv.title===title);
   }
@@ -6529,6 +6577,7 @@ async function loadDeptPage(gid){
       ? Object.keys(v2.images||{}).filter(k=>{const imgs=v2.images[k];return imgs&&imgs.length>0&&imgs[0]?.url!=='연차';}).length + Object.keys(v2.images||{}).filter(k=>{const imgs=v2.images[k];return imgs&&imgs.length>0&&imgs[0]?.url==='연차';}).length
       : Object.keys(v2.responses||{}).length;
     // 이미지 투표이고 아직 이미지 0개면 → 같은 날 시작 투표 참여자수로 대체
+    let _usedStartFallback = false;   // 출근 투표 인원으로 대체했는지 (연차/당직자가 이미 포함돼 있어 아래 _extra 중복 합산 방지)
     if(v2.imageUpload && resCount===0){
       const titleKey=(v2.title||'');
       const startVote2 = list.find(([_,sv])=>{
@@ -6538,7 +6587,7 @@ async function loadDeptPage(gid){
         if(t1&&t2) return t1[1]===t2[1]&&t1[2]===t2[2]&&sv.group===v2.group;
         return false;
       });
-      if(startVote2) resCount = Object.keys(startVote2[1].responses||{}).length;
+      if(startVote2){ resCount = Object.keys(startVote2[1].responses||{}).length; _usedStartFallback = true; }
     }
     // 완료 투표: 연차/당직자도 자동 포함
     if((v2.title||'').includes('완료')||(v2.title||'').includes('퇴근')){
@@ -6552,13 +6601,16 @@ async function loadDeptPage(gid){
         );
         if(v2.imageUpload){
           // 이미지 투표: 업로드한 사람 수(resCount)는 그대로 두고, 업로드 안 한 연차/당직자만 더해줌
-          const _uploadedKeys = new Set(Object.keys(v2.images||{}).filter(k=>{const imgs=v2.images[k];return imgs&&imgs.length>0;}));
-          let _extra=0;
-          _leaveNames.forEach(nm=>{
-            const sanitized = nm.replace(/[.#$/\[\]\s]/g,'_');
-            if(!_uploadedKeys.has(sanitized) && !_uploadedKeys.has(nm)) _extra++;
-          });
-          resCount = resCount + _extra;
+          // ★출근 투표 인원으로 대체한 경우(_usedStartFallback)엔 연차/당직자가 이미 그 인원에 포함돼 있으므로 더하지 않는다
+          if(!_usedStartFallback){
+            const _uploadedKeys = new Set(Object.keys(v2.images||{}).filter(k=>{const imgs=v2.images[k];return imgs&&imgs.length>0;}));
+            let _extra=0;
+            _leaveNames.forEach(nm=>{
+              const sanitized = nm.replace(/[.#$/\[\]\s]/g,'_');
+              if(!_uploadedKeys.has(sanitized) && !_uploadedKeys.has(nm)) _extra++;
+            });
+            resCount = resCount + _extra;
+          }
         } else {
           const _curRespSet = new Set(Object.keys(v2.responses||{}));
           _leaveNames.forEach(nm=>_curRespSet.add(nm));
@@ -7891,8 +7943,11 @@ async function runRepostCheck(vid, nick){
   m.style.display='flex';
 
   try{
-    const [v, allVotes] = await Promise.all([ dbGet(`votes/${vid}`), dbGet('votes') ]);
+    let v = await dbGet(`votes/${vid}`);
+    if(!v) v = await dbGet(`votesArchive/${vid}`);   // 아카이브된 과거 투표 폴백
     if(!v){ setBody('투표를 불러오지 못했어요.'); return; }
+    // 전체 votes 대신 그날 하루치(+오래된 날짜면 아카이브)만 읽는다
+    const allVotes = await dbGetVotesForDate(getTitleDate(v) || v.date || '');
     // 같은 그룹·같은 날짜의 시작 투표 링크(아이디+URL)를 기준으로
     let refLinks = [];
     if(allVotes && v.group){
@@ -8770,7 +8825,7 @@ async function _cancelVote_OLD(vid){
 async function diagAtt(gid, mname){
   const targetDate = prompt('진단할 날짜 (예: 2026-05-28)', '2026-05-28');
   if(!targetDate) return;
-  const votes = await dbGet('votes')||{};
+  const votes = await dbGetVotesForDate(targetDate)||{};   // 그날 하루치(오래된 날짜면 아카이브)
   const crew = await dbGet('members')||{};
   const keys = Object.entries(crew).filter(([,m])=>m.name===mname).map(([k])=>k);
   keys.push(mname);
@@ -8792,7 +8847,7 @@ async function diagAtt(gid, mname){
   alert(out);
 }
 async function diagAtt_unused(gid, mname){
-  const votes = await dbGet('votes')||{};
+  const votes = await dbGetVotesForDate('2026-05-31')||{};   // 그날 하루치(아카이브)
   const crew = await dbGet('members')||{};
   // 이름 → key 후보
   const keys = Object.entries(crew).filter(([,m])=>m.name===mname).map(([k])=>k);
@@ -8817,7 +8872,7 @@ async function recomputeAttendance(gid, date, myKey){
   try{
     if(!gid||!date) return;
     const mondayStr = getWeekKey(date);
-    const allVotes = await dbGetVotesForGroup(gid) || {};
+    const allVotes = await dbGetVotesForDate(date) || {};   // 그날 하루치만(오래된 날짜면 아카이브)
     let startResult=null, endResult=null;
     let startVoteExists=false; // 그날 그룹에 시작투표가 존재하는지
     let endVoteExists=false;   // 그날 그룹에 완료투표가 존재하는지
@@ -11175,7 +11230,7 @@ async function recordAttendance(vid, optIdx, voterKey, opts) {
     const myKey = voterKey || CU?.name || CU?.key || 'guest';
 
     // 그날·그룹의 시작/완료 투표 결과 수집
-    const allVotes = opts.votes || await dbGet('votes') || {};
+    const allVotes = opts.votes || await dbGetVotesForDate(date) || {};
     let startResult=null, endResult=null, endVoteExists=false, startVoteExists=false;
     for(const sv of Object.values(allVotes)){
       if(!sv || sv.deleted || sv.group!==gid) continue;
@@ -11539,7 +11594,7 @@ async function _cancelDayVotesFor(gid, date, memberName){
     // memberName에 해당하는 응답 키 후보: 이름 자체 + members에서 name이 일치하는 key
     const keyCands = [memberName];
     Object.entries(crew).forEach(([k,m])=>{ if(m&&m.name===memberName) keyCands.push(k); });
-    const votes = await dbGet('votes')||{};
+    const votes = await dbGetVotesForDate(date)||{};   // 그날 하루치(오래된 날짜면 아카이브)
     for(const [vid,v] of Object.entries(votes)){
       if(!v||v.deleted||v.group!==gid) continue;
       const dd = getTitleDate(v)||v.date;
@@ -11592,17 +11647,6 @@ async function buildExcelWeekResults(gid, mondayStr, votes, attendance, crewMemb
 async function downloadWeekExcel(gid, mondayStr) {
   showToast('⏳ 엑셀 생성 중...');
   try {
-    const [votes, attendance, gameMembers, memberLeave] = await Promise.all([
-      dbGet('votes'),
-      (async()=>{ const r=await _fetchWeekRange(`attendance/${gid}`, [mondayStr]); return r!==null ? r : (await dbGet(`attendance/${gid}`))||{}; })(),
-      gameGet('members'),
-      gameGet('memberLeave')
-    ]);
-
-    const gName = groups[gid]?.name || gid;
-    const wLabel = getWeekLabel(mondayStr);
-    const att = attendance?.[mondayStr] || {};
-
     // 해당 주 날짜 목록 (월~일)
     const monday = new Date(mondayStr);
     const dates = [];
@@ -11611,6 +11655,16 @@ async function downloadWeekExcel(gid, mondayStr) {
       d.setDate(monday.getDate()+i);
       dates.push(d.toISOString().slice(0,10));
     }
+    const [votes, attendance, gameMembers, memberLeave] = await Promise.all([
+      dbGetVotesForRange(mondayStr, dates[6]),   // 그 주 범위만(오래된 주면 votesArchive)
+      (async()=>{ const r=await _fetchWeekRange(`attendance/${gid}`, [mondayStr]); return r!==null ? r : (await dbGet(`attendance/${gid}`))||{}; })(),
+      gameGet('members'),
+      gameGet('memberLeave')
+    ]);
+
+    const gName = groups[gid]?.name || gid;
+    const wLabel = getWeekLabel(mondayStr);
+    const att = attendance?.[mondayStr] || {};
 
     // 오락실 멤버 목록 (해당 그룹만)
     const ADMIN_NAMES = ['고인물','에이스','경력직','불주먹','김월루','퇴사각','알잘딱','네니오','멘탈갑'];
@@ -12015,10 +12069,14 @@ async function loadSettings(){
     ${settingAccordion('drawhist','🎴 추첨 당첨 기록',_drawHistHtml)}
     ${settingAccordion('delvote','🗑️ 삭제된 투표 조회',`
       <div style="font-size:11px;color:var(--text3);margin-bottom:8px">사원이 취소·삭제한 투표의 원래 선택지·링크를 닉네임으로 검색합니다.</div>
-      <div style="display:flex;gap:8px;margin-bottom:10px">
+      <div style="display:flex;gap:8px;margin-bottom:8px">
         <input id="delVoteSearchName" class="fi" placeholder="닉네임 입력" style="flex:1;padding:9px 12px;font-size:13px">
         <button onclick="searchDeletedVotes()" style="padding:9px 16px;background:var(--accent);color:white;border:none;border-radius:10px;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer">검색</button>
       </div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);margin-bottom:10px;cursor:pointer;word-break:keep-all">
+        <input type="checkbox" id="delVoteSearchArchive" style="width:15px;height:15px;margin:0;flex:0 0 auto;accent-color:var(--accent)">
+        🗄️ 과거 기록(아카이브)도 함께 검색
+      </label>
       <div id="delVoteSearchResult"></div>
     `)}
     ${settingAccordion('lock','🔐 잠금 설정',lockHtml)}
@@ -12051,11 +12109,18 @@ async function searchDeletedVotes(){
   if(CU?.role!=='admin'){ showToast('관리자 전용'); return; }
   const name = document.getElementById('delVoteSearchName').value.trim();
   const resultEl = document.getElementById('delVoteSearchResult');
+  const withArchive = !!(document.getElementById('delVoteSearchArchive')?.checked);
   if(!name){ showToast('닉네임을 입력하세요'); return; }
   try{
-    const allVotes = await dbGet('votes');
+    // 기본은 최근 투표(votes)만. 체크박스를 켰을 때만 과거 기록(votesArchive)을 추가로 불러와 합쳐 검색
+    if(withArchive) resultEl.innerHTML = `<div style="padding:14px;text-align:center;color:var(--text3);font-size:12px">🗄️ 과거 기록(아카이브) 불러오는 중...</div>`;
+    const [votes, archive] = await Promise.all([
+      dbGet('votes'),
+      withArchive ? dbGet('votesArchive') : Promise.resolve(null)
+    ]);
     const hits = [];
-    if(allVotes){
+    const collect=(allVotes, fromArchive)=>{
+      if(!allVotes) return;
       Object.entries(allVotes).forEach(([vid,v])=>{
         if(!v || !v.deleted) return;
         const opts = v.options||[];
@@ -12069,19 +12134,21 @@ async function searchDeletedVotes(){
         hits.push({
           vid, title:v.title||'(제목없음)', group:groups[v.group]?.name||v.group||'',
           date:v.date||'', currentOpt: hadResp ? (opts[respIdx]||'') : null,
-          cancelLog: inCancelLog, links, images: inImages||null
+          cancelLog: inCancelLog, links, images: inImages||null, fromArchive: !!fromArchive
         });
       });
-    }
+    };
+    collect(votes, false);
+    if(withArchive) collect(archive, true);
     hits.sort((a,b)=> (b.date||'').localeCompare(a.date||''));
     if(hits.length===0){
-      resultEl.innerHTML = `<div style="padding:14px;text-align:center;color:var(--text3);font-size:13px">"${escH(name)}" 관련 삭제된 투표 기록이 없습니다</div>`;
+      resultEl.innerHTML = `<div style="padding:14px;text-align:center;color:var(--text3);font-size:13px">"${escH(name)}" 관련 삭제된 투표 기록이 없습니다${withArchive?' (과거 기록 포함)':''}${withArchive?'':`<div style="font-size:11px;margin-top:6px;color:var(--text3);line-height:1.5">과거 기록(아카이브)에 있을 수 있어요.<br>체크박스를 켜고 다시 검색해 보세요.</div>`}</div>`;
       return;
     }
     let h = '';
     hits.forEach(hit=>{
       h += `<div style="background:var(--surface2);border-radius:10px;padding:10px 12px;margin-bottom:8px">`;
-      h += `<div style="font-size:13px;font-weight:800">${escH(hit.title)} <span style="font-size:11px;color:var(--text3);font-weight:600">(${escH(hit.group)}${hit.date?' · '+escH(hit.date):''})</span></div>`;
+      h += `<div style="font-size:13px;font-weight:800">${escH(hit.title)} <span style="font-size:11px;color:var(--text3);font-weight:600">(${escH(hit.group)}${hit.date?' · '+escH(hit.date):''})</span>${hit.fromArchive?' <span style="display:inline-block;white-space:nowrap;font-size:10px;font-weight:700;color:var(--text3);background:var(--border);border-radius:6px;padding:1px 5px">🗄️ 아카이브</span>':''}</div>`;
       if(hit.currentOpt) h += `<div style="font-size:12px;margin-top:4px">현재 응답: <b>${escH(hit.currentOpt)}</b></div>`;
       if(hit.links.length>0){
         h += `<div style="font-size:12px;margin-top:4px">현재 링크: ${hit.links.map(u=>`<a href="${escH(u)}" target="_blank" style="color:var(--accent);word-break:break-all">${escH(u)}</a>`).join(', ')}</div>`;
@@ -12399,11 +12466,12 @@ async function migrateNickFull(){
   if(!confirm(`"${oldNick}" \u2192 "${newNick}" (으)로 모든 기록을 옮깁니다.\n먼저 백업 JSON이 자동 다운로드됩니다.\n계속할까요?`)) return;
   try{
     showToast('\ud83d\udd04 백업 준비 중...');
-    const [votes, attendance, attMan, crewMembers, gMembers] = await Promise.all([
-      dbGet('votes'), dbGet('attendance'), dbGet('attendanceManual'), dbGet('members'), gameGet('members')
+    const [votes, votesArchive, attendance, attMan, crewMembers, gMembers] = await Promise.all([
+      dbGet('votes'), dbGet('votesArchive'), dbGet('attendance'), dbGet('attendanceManual'), dbGet('members'), gameGet('members')
     ]);
     const [gLeave, gPrizes] = await Promise.all([ gameGet('memberLeave'), gameGet('memberPrizes') ]);
-    const backup={oldNick,newNick,group,at:Date.now(),votes,attendance,attendanceManual:attMan,crew31Members:crewMembers,game:{members:gMembers,memberLeave:gLeave,memberPrizes:gPrizes}};
+    // ★아카이브 포함★ 과거 투표는 votesArchive에 있으므로 백업·이관 모두 두 곳을 함께 처리
+    const backup={oldNick,newNick,group,at:Date.now(),votes,votesArchive:votesArchive||null,attendance,attendanceManual:attMan,crew31Members:crewMembers,game:{members:gMembers,memberLeave:gLeave,memberPrizes:gPrizes}};
     // 1) Firebase에 백업 저장 (인앱 브라우저에서 파일 다운로드가 막혀도 서버에 확실히 남음)
     const _bkKey = 'bk_'+new Date().toISOString().slice(0,19).replace(/[:T.]/g,'-');
     let _bkSaved=false;
@@ -12420,23 +12488,25 @@ async function migrateNickFull(){
     // ★속도개선★ 하나씩 쓰면 500명치에서 수백 번 왕복이라 느려서 안 끝남 → 멀티패스로 묶어 한 번에 전송
     const U={};  // crew31 하위 경로 → 값 (null = 삭제)
 
-    // 1) 인트라넷 votes 이관 (닉으로 키 저장된 것들)
-    const vs=votes||{};
-    for(const vid in vs){
-      const v=vs[vid]; if(!v) continue;
-      for(const [field,cntKey] of fields){
-        const obj=v[field]; if(!obj || obj[oldNick]===undefined) continue;
-        if(obj[newNick]===undefined){ U[`votes/${vid}/${field}/${newNick}`]=obj[oldNick]; moved[cntKey]++; }
-        U[`votes/${vid}/${field}/${oldNick}`]=null;
-      }
-      // 링크: 닉 폴백으로 저장된 것만 (멤버키 기반은 이름과 무관하므로 그대로 둠)
-      if(v.links){
-        for(const lk in v.links){
-          const base=lk.replace(/_[12]$/,''); const suf=(lk.match(/_[12]$/)||[''])[0];
-          if(base===oldNick){
-            const nlk=newNick+suf;
-            if(v.links[nlk]===undefined){ U[`votes/${vid}/links/${nlk}`]={...v.links[lk], nick:newNick}; moved.links++; }
-            U[`votes/${vid}/links/${lk}`]=null;
+    // 1) 인트라넷 votes · votesArchive 이관 (닉으로 키 저장된 것들 — 최근 투표와 아카이브된 과거 투표 모두)
+    for(const [vsPath, vsRoot] of [['votes', votes], ['votesArchive', votesArchive]]){
+      const vs=vsRoot||{};
+      for(const vid in vs){
+        const v=vs[vid]; if(!v) continue;
+        for(const [field,cntKey] of fields){
+          const obj=v[field]; if(!obj || obj[oldNick]===undefined) continue;
+          if(obj[newNick]===undefined){ U[`${vsPath}/${vid}/${field}/${newNick}`]=obj[oldNick]; moved[cntKey]++; }
+          U[`${vsPath}/${vid}/${field}/${oldNick}`]=null;
+        }
+        // 링크: 닉 폴백으로 저장된 것만 (멤버키 기반은 이름과 무관하므로 그대로 둠)
+        if(v.links){
+          for(const lk in v.links){
+            const base=lk.replace(/_[12]$/,''); const suf=(lk.match(/_[12]$/)||[''])[0];
+            if(base===oldNick){
+              const nlk=newNick+suf;
+              if(v.links[nlk]===undefined){ U[`${vsPath}/${vid}/links/${nlk}`]={...v.links[lk], nick:newNick}; moved.links++; }
+              U[`${vsPath}/${vid}/links/${lk}`]=null;
+            }
           }
         }
       }
@@ -12588,39 +12658,43 @@ async function migrateMemberName(key, oldNick, newNick, memberNewFull){
   // 1) members 정식 이름
   await dbSet(`members/${key}/name`, memberNewFull);
 
-  // 2) votes: responses, responseTimes, images, memos, leaveUsed (이름 키) + links (키+nick필드)
-  const votes = await bigGet('votes');
-  for(const vid in votes){
-    const v = votes[vid]; if(!v || typeof v!=='object') continue;
-    for(const field of ['responses','responseTimes','images','memos','leaveUsed']){
-      const obj = v[field]; if(!obj || typeof obj!=='object') continue;
-      for(const nm in obj){
-        const nk = newKeyFor(nm);
-        if(nk && nk!==nm){
-          await dbSet(`votes/${vid}/${field}/${nk}`, obj[nm]);
-          await dbDel(`votes/${vid}/${field}/${nm}`);
-          moved++;
+  // 2) votes · votesArchive: responses, responseTimes, images, memos, leaveUsed (이름 키) + links (키+nick필드)
+  //    ★아카이브 포함★ 과거 투표는 votesArchive에 있으므로 두 곳 모두 이관
+  for(const vsPath of ['votes','votesArchive']){
+    let votes;
+    try{ votes = await bigGet(vsPath); }catch(e){ if(vsPath==='votesArchive') votes = {}; else throw e; }
+    for(const vid in votes){
+      const v = votes[vid]; if(!v || typeof v!=='object') continue;
+      for(const field of ['responses','responseTimes','images','memos','leaveUsed']){
+        const obj = v[field]; if(!obj || typeof obj!=='object') continue;
+        for(const nm in obj){
+          const nk = newKeyFor(nm);
+          if(nk && nk!==nm){
+            await dbSet(`${vsPath}/${vid}/${field}/${nk}`, obj[nm]);
+            await dbDel(`${vsPath}/${vid}/${field}/${nm}`);
+            moved++;
+          }
         }
       }
-    }
-    if(v.links && typeof v.links==='object'){
-      for(const lk in v.links){
-        const lkBase = lk.replace(/_[12]$/,'');
-        const suffix = (lk.match(/_[12]$/)||[''])[0];
-        const link = v.links[lk];
-        const newBase = newKeyFor(lkBase);
-        let nickChanged=false;
-        if(link && typeof link.nick==='string'){
-          const nn3 = newKeyFor(link.nick);
-          if(nn3 && nn3!==link.nick){ link.nick = nn3; nickChanged=true; }
-        }
-        if(newBase && `${newBase}${suffix}`!==lk){
-          await dbSet(`votes/${vid}/links/${newBase}${suffix}`, link);
-          await dbDel(`votes/${vid}/links/${lk}`);
-          moved++;
-        } else if(nickChanged){
-          await dbSet(`votes/${vid}/links/${lk}`, link);
-          moved++;
+      if(v.links && typeof v.links==='object'){
+        for(const lk in v.links){
+          const lkBase = lk.replace(/_[12]$/,'');
+          const suffix = (lk.match(/_[12]$/)||[''])[0];
+          const link = v.links[lk];
+          const newBase = newKeyFor(lkBase);
+          let nickChanged=false;
+          if(link && typeof link.nick==='string'){
+            const nn3 = newKeyFor(link.nick);
+            if(nn3 && nn3!==link.nick){ link.nick = nn3; nickChanged=true; }
+          }
+          if(newBase && `${newBase}${suffix}`!==lk){
+            await dbSet(`${vsPath}/${vid}/links/${newBase}${suffix}`, link);
+            await dbDel(`${vsPath}/${vid}/links/${lk}`);
+            moved++;
+          } else if(nickChanged){
+            await dbSet(`${vsPath}/${vid}/links/${lk}`, link);
+            moved++;
+          }
         }
       }
     }
