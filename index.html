@@ -1683,7 +1683,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261221-1040';
+const APP_VERSION = '20261221-1115';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -3171,7 +3171,7 @@ function goTab(tab){
   if(tab==='home')loadHome();
   // 📢 투표 탭으로 들어올 때마다 본인 미확인 알림 확인(본인 경로 1개만 조회)
   if(tab==='home' && CU && CU.role==='member') setTimeout(()=>{ try{ checkMemberNotices({}); }catch(e){} }, 500);
-  if(tab==='calendar')renderCalendar();
+  if(tab==='calendar')renderCalendar(true);
   if(tab==='leave')loadLeave();
   if(tab==='members')loadMembersPage();
   if(tab==='status')loadStatus();
@@ -6096,8 +6096,10 @@ async function sendDM(){
 // ── CALENDAR ──
 // ══════════════════════════════════════════════
 let _calGroup = 'all'; // 선택된 캘린더 그룹
+let calNickSearch = ''; // 🔍 관리자 달력 닉네임 검색어 (이미 받아둔 출석 데이터에서만 거름 · 추가 다운로드 0)
+let _calState = null;   // 마지막으로 받아둔 달력 데이터 (날짜 클릭·닉네임 검색 때 재사용 → 네트워크 요청 0)
 
-async function renderCalendar(){
+async function renderCalendar(forceRefresh){
   if(!calY||!calM&&calM!==0){
     calY=new Date().getFullYear();
     calM=new Date().getMonth();
@@ -6106,60 +6108,44 @@ async function renderCalendar(){
   const mb=document.getElementById('mainBody');
   const isAdmin=CU?.role==='admin';
   const y=calY,m=calM;
-  const first=new Date(y,m,1).getDay();
-  const days=new Date(y,m+1,0).getDate();
 
   // 공지 이벤트 + 출석 데이터 동시 로드 (전체 한 번에)
   // ★다운로드 절약★ 화면에 보이는 '그 달'에 걸친 주차만 받는다 (예전: 출석 전체 약 630KB를 매번).
   //   · 관리자: 그룹별로 그 달 주차 범위만 (attVer + localStorage 캐시 → 다시 볼 때 신호만)
   //   · 사원: 내 기록만 주차별로 (아주 작음) · 과거 달도 같은 방식으로 조회되므로 그대로 보인다
-  const _monthWeeks = getMonthWeekKeys(y,m);
-  const _calGids = Object.keys(groups).filter(gid => _calGroup==='all' || gid===_calGroup);
-  const evts = await dbGet('calEvents');
-  const attByGid = {};
-  if(isAdmin){
-    const packs = await Promise.all(_calGids.map(gid => dbGetAttWeeksFull(gid, _monthWeeks)));
-    _calGids.forEach((gid,i)=>{ attByGid[gid] = packs[i]||{}; });
+  // ★달력 안에서 하는 동작(날짜 클릭·닉네임 검색)은 이미 받아둔 데이터를 재사용 → 추가 다운로드 0★
+  const _cacheKey = `${y}|${m}|${_calGroup}|${isAdmin?'A':'M'}|${isAdmin?'':(CU?.name||'')}`;
+  let evList, attByGid;
+  if(!forceRefresh && _calState && _calState.key===_cacheKey){
+    evList = _calState.evList;
+    attByGid = _calState.attByGid;
   } else {
-    const myName = (CU?.name||'').trim();
-    let anyFail = false;
-    const packs = await Promise.all(_calGids.map(async gid => {
-      const rows = await Promise.all(_monthWeeks.map(wk => dbGetAttWeekMember(gid, wk, myName)));
-      if(rows.some(r => r === undefined)) anyFail = true;
-      const w = {};
-      _monthWeeks.forEach((wk,i)=>{ if(rows[i] && typeof rows[i]==='object') w[wk] = {[myName]: rows[i]}; });
-      return w;
-    }));
-    _calGids.forEach((gid,i)=>{ attByGid[gid] = packs[i]||{}; });
-    if(anyFail && myName){   // 새 방식이 통신 실패로 비면 예전처럼 전체 조회로 보충(화면 비지 않게)
-      const full = await dbGet('attendance');
-      if(full) _calGids.forEach(gid => { if(full[gid]) attByGid[gid] = full[gid]; });
+    const _monthWeeks = getMonthWeekKeys(y,m);
+    const _calGids = Object.keys(groups).filter(gid => _calGroup==='all' || gid===_calGroup);
+    const evts = await dbGet('calEvents');
+    attByGid = {};
+    if(isAdmin){
+      const packs = await Promise.all(_calGids.map(gid => dbGetAttWeeksFull(gid, _monthWeeks)));
+      _calGids.forEach((gid,i)=>{ attByGid[gid] = packs[i]||{}; });
+    } else {
+      const myName = (CU?.name||'').trim();
+      let anyFail = false;
+      const packs = await Promise.all(_calGids.map(async gid => {
+        const rows = await Promise.all(_monthWeeks.map(wk => dbGetAttWeekMember(gid, wk, myName)));
+        if(rows.some(r => r === undefined)) anyFail = true;
+        const w = {};
+        _monthWeeks.forEach((wk,i)=>{ if(rows[i] && typeof rows[i]==='object') w[wk] = {[myName]: rows[i]}; });
+        return w;
+      }));
+      _calGids.forEach((gid,i)=>{ attByGid[gid] = packs[i]||{}; });
+      if(anyFail && myName){   // 새 방식이 통신 실패로 비면 예전처럼 전체 조회로 보충(화면 비지 않게)
+        const full = await dbGet('attendance');
+        if(full) _calGids.forEach(gid => { if(full[gid]) attByGid[gid] = full[gid]; });
+      }
     }
+    evList = Object.entries(evts||{}).filter(([k,e])=>!e.deleted);
   }
-  const evList=Object.entries(evts||{}).filter(([k,e])=>!e.deleted);
-
-  const monthStr = `${y}-${String(m+1).padStart(2,'0')}`;
-  const dateAttMap = {};
-
-  {
-    Object.entries(attByGid).forEach(([gid, weeks])=>{
-      const gname = groups[gid]?.name || gid;
-      // 그룹 필터 적용
-      if(_calGroup !== 'all' && gid !== _calGroup) return;
-      Object.entries(weeks||{}).forEach(([wk, members])=>{
-        Object.entries(members||{}).forEach(([mname, dates])=>{
-          if(!isAdmin && mname !== CU?.name) return;
-          Object.entries(dates||{}).forEach(([date, result])=>{
-            if(!date.startsWith(monthStr)) return;
-            if(!dateAttMap[date]) dateAttMap[date]=[];
-            dateAttMap[date].push({name:mname, result, group:gname, gid});
-          });
-        });
-      });
-    });
-  }
-
-  const resultColor={'완료':'#5DB88A','프패':'#FFB347','공게':'#5B9BD5','봉사':'#A78BFA','노피드':'#94a3b8','투피드':'#f59e0b'};
+  _calState = { key:_cacheKey, y, m, isAdmin, evList, attByGid };
 
   let html='<div style="padding-bottom:60px">';
   // 그룹 필터 탭 (레이아웃 3 얇은 밑줄 탭)
@@ -6170,6 +6156,14 @@ async function renderCalendar(){
     html+=`<button class="gtab${isActive?' on':''}" onclick="setCalGroup('${gid}')">${escH(g.name)}</button>`;
   });
   html+=`</div>`;
+  // 🔍 관리자 전용 닉네임 검색 (달력이 이미 받아둔 출석 기록에서만 거름 · 서버 요청 0)
+  if(isAdmin){
+    html+=`<div style="display:flex;align-items:center;gap:8px;margin:10px 14px 0;background:white;border:1.5px solid var(--border);border-radius:12px;padding:0 6px 0 12px;box-sizing:border-box">`;
+    html+=`<span style="font-size:14px;flex-shrink:0">🔍</span>`;
+    html+=`<input id="calNickSearch" type="text" enterkeyhint="search" autocomplete="off" placeholder="닉네임으로 검색 (관리자)" value="${escH(calNickSearch)}" oninput="onCalNickSearch(this.value)" style="flex:1;min-width:0;border:none;outline:none;background:transparent;padding:10px 0;font-size:13px;color:var(--text);-webkit-appearance:none">`;
+    html+=`<button id="calNickClear" onclick="clearCalNickSearch()" aria-label="검색어 지우기" style="display:${calNickSearch?'flex':'none'};align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;border:none;border-radius:50%;background:var(--surface2);color:var(--text3);font-size:13px;font-weight:800;cursor:pointer;padding:0">✕</button>`;
+    html+=`</div>`;
+  }
   html+=`<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px 8px">`;
   html+=`<button onclick="calNav(-1)" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text2);padding:4px 8px">‹</button>`;
   html+=`<div style="font-size:16px;font-weight:800">${y}년 ${m+1}월</div>`;
@@ -6192,6 +6186,43 @@ async function renderCalendar(){
   });
   html+=`</div>`;
 
+  // 달력 칸 + 선택 날짜 상세 (검색 필터·날짜 클릭 때는 이 부분만 다시 그림 → 입력칸 포커스 유지)
+  html+=`<div id="calDyn">${_calDynHtml()}</div>`;
+  html+='</div>';
+  mb.innerHTML=html;
+}
+
+// 달력 칸 + 선택 날짜 상세 HTML (이미 받아둔 _calState 데이터만 사용 · 네트워크 요청 없음)
+function _calDynHtml(){
+  const st = _calState;
+  if(!st) return '';
+  const y=st.y, m=st.m, isAdmin=st.isAdmin, evList=st.evList, attByGid=st.attByGid;
+  const first=new Date(y,m,1).getDay();
+  const days=new Date(y,m+1,0).getDate();
+  const monthStr = `${y}-${String(m+1).padStart(2,'0')}`;
+  const _nickQ = isAdmin ? String(calNickSearch||'').trim().toLowerCase() : '';
+
+  // 출석 데이터 → 날짜별 목록 (관리자 닉네임 검색어가 있으면 해당 닉네임만 통과)
+  const dateAttMap = {};
+  Object.entries(attByGid).forEach(([gid, weeks])=>{
+    const gname = groups[gid]?.name || gid;
+    // 그룹 필터 적용
+    if(_calGroup !== 'all' && gid !== _calGroup) return;
+    Object.entries(weeks||{}).forEach(([wk, members])=>{
+      Object.entries(members||{}).forEach(([mname, dates])=>{
+        if(!isAdmin && mname !== CU?.name) return;
+        if(_nickQ && String(mname||'').toLowerCase().indexOf(_nickQ) < 0) return;   // 관리자 닉네임 검색 필터(메모리에서만)
+        Object.entries(dates||{}).forEach(([date, result])=>{
+          if(!date.startsWith(monthStr)) return;
+          if(!dateAttMap[date]) dateAttMap[date]=[];
+          dateAttMap[date].push({name:mname, result, group:gname, gid});
+        });
+      });
+    });
+  });
+
+  const resultColor={'완료':'#5DB88A','프패':'#FFB347','공게':'#5B9BD5','봉사':'#A78BFA','노피드':'#94a3b8','투피드':'#f59e0b'};
+  let html='';
   html+=`<div class="cal-grid">`;
   for(let i=0;i<first;i++)html+=`<div></div>`;
   for(let d=1;d<=days;d++){
@@ -6235,7 +6266,7 @@ async function renderCalendar(){
 
     // 출석 내역
     if(selAtt.length>0){
-      html+=`<div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:6px">📋 출석 현황</div>`;
+      html+=`<div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:6px">📋 출석 현황${_nickQ?` · 🔍 ${escH(calNickSearch.trim())}`:''}</div>`;
       if(!isAdmin){
         selAtt.forEach(a=>{
           const gid=a.gid||'';
@@ -6307,7 +6338,7 @@ async function renderCalendar(){
     }
 
     if(selEvts.length===0&&selAtt.length===0){
-      html+=`<div style="font-size:13px;color:var(--text3);padding:8px 0">일정 없음</div>`;
+      html+=`<div style="font-size:13px;color:var(--text3);padding:8px 0">${_nickQ?`🔍 "${escH(calNickSearch.trim())}" 검색 결과가 없어요`:'일정 없음'}</div>`;
     }
 
     if(isAdmin){
@@ -6318,8 +6349,26 @@ async function renderCalendar(){
     }
     html+=`</div>`;
   }
-  html+='</div>';
-  mb.innerHTML=html;
+  return html;
+}
+
+// 🔍 관리자 달력 닉네임 검색: 입력칸은 그대로 두고 달력 칸·상세만 다시 그림 (포커스 유지 · 서버 요청 0)
+function onCalNickSearch(v){
+  calNickSearch = v || '';
+  const clr = document.getElementById('calNickClear');
+  if(clr) clr.style.display = calNickSearch ? 'flex' : 'none';
+  const dyn = document.getElementById('calDyn');
+  if(dyn && _calState){ dyn.innerHTML = _calDynHtml(); }
+  else { renderCalendar(); }
+}
+function clearCalNickSearch(){
+  calNickSearch = '';
+  const inp = document.getElementById('calNickSearch');
+  if(inp) inp.value = '';
+  const clr = document.getElementById('calNickClear');
+  if(clr) clr.style.display = 'none';
+  const dyn = document.getElementById('calDyn');
+  if(dyn && _calState){ dyn.innerHTML = _calDynHtml(); }
 }
 
 // 해당 월의 주 월요일 키 목록
@@ -6353,17 +6402,17 @@ function calNav(dir){
   else if(calM<0){calM=11;calY--;}
   renderCalendar();
 }
-function calSelect(ds){calSel=ds;renderCalendar();}
+function calSelect(ds){calSel=ds;renderCalendar();}  // _calState 재사용 → 추가 다운로드 0
 async function addCalEvent(){
   const title=document.getElementById('calEvtTitle')?.value.trim();
   if(!title||!calSel){showToast('제목을 입력하세요');return;}
   await dbPush('calEvents',{title,date:calSel,createdBy:CU.name,createdAt:Date.now()});
-  showToast('✅ 일정 추가됨');renderCalendar();
+  showToast('✅ 일정 추가됨');renderCalendar(true);
 }
 async function delCalEvent(eid){
   if(!confirm('삭제하시겠습니까?'))return;
   await dbSet(`calEvents/${eid}/deleted`,true);
-  showToast('🗑️ 삭제됨');renderCalendar();
+  showToast('🗑️ 삭제됨');renderCalendar(true);
 }
 
 // ══════════════════════════════════════════════
@@ -12053,6 +12102,18 @@ async function loadSettings(){
   _diagHtml += `<button onclick="addWarnBackdated()" style="width:100%;margin-top:8px;padding:11px;background:#5DB88A;color:white;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer">✍️ 경고 수동 등록(날짜 지정)</button>`;
   _diagHtml += `<button onclick="openWarnBulkRestore()" style="width:100%;margin-top:8px;padding:11px;background:#7C9CDB;color:white;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer">📋 경고 일괄 복구(여러 명 한번에)</button>`;
 
+  // ── 🔗 과거 투표 링크·시간 조회 (관리자 전용 · 평소 접힘 · 누를 때만 그 하루치 조회) ──
+  let pastVoteHtml = '';
+  pastVoteHtml += `<div style="font-size:11px;color:var(--text3);line-height:1.55;margin-bottom:8px;word-break:keep-all">날짜와 닉네임을 넣고 <b>조회</b>를 누르면 <b>그날 하루치 투표만</b> 불러와 선택·응답 시간·링크를 보여줘요.<br>누르기 전에는 아무 데이터도 읽지 않아요.</div>`;
+  pastVoteHtml += `<div style="margin-bottom:8px">`;
+  pastVoteHtml += `<input type="date" id="pvDate" value="${_todayLocalStr()}" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid var(--border);font-size:13px;background:white;color:var(--text)">`;
+  pastVoteHtml += `</div>`;
+  pastVoteHtml += `<div style="display:flex;gap:8px;margin-bottom:8px">`;
+  pastVoteHtml += `<input id="pvNick" class="fi" placeholder="닉네임 입력 (비우면 그날 요약)" autocomplete="off" style="flex:1;min-width:0;padding:9px 12px;font-size:13px" onkeydown="if(event.key==='Enter')queryPastVoteLinks()">`;
+  pastVoteHtml += `<button onclick="queryPastVoteLinks()" style="padding:9px 16px;background:var(--accent);color:white;border:none;border-radius:10px;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer">조회</button>`;
+  pastVoteHtml += `</div>`;
+  pastVoteHtml += `<div id="pvResult"></div>`;
+
   mb.innerHTML = `<div style="padding-bottom:60px">
     <div style="margin-bottom:10px;background:white;border-radius:14px;padding:12px 14px">
       <div style="font-size:13px;font-weight:800;color:var(--text2);margin-bottom:6px">📲 앱 업데이트</div>
@@ -12102,6 +12163,7 @@ async function loadSettings(){
       <button onclick="migrateNickFull()" style="width:100%;padding:10px;background:linear-gradient(135deg,#5b7cc2,#7C9CDB);color:white;border:none;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer">🔁 백업 후 닉네임 이관</button>
     </div>
     ${settingAccordion('auto','🤖 자동화',autoHtml)}
+    ${settingAccordion('pastvote','🔗 과거 투표 링크·시간 조회',pastVoteHtml)}
   </div>`;
 }
 
@@ -12176,6 +12238,132 @@ async function searchDeletedVotes(){
   }
 }
 
+
+// ══════════════════════════════════════════════
+// ── 🔗 과거 투표 링크·시간 조회 (관리자 전용, 누를 때만 그 하루치 조회) ──
+//   · 평소(접힘)에는 아무 데이터도 읽지 않는다(용량 0).
+//   · 조회를 누르면 dbGetVotesForDate(date) — 최근이면 votes, 35일 이전이면 votesArchive에서
+//     createdAt 키 범위로 '딱 그 하루치'만 읽는다.
+// ══════════════════════════════════════════════
+function _pvFmtTimeKST(ts){
+  try{
+    const n=Number(ts);
+    if(!n) return '';
+    return new Date(n + 9*3600000).toISOString().slice(11,19);   // 한국 시간 HH:MM:SS
+  }catch(e){ return ''; }
+}
+function _pvVoteDateStr(v){
+  try{
+    const t=(typeof getTitleDate==='function' ? getTitleDate(v) : '') || v?.date || '';
+    return t;
+  }catch(e){ return (v&&v.date)||''; }
+}
+async function queryPastVoteLinks(){
+  if(CU?.role!=='admin'){ showToast('관리자 전용'); return; }
+  const dateStr = (document.getElementById('pvDate')?.value||'').trim();
+  const nickRaw = (document.getElementById('pvNick')?.value||'').trim();
+  const out = document.getElementById('pvResult');
+  if(!out) return;
+  if(!dateStr){ showToast('날짜를 선택하세요'); return; }
+  out.innerHTML = `<div style="padding:14px;text-align:center;color:var(--text3);font-size:12px">📥 ${escH(dateStr)} 하루치 투표 불러오는 중...</div>`;
+  try{
+    const src = _votesSrcForDate(dateStr);
+    const all = await dbGetVotesForDate(dateStr) || {};
+    // 그 하루치에 속하는 투표만 (투표 날짜(date) 또는 제목 날짜가 선택한 날짜와 같은 것)
+    const votes = Object.entries(all).filter(([vid,v])=> v && !v.deleted && (v.date===dateStr || _pvVoteDateStr(v)===dateStr));
+    votes.sort((a,b)=> (a[1].createdAt||0)-(b[1].createdAt||0));
+    const srcBadge = src==='votesArchive'
+      ? `<span style="display:inline-block;white-space:nowrap;font-size:10px;font-weight:700;color:var(--text3);background:var(--border);border-radius:6px;padding:1px 5px">🗄️ 아카이브</span>`
+      : `<span style="display:inline-block;white-space:nowrap;font-size:10px;font-weight:700;color:var(--text3);background:var(--border);border-radius:6px;padding:1px 5px">최근 투표</span>`;
+    if(votes.length===0){
+      out.innerHTML = `<div style="padding:14px;text-align:center;color:var(--text3);font-size:13px;word-break:keep-all">${escH(dateStr)} 날짜의 투표가 없어요.<div style="font-size:11px;margin-top:6px">${srcBadge}</div></div>`;
+      return;
+    }
+    const gName = gid => (groups[gid]?.name || gid || '');
+
+    // 닉네임을 비우면 그날 투표 요약 + 닉네임 입력 안내
+    if(!nickRaw){
+      let h = `<div style="font-size:11px;color:var(--text3);margin-bottom:8px;line-height:1.55;word-break:keep-all">📅 ${escH(dateStr)} 투표 ${votes.length}개 ${srcBadge}<br>닉네임을 입력하면 해당 사원의 선택·응답 시간·링크를 자세히 보여줘요.</div>`;
+      votes.forEach(([vid,v])=>{
+        const rc = Object.keys(v.responses||{}).length;
+        const lc = Object.values(v.links||{}).filter(L=>L && L.url).length;
+        h += `<div style="background:var(--surface2);border-radius:10px;padding:9px 12px;margin-bottom:6px;display:flex;align-items:center;gap:8px">`;
+        h += `<span style="font-size:11px;font-weight:800;color:var(--accent);flex-shrink:0">${escH(gName(v.group))}</span>`;
+        h += `<span style="font-size:12px;font-weight:700;flex:1;min-width:0;word-break:keep-all">${escH(v.title||'(제목없음)')}</span>`;
+        h += `<span style="font-size:11px;color:var(--text3);white-space:nowrap">응답 ${rc} · 링크 ${lc}</span>`;
+        h += `</div>`;
+      });
+      out.innerHTML = h;
+      return;
+    }
+
+    // 닉네임 일치: 정확 일치 우선, 없으면 부분 일치
+    const q = nickRaw.toLowerCase();
+    const baseKey = k => String(k||'').replace(/_[12]$/,'');
+    const hits = [];
+    votes.forEach(([vid,v])=>{
+      const resp = v.responses||{}, rt = v.responseTimes||{}, links = v.links||{};
+      // 응답(선택) 매칭
+      let rk = Object.keys(resp).filter(k=> k===nickRaw || baseKey(k)===nickRaw);
+      if(!rk.length) rk = Object.keys(resp).filter(k=> String(k).toLowerCase().includes(q));
+      // 링크 매칭 (키 또는 저장된 nick 필드)
+      let lk = Object.entries(links).filter(([k,L])=>{
+        if(!L || !L.url) return false;
+        return baseKey(k)===nickRaw || String(L.nick||'')===nickRaw;
+      });
+      if(!lk.length) lk = Object.entries(links).filter(([k,L])=>{
+        if(!L || !L.url) return false;
+        return baseKey(k).toLowerCase().includes(q) || String(L.nick||'').toLowerCase().includes(q);
+      });
+      if(!rk.length && !lk.length) return;
+      hits.push({vid, v, rk, lk, rt});
+    });
+
+    if(hits.length===0){
+      out.innerHTML = `<div style="padding:14px;text-align:center;color:var(--text3);font-size:13px;word-break:keep-all">"${escH(nickRaw)}" 님이 ${escH(dateStr)} 투표 ${votes.length}개에 남긴 응답·링크가 없어요.<div style="font-size:11px;margin-top:6px">${srcBadge}</div></div>`;
+      return;
+    }
+
+    let h = `<div style="font-size:11px;color:var(--text3);margin-bottom:8px;line-height:1.55;word-break:keep-all">🔎 ${escH(dateStr)} · "<b>${escH(nickRaw)}</b>" · 투표 ${votes.length}개 중 ${hits.length}개에서 발견 ${srcBadge}</div>`;
+    hits.forEach(hit=>{
+      const v = hit.v;
+      h += `<div style="background:var(--surface2);border-radius:12px;padding:10px 12px;margin-bottom:8px">`;
+      h += `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">`;
+      h += `<span style="font-size:11px;font-weight:800;color:var(--accent)">${escH(gName(v.group))}</span>`;
+      h += `<span style="font-size:13px;font-weight:800;word-break:keep-all">${escH(v.title||'(제목없음)')}</span>`;
+      if(v.time) h += `<span style="font-size:10px;color:var(--text3)">${escH(v.time)}</span>`;
+      h += `</div>`;
+      // 선택한 옵션 + 응답 시간
+      hit.rk.forEach(k=>{
+        const idx = v.responses[k];
+        const opt = (Array.isArray(v.options) && v.responses[k]!==undefined) ? (v.options[idx]||'') : '';
+        const t = _pvFmtTimeKST(hit.rt[k]);
+        h += `<div style="font-size:12px;padding:5px 0;border-top:1px dashed var(--border);line-height:1.5;word-break:keep-all">`;
+        h += `<span style="font-weight:800">${escH(k)}</span>`;
+        if(k!==nickRaw) h += ` <span style="font-size:10px;color:var(--text3)">(부분 일치)</span>`;
+        h += ` · 선택: <b>${escH(opt||'—')}</b>`;
+        h += `<span style="color:var(--text3)"> · 응답 ${t ? `<b>${t}</b>` : '시간 기록 없음'}</span>`;
+        h += `</div>`;
+      });
+      // 제출한 링크들 (클릭 가능) + 링크 시간
+      hit.lk.sort((a,b)=> (a[1].time||0)-(b[1].time||0)).forEach(([k,L])=>{
+        const t = _pvFmtTimeKST(L.time);
+        const shownNick = L.nick || baseKey(k);
+        const typeBadge = L.type==='tupide' ? ' · 투피드' : L.type==='leave' ? ' · 연차' : L.type==='bonus' ? ' · 열정페이' : '';
+        h += `<div style="font-size:12px;padding:5px 0;border-top:1px dashed var(--border);line-height:1.5">`;
+        h += `<div style="word-break:keep-all"><span style="font-weight:800">${escH(shownNick)}</span>`;
+        if(shownNick!==nickRaw) h += ` <span style="font-size:10px;color:var(--text3)">(부분 일치)</span>`;
+        h += `<span style="color:var(--text3)"> · 링크 ${t ? `<b>${t}</b>` : '시간 기록 없음'}${typeBadge}</span></div>`;
+        h += `<a href="${escH(L.url)}" target="_blank" rel="noopener" style="display:block;font-size:11px;color:var(--accent);word-break:break-all;margin-top:2px">${escH(L.url)}</a>`;
+        h += `</div>`;
+      });
+      h += `</div>`;
+    });
+    out.innerHTML = h;
+  }catch(e){
+    out.innerHTML = `<div style="padding:10px;color:red;font-size:12px">오류: ${escH(e.message)}</div>`;
+  }
+}
 
 async function setLeaveQuota(groupName, val){
   const n = parseInt(val,10);
