@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#FFF8F0">
 <meta name="format-detection" content="telephone=no">
-<title>🤝 맞팔방 선팔 체크리스트 · 떠리원 31</title>
+<title>🤝 맞팔방 선팔·맞팔 체크리스트 · 떠리원 31</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
@@ -26,7 +26,7 @@
   --text:#3A2620;--text2:#8C6759;--text3:#BFA397;
   --accent:#F2846E;--accent-d:#E8705A;--accent2:#F9B49F;--peach:#FFF1E4;--cream:#FFF8F0;
   --green:#5DB88A;--green-bg:#EAF6EF;--green-line:#BFE3CF;--green-d:#2F8B5C;
-  --red:#E8664F;--hair:#F6EADD;--line:#EFDFCF;
+  --red:#E8664F;--red-d:#C4432F;--red-bg:#FFF0EC;--red-line:#F4C0B4;--hair:#F6EADD;--line:#EFDFCF;
   --shadow:0 3px 14px rgba(180,115,85,0.06);--shadow2:0 12px 30px rgba(170,112,80,0.18);
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
@@ -72,6 +72,34 @@ input,textarea{word-break:normal;}
 .fi.search{padding-left:36px;}
 textarea.fi.ta{min-height:108px;line-height:1.55;font-size:14px;resize:vertical;}
 .me-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.login-tip{margin-top:10px;font-size:10.5px;font-weight:600;color:var(--text3);line-height:1.5;text-align:center;word-break:keep-all;}
+#loginBtn{margin-top:12px;}
+
+/* ─────────── 로그인 후 프로필 pill ─────────── */
+.pill-card{padding:12px 13px 12px;}
+.me-pill-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.me-pill{display:inline-flex;align-items:center;gap:4px;min-width:0;height:34px;padding:0 12px;border-radius:999px;background:#FFF1E4;border:1px solid #F6DCC8;font-size:12.5px;font-weight:800;color:#8A4E38;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.me-pill b{font-weight:900;color:#6B3B2B;overflow:hidden;text-overflow:ellipsis;}
+.me-pill span{font-weight:700;color:#C4674F;overflow:hidden;text-overflow:ellipsis;}
+.save-stat{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;white-space:nowrap;flex:0 0 auto;}
+.save-stat::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);}
+.save-stat.saved{color:var(--green-d);}
+.save-stat.dirty{color:#B0764F;}
+.save-stat.dirty::before{background:#E7A35C;}
+.save-stat.saving{color:#B0764F;}
+.save-stat.saving::before{background:#E7A35C;animation:pulseDot .9s infinite;}
+.save-stat.error{color:var(--red-d);}
+.save-stat.error::before{background:var(--red);}
+@keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.25}}
+.me-pill-btns{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap;}
+
+/* ─────────── 메인 탭 (신입 선팔 / 기존 사원 맞팔) ─────────── */
+.seg{display:flex;gap:6px;background:#FFF1E4;border:1px solid #F6E4D5;border-radius:15px;padding:4px;}
+.seg-btn{flex:1;min-height:38px;border-radius:11px;border:none;background:none;font-size:12.5px;font-weight:800;color:#B0764F;letter-spacing:-0.2px;padding:0 4px;}
+.seg-btn span{font-size:10.5px;font-weight:800;opacity:.75;margin-left:2px;}
+.seg-btn.on{background:#fff;color:#C4573F;box-shadow:0 2px 8px rgba(180,115,85,.14);}
+.main-seg{margin-top:12px;}
+.main-seg .seg-btn{min-height:42px;font-size:13.5px;}
 
 /* ─────────── 진행률 ─────────── */
 .prog-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;}
@@ -79,7 +107,7 @@ textarea.fi.ta{min-height:108px;line-height:1.55;font-size:14px;resize:vertical;
 .prog-num{font-size:12.5px;font-weight:700;color:var(--text2);}
 .prog-num b{font-size:18px;font-weight:900;color:var(--accent-d);}
 .prog-bar{height:11px;border-radius:999px;background:#FFF1E4;border:1px solid #F7E4D5;margin-top:10px;overflow:hidden;}
-#progFill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#F9B49F,#E8705A);transition:width .25s ease;}
+#progFill,#fbFill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#F9B49F,#E8705A);transition:width .25s ease;}
 .pills{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap;}
 .pill{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 13px;border-radius:999px;background:#FFF6EE;border:1px solid #F6E4D5;font-size:12px;font-weight:700;color:#B0764F;white-space:nowrap;transition:background .15s,color .15s,border-color .15s;}
 .pill span{font-size:11px;font-weight:800;opacity:.72;}
@@ -88,10 +116,14 @@ textarea.fi.ta{min-height:108px;line-height:1.55;font-size:14px;resize:vertical;
 .search-wrap>span{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:13px;opacity:.65;pointer-events:none;}
 .search-wrap .fi{margin:0;}
 .sync{margin-top:9px;font-size:10.5px;font-weight:600;color:var(--text3);min-height:14px;}
+.link-btn{background:none;border:none;font-size:10.5px;font-weight:800;color:#B0764F;padding:4px 2px;text-decoration:underline;text-underline-offset:2px;white-space:nowrap;}
+.fb-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;}
+.fb-sum-card .pills{margin-top:0;}
+#fbPills{margin-top:12px;}
 
 /* ─────────── 명단 ─────────── */
 .list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:18px 4px 8px;font-size:12.5px;font-weight:900;color:var(--text);letter-spacing:-0.2px;}
-.list-head .lh-s{font-size:10.5px;font-weight:600;color:var(--text3);}
+.list-head .lh-s{font-size:10.5px;font-weight:600;color:var(--text3);text-align:right;}
 .list{display:flex;flex-direction:column;gap:8px;}
 .row{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:17px;box-shadow:var(--shadow);padding:10px 12px 10px 10px;transition:background .15s,border-color .15s;}
 .row.done{background:#FFF9F4;border-color:#F5DDCB;}
@@ -105,6 +137,8 @@ textarea.fi.ta{min-height:108px;line-height:1.55;font-size:14px;resize:vertical;
 .nick.mono{color:#C4674F;}
 .row.done .nick{color:#8A5A47;}
 .tag{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;background:#FFF1E4;border:1px solid #F7E1CE;font-size:9.5px;font-weight:800;color:#B0764F;white-space:nowrap;letter-spacing:-0.1px;}
+.tag.newbie{background:#FFE9E2;border-color:#F6C9BC;color:#C4573F;}
+.tag.existing{background:#FFF1E4;border-color:#F7E1CE;color:#B0764F;}
 .row-s{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;min-width:0;}
 .hd{font-size:12px;font-weight:700;color:#C4674F;overflow-wrap:anywhere;}
 .vis-lbl,.done-lbl{font-size:10px;font-weight:800;white-space:nowrap;}
@@ -112,6 +146,19 @@ textarea.fi.ta{min-height:108px;line-height:1.55;font-size:14px;resize:vertical;
 .done-lbl{color:var(--green-d);}
 .follow{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 12px;border-radius:999px;background:#FFF1E4;border:1.5px solid #F6DCC8;color:#C4674F;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;flex:0 0 auto;letter-spacing:-0.2px;}
 .follow:active{background:#FFE5D3;}
+
+/* ─────────── 기존 사원 맞팔 카드 ─────────── */
+.fb-card{background:var(--surface);border:1px solid var(--border);border-radius:17px;box-shadow:var(--shadow);padding:11px 12px 11px 13px;transition:background .15s,border-color .15s;}
+.fb-card.done{background:#F6FBF8;border-color:#CDE8D9;}
+.fb-top{min-width:0;}
+.fb-who{min-width:0;}
+.fb-acts{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap;}
+.fb-btn{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 10px;border-radius:999px;border:1.5px solid #F4DAC6;background:#FFF6EE;color:#B0603F;font-size:11.5px;font-weight:800;letter-spacing:-0.2px;white-space:nowrap;flex:1 1 auto;text-decoration:none;}
+.fb-btn.link{flex:0 1 auto;color:#C4674F;}
+.fb-btn.fb.on{background:var(--green-bg);border-color:var(--green-line);color:var(--green-d);}
+.fb-btn.rep{flex:1 1 42%;background:#FFF7F5;border-color:#F5D3CA;color:#C4573F;}
+.fb-btn.rep.reported{background:var(--red-bg);border-color:var(--red-line);color:var(--red-d);border-style:dashed;}
+.fb-btn:active{transform:scale(.985);}
 
 .empty{text-align:center;font-size:12.5px;font-weight:600;color:var(--text2);line-height:1.7;padding:26px 16px;word-break:keep-all;}
 .empty .em{display:block;font-size:24px;line-height:1;margin-bottom:8px;}
@@ -150,17 +197,23 @@ textarea.fi.ta{min-height:108px;line-height:1.55;font-size:14px;resize:vertical;
 .toast.show{opacity:1;transform:translate(-50%,0);}
 body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
 
-/* ─────────── 잠금 모달 ─────────── */
+/* ─────────── 모달 (잠금 · 누락 신고) ─────────── */
 .ov{position:fixed;inset:0;z-index:300;background:rgba(58,38,32,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:22px;}
 .lock-card{width:100%;max-width:340px;background:#fff;border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow2);padding:22px 18px 18px;}
 .lock-t{font-size:16px;font-weight:900;color:var(--text);letter-spacing:-0.4px;}
-.lock-s{font-size:12px;font-weight:600;color:var(--text2);margin-top:5px;line-height:1.5;}
+.lock-s{font-size:12px;font-weight:600;color:var(--text2);margin-top:5px;line-height:1.5;overflow-wrap:anywhere;}
 .lock-label{display:block;font-size:12px;font-weight:800;color:var(--text2);margin:16px 0 7px;}
-.lock-err{min-height:16px;margin-top:7px;font-size:11px;font-weight:700;color:var(--red);}
+.lock-err{min-height:16px;margin-top:7px;font-size:11px;font-weight:700;color:var(--red-d);}
 .lock-btn{width:100%;padding:14px;border:none;border-radius:14px;font-size:15px;font-weight:800;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;box-shadow:0 4px 16px rgba(226,112,90,.28);margin-top:4px;}
+.lock-btn:disabled{opacity:.6;}
 .lock-cancel{width:100%;padding:12px;border:none;background:none;font-size:12px;font-weight:700;color:var(--text2);margin-top:4px;}
 .shake{animation:shake .32s;}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.memo-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;}
+.memo-chip{display:inline-flex;align-items:center;height:32px;padding:0 11px;border-radius:999px;background:#FFF6EE;border:1.5px solid #F4DAC6;font-size:11.5px;font-weight:800;color:#B0603F;white-space:nowrap;}
+.memo-chip.on{background:#FFE9E2;border-color:#F0B4A4;color:#C4432F;}
+.report-card .fi{margin-top:9px;font-size:14px;}
+.report-card .lock-btn{margin-top:12px;}
 
 /* ─────────── 인사팀 관리 페이지 ─────────── */
 .admin-page{position:fixed;inset:0;z-index:100;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(44px + env(safe-area-inset-bottom, 0px));
@@ -169,17 +222,19 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
 .admin-title{font-size:14px;font-weight:900;color:var(--text);letter-spacing:-0.3px;white-space:nowrap;}
 .ad-btn{background:none;border:none;font-size:11.5px;font-weight:800;color:#B0764F;padding:6px 5px;white-space:nowrap;}
 .admin-wrap{max-width:720px;margin:0 auto;padding:12px 14px 0;}
-.seg{display:flex;gap:6px;background:#FFF1E4;border:1px solid #F6E4D5;border-radius:15px;padding:4px;}
-.seg-btn{flex:1;min-height:38px;border-radius:11px;border:none;background:none;font-size:12.5px;font-weight:800;color:#B0764F;letter-spacing:-0.2px;}
-.seg-btn span{font-size:10.5px;font-weight:800;opacity:.75;margin-left:2px;}
-.seg-btn.on{background:#fff;color:#C4573F;box-shadow:0 2px 8px rgba(180,115,85,.14);}
+.seg.four{gap:4px;}
+.seg.four .seg-btn{font-size:10.8px;padding:0 2px;min-height:40px;letter-spacing:-0.3px;white-space:nowrap;}
+.seg.four .seg-btn span{font-size:9.5px;margin-left:1px;}
 .toolbar{display:flex;gap:8px;margin-top:12px;align-items:center;}
 .toolbar .search-wrap{flex:1;margin-top:0;}
 .btn-ghost{height:44px;padding:0 12px;border-radius:13px;background:#fff;border:1.5px solid var(--border);font-size:11.5px;font-weight:800;color:#B0764F;white-space:nowrap;flex:0 0 auto;}
 .btn-main{width:100%;min-height:46px;border:none;padding:0 12px;border-radius:13px;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;font-size:14px;font-weight:800;letter-spacing:-0.2px;box-shadow:0 4px 12px rgba(226,112,90,.24);}
 .btn-line{width:100%;min-height:46px;border-radius:13px;background:#fff;border:1.5px solid #F1D2BF;color:#B5543C;font-size:13.5px;font-weight:800;letter-spacing:-0.2px;padding:0 10px;}
 .btn-line.sm{width:auto;min-height:32px;padding:0 11px;font-size:10.5px;border-radius:999px;white-space:nowrap;}
+.btn-line.danger{background:#FFF7F5;border-color:#F3C4BA;color:var(--red-d);}
+.btn-line:disabled{opacity:.55;}
 .sub-sum{margin-top:10px;font-size:11px;font-weight:700;color:var(--text2);line-height:1.5;min-height:15px;}
+.sub-tools{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;}
 .sub-card{display:flex;align-items:flex-start;gap:8px;background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:12px 12px 12px 14px;margin-top:8px;}
 .sub-main{flex:1;min-width:0;}
 .sub-name{font-size:13.5px;font-weight:800;color:var(--text);word-break:keep-all;overflow-wrap:anywhere;}
@@ -187,9 +242,12 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
 .sub-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:10.5px;font-weight:700;color:var(--text2);}
 .badge{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap;}
 .badge.green{background:var(--green-bg);border:1px solid var(--green-line);color:var(--green-d);}
+.badge.red{background:var(--red-bg);border:1px solid var(--red-line);color:var(--red-d);}
 .del-btn{flex:0 0 auto;width:34px;height:34px;border-radius:11px;border:1px solid #F3DDD3;background:#FFF6F1;font-size:13px;color:#C4674F;display:flex;align-items:center;justify-content:center;padding:0;}
+.del-btn.sm{width:28px;height:28px;border-radius:9px;font-size:12px;}
 .bulk-preview{margin-top:8px;font-size:11.5px;font-weight:700;color:#B0764F;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;}
 .bulk-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+.bulk-btns.stack{grid-template-columns:1fr;}
 .grid3{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
 .grid3 .span2{grid-column:1 / -1;}
 #singleAddBtn{margin-top:10px;}
@@ -202,12 +260,43 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
 .r-nick{font-size:13px;font-weight:800;color:var(--text);word-break:keep-all;overflow-wrap:anywhere;}
 .r-hd{font-size:11px;font-weight:700;color:#C4674F;overflow-wrap:anywhere;margin-top:1px;}
 
+/* 진행 중 보기 */
+.prog-box{margin-top:8px;}
+.prog-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:10px 12px;margin-top:7px;}
+.prog-item-main{min-width:0;}
+.prog-item-name{font-size:12.5px;font-weight:800;color:var(--text);overflow-wrap:anywhere;}
+.prog-item-name .hd{font-size:11px;margin-left:3px;}
+.prog-item-meta{margin-top:4px;font-size:10px;font-weight:700;color:var(--text2);display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+
+/* 누락 신고 집계 */
+.rep-group{background:#fff;border:1px solid var(--border);border-radius:17px;box-shadow:var(--shadow);padding:12px 12px 12px 14px;margin-top:9px;}
+.rep-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.rep-who{min-width:0;font-size:13.5px;font-weight:800;color:var(--text);overflow-wrap:anywhere;}
+.rep-who .hd{font-size:12px;margin-left:3px;}
+.rep-badges{display:flex;align-items:center;gap:5px;flex-wrap:wrap;flex:0 0 auto;}
+.rep-count{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:var(--red-bg);border:1px solid var(--red-line);color:var(--red-d);font-size:10.5px;font-weight:900;white-space:nowrap;}
+.rep-items{margin-top:8px;border-top:1px dashed var(--hair);}
+.rep-item{display:flex;align-items:center;gap:8px;padding:9px 0 8px;border-bottom:1px solid var(--hair);}
+.rep-item:last-child{border-bottom:none;}
+.rep-item-main{flex:1;min-width:0;}
+.rep-reporter{font-size:12px;font-weight:800;color:var(--text);overflow-wrap:anywhere;}
+.rep-reporter .hd{font-size:11px;margin-left:3px;}
+.rep-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;}
+.memo-badge{display:inline-flex;align-items:center;min-height:20px;padding:2px 8px;border-radius:8px;background:#FFF4E4;border:1px solid #F6DFC4;font-size:10px;font-weight:800;color:#A2602F;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;}
+.rep-time{font-size:10px;font-weight:700;color:var(--text3);}
+.rep-foot{margin-top:9px;}
+
+@media (max-width:360px){
+  .seg.four{display:grid;grid-template-columns:1fr 1fr;}
+}
 @media (max-width:340px){
   .me-grid{grid-template-columns:1fr;}
   .grid3{grid-template-columns:1fr;}
   .bulk-btns{grid-template-columns:1fr;}
   .row{grid-template-columns:42px minmax(0,1fr) auto;gap:8px;padding-right:9px;}
   .follow{padding:0 9px;}
+  .fb-btn{font-size:10.8px;padding:0 8px;}
+  .main-seg .seg-btn{font-size:12.5px;}
 }
 </style>
 </head>
@@ -226,58 +315,110 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
   <main class="wrap">
     <header class="hero">
       <div class="hero-eyebrow">(주) 떠리원</div>
-      <h1 class="hero-h">맞팔방 선팔 체크리스트 <span class="em">🤝</span></h1>
-      <p class="hero-note">기존 사원 전체 선팔 후 제출하면 DM용 문구가 복사돼요</p>
+      <h1 class="hero-h">맞팔방 선팔·맞팔 체크리스트 <span class="em">🤝</span></h1>
+      <p class="hero-note">닉네임·@아이디로 이어서 체크 · 신입은 선팔, 기존 사원은 이번 주 신입 맞팔까지</p>
     </header>
 
-    <!-- 내 정보 -->
-    <section class="card" id="meCard">
+    <!-- 간편 로그인 -->
+    <section class="card" id="loginCard">
       <div class="card-head">
-        <div class="ch-t">🙋 내 정보</div>
-        <div class="ch-s" id="meSaved">자동 저장돼요</div>
+        <div class="ch-t">🙋 간편 로그인</div>
+        <div class="ch-s">비밀번호 없어요</div>
       </div>
       <div class="me-grid">
         <label class="fl"><span>닉네임</span>
-          <input class="fi" id="meNick" placeholder="예) 김월루" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <input class="fi" id="loginNick" placeholder="예) 김월루" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         </label>
-        <label class="fl"><span>인스타 아이디 <b class="opt">(@ 제외)</b></span>
-          <input class="fi" id="meHandle" placeholder="예) lovely_my_woo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <label class="fl"><span>인스타 아이디 <b class="opt">(@ 포함)</b></span>
+          <input class="fi" id="loginHandle" placeholder="예) @lovely_my_woo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         </label>
       </div>
+      <button type="button" class="btn-main" id="loginBtn">시작 / 이어하기</button>
+      <div class="login-tip">카톡·사파리·다른 폰에서도 같은 @아이디로 이어할 수 있어요</div>
     </section>
 
-    <!-- 제출 완료 카드 -->
-    <section id="doneCard" class="done-card" hidden></section>
-
-    <!-- 진행률 -->
-    <section class="card" id="progressCard" hidden>
-      <div class="prog-top">
-        <div class="prog-title">진행률</div>
-        <div class="prog-num"><b id="progDone">0</b> / <span id="progTotal">0</span>명 완료 · <span id="progPct">0%</span></div>
+    <!-- 로그인 후 프로필 pill -->
+    <section class="card pill-card" id="mePillCard" hidden>
+      <div class="me-pill-row">
+        <div class="me-pill">👤 <b id="pillNick">닉네임</b> <span id="pillHandle">@handle</span></div>
+        <span class="save-stat saved" id="saveStat">저장됨</span>
       </div>
-      <div class="prog-bar"><div id="progFill"></div></div>
-      <div class="pills" id="filterPills">
-        <button type="button" class="pill on" data-f="all">전체 <span id="cntAll">0</span></button>
-        <button type="button" class="pill" data-f="todo">안 한 사람 <span id="cntTodo">0</span></button>
-        <button type="button" class="pill" data-f="done">완료 <span id="cntDone">0</span></button>
+      <div class="me-pill-btns">
+        <button type="button" class="btn-line sm" id="saveNowBtn">💾 중간 저장</button>
+        <button type="button" class="btn-line sm" id="switchBtn">바꾸기</button>
       </div>
-      <div class="search-wrap">
-        <span>🔍</span>
-        <input id="searchInput" class="fi search" placeholder="닉네임·아이디 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-      </div>
-      <div class="sync" id="syncInfo"></div>
+      <div class="login-tip">카톡·사파리·다른 폰에서도 같은 @아이디로 이어할 수 있어요</div>
     </section>
 
-    <!-- 명단 -->
-    <div class="list-head" id="listHead" hidden>
-      <div>선팔할 기존 사원<span id="listCount"></span></div>
-      <div class="lh-s">팔로우 → 누르면 방문함 표시</div>
+    <!-- 메인 탭 -->
+    <div class="seg main-seg" id="mainTabs" hidden>
+      <button type="button" class="seg-btn on" data-mtab="newbie">신입 선팔</button>
+      <button type="button" class="seg-btn" data-mtab="followback">기존 사원 맞팔</button>
     </div>
-    <div id="list" class="list"></div>
-    <div id="stateCard" class="card empty" hidden></div>
+
+    <!-- 탭 1: 신입 선팔 -->
+    <section id="tabNewbie" hidden>
+      <section id="doneCard" class="done-card" hidden></section>
+
+      <section class="card" id="progressCard" hidden>
+        <div class="prog-top">
+          <div class="prog-title">선팔 진행률</div>
+          <div class="prog-num"><b id="progDone">0</b> / <span id="progTotal">0</span>명 완료 · <span id="progPct">0%</span></div>
+        </div>
+        <div class="prog-bar"><div id="progFill"></div></div>
+        <div class="pills" id="filterPills">
+          <button type="button" class="pill on" data-f="all">전체 <span id="cntAll">0</span></button>
+          <button type="button" class="pill" data-f="todo">안 한 사람 <span id="cntTodo">0</span></button>
+          <button type="button" class="pill" data-f="done">완료 <span id="cntDone">0</span></button>
+        </div>
+        <div class="search-wrap">
+          <span>🔍</span>
+          <input id="searchInput" class="fi search" placeholder="닉네임·아이디 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="sync" id="syncInfo"></div>
+      </section>
+
+      <div class="list-head" id="listHead" hidden>
+        <div>선팔할 기존 사원<span id="listCount"></span></div>
+        <div class="lh-s">팔로우 → 누르면 방문함 표시</div>
+      </div>
+      <div id="list" class="list"></div>
+      <div id="stateCard" class="card empty" hidden></div>
+    </section>
+
+    <!-- 탭 2: 기존 사원 맞팔 -->
+    <section id="tabFollowback" hidden>
+      <div class="pills" id="fbPills">
+        <button type="button" class="pill on" data-ff="newbie">이번 주 신입 <span id="fbCntNewbie">0</span></button>
+        <button type="button" class="pill" data-ff="all">전체 사원 <span id="fbCntAll">0</span></button>
+      </div>
+
+      <section class="card" id="fbSumCard" hidden>
+        <div class="prog-top">
+          <div class="prog-title" id="fbTitle">이번 주 신입 맞팔</div>
+          <div class="prog-num">맞팔 <b id="fbDone">0</b> / <span id="fbTotal">0</span>명<span id="fbPct"></span></div>
+        </div>
+        <div class="prog-bar"><div id="fbFill"></div></div>
+        <div class="search-wrap">
+          <span>🔍</span>
+          <input id="fbSearch" class="fi search" placeholder="닉네임·아이디 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="fb-foot">
+          <div class="sync" id="fbSyncInfo"></div>
+          <button type="button" class="link-btn" id="fbReloadBtn">↻ 새로고침</button>
+        </div>
+      </section>
+
+      <div class="list-head" id="fbHead" hidden>
+        <div id="fbHeadTitle">이번 주 신입</div>
+        <div class="lh-s">프로필 → 확인 후 맞팔·누락 체크</div>
+      </div>
+      <div id="fbList" class="list"></div>
+      <div id="fbState" class="card empty" hidden></div>
+    </section>
 
     <div class="foot">
-      떠리원 31 · 맞팔방 선팔 체크리스트<br>
+      떠리원 31 · 맞팔방 선팔·맞팔 체크리스트<br>
       <button type="button" class="admin-link" id="adminLink">🔒 인사팀 관리</button>
     </div>
   </main>
@@ -301,6 +442,23 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
   </div>
 </div>
 
+<!-- 누락 신고 모달 -->
+<div class="ov" id="reportOv" hidden>
+  <div class="lock-card report-card" id="reportCard" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+    <div class="lock-t" id="reportTitle">🚨 선팔 누락 신고</div>
+    <div class="lock-s" id="reportTargetLine"></div>
+    <div class="memo-chips" id="memoChips">
+      <button type="button" class="memo-chip" data-memo="선팔 안 들어옴">선팔 안 들어옴</button>
+      <button type="button" class="memo-chip" data-memo="언팔됨">언팔됨</button>
+      <button type="button" class="memo-chip" data-memo="계정 못 찾음">계정 못 찾음</button>
+    </div>
+    <input class="fi" id="reportMemo" placeholder="메모 (선택 · 짧게)" maxlength="80" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <div class="lock-err" id="reportErr"></div>
+    <button type="button" class="lock-btn" id="reportSendBtn">신고 보내기</button>
+    <button type="button" class="lock-cancel" id="reportCancelBtn">취소</button>
+  </div>
+</div>
+
 <!-- 인사팀 관리 페이지 -->
 <div id="adminPage" class="admin-page" hidden>
   <div class="admin-top">
@@ -313,9 +471,11 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
   </div>
 
   <div class="admin-wrap">
-    <div class="seg" id="adminTabs">
+    <div class="seg four" id="adminTabs">
       <button type="button" class="seg-btn on" data-tab="subs">제출 기록<span id="adminSubCount"></span></button>
-      <button type="button" class="seg-btn" data-tab="roster">명단 관리<span id="adminRosterCount"></span></button>
+      <button type="button" class="seg-btn" data-tab="reports">누락 신고<span id="adminRepCount"></span></button>
+      <button type="button" class="seg-btn" data-tab="newbies">이번 주 신입<span id="adminNbCount"></span></button>
+      <button type="button" class="seg-btn" data-tab="roster">기존 명단<span id="adminRosterCount"></span></button>
     </div>
 
     <!-- 탭 1: 제출 기록 -->
@@ -327,12 +487,86 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
         </div>
         <button type="button" class="btn-ghost" id="subReloadBtn">↻ 새로고침</button>
       </div>
+      <div class="sub-tools">
+        <button type="button" class="btn-line sm" id="progBtn">👀 진행 중 보기</button>
+        <span class="ch-s">누르면 진행 중인 사원을 불러와요</span>
+      </div>
+      <div class="prog-box" id="progBox" hidden></div>
       <div class="sub-sum" id="subSummary"></div>
       <div id="subList"></div>
       <div id="subEmpty" class="card empty" hidden></div>
     </section>
 
-    <!-- 탭 2: 명단 관리 -->
+    <!-- 탭 2: 누락 신고 -->
+    <section id="tabReports" hidden>
+      <div class="pills" id="repPills">
+        <button type="button" class="pill on" data-rf="all">전체 <span id="repCntAll">0</span></button>
+        <button type="button" class="pill" data-rf="newbie">신입 <span id="repCntNewbie">0</span></button>
+        <button type="button" class="pill" data-rf="existing">기존 <span id="repCntExisting">0</span></button>
+      </div>
+      <div class="toolbar">
+        <div class="search-wrap">
+          <span>🔍</span>
+          <input id="repSearch" class="fi search" placeholder="대상·신고자·메모 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <button type="button" class="btn-ghost" id="repReloadBtn">↻</button>
+      </div>
+      <div class="sub-sum" id="repSummary"></div>
+      <div id="repList"></div>
+      <div id="repEmpty" class="card empty" hidden></div>
+    </section>
+
+    <!-- 탭 3: 이번 주 신입 -->
+    <section id="tabNewbies" hidden>
+      <div class="card">
+        <div class="card-head">
+          <div class="ch-t">📥 이번 주 신입 붙여넣기</div>
+          <div class="ch-s">@id · 닉네임 @id · 닉네임, id</div>
+        </div>
+        <textarea id="nbBulkText" class="fi ta" rows="5" placeholder="@id&#10;닉네임 @id&#10;닉네임, id&#10;줄바꿈·쉼표·공백으로 구분해요"></textarea>
+        <div style="margin-top:9px;">
+          <label class="fl"><span>주차/태그 <b class="opt">(선택 · 붙여넣은 모두에게 붙어요)</b></span>
+            <input class="fi" id="nbBulkTag" placeholder="예) 12월 4주차" autocomplete="off">
+          </label>
+        </div>
+        <div class="bulk-preview" id="nbBulkPreview">인식된 인원: 0명</div>
+        <div class="bulk-btns">
+          <button type="button" class="btn-main" id="nbBulkAddBtn">신입 명단에 추가</button>
+          <button type="button" class="btn-line" id="nbBulkReplaceBtn">전체 교체</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="ch-t">⚡ 빠른 작업</div>
+          <div class="ch-s">일요일 승급까지 한 번에</div>
+        </div>
+        <div class="bulk-btns stack">
+          <button type="button" class="btn-line" id="importSubsBtn">➕ 제출자 명단에 불러오기</button>
+          <button type="button" class="btn-line" id="promoteBtn">⬆️ 기존 사원으로 옮기기</button>
+        </div>
+        <div class="sub-sum" id="nbActionHint"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="ch-t">🌱 이번 주 신입 <span class="ch-s" id="nbTotal"></span></div>
+          <button type="button" class="btn-line sm" id="copyNbIdsBtn">📋 신입 아이디 전체 복사</button>
+        </div>
+        <div class="search-wrap">
+          <span>🔍</span>
+          <input id="nbSearch" class="fi search" placeholder="신입 명단에서 닉네임·아이디 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="copy-fb" id="copyFbNewbie" hidden>
+          <input class="fi" id="copyFbNewbieInput" readonly>
+          <div class="copy-fb-hint">복사가 막혀 있어요. 위 문구를 길게 눌러 복사해 주세요.</div>
+        </div>
+        <div id="nbList" class="roster-list"></div>
+        <div id="nbEmpty" class="empty small" hidden></div>
+      </div>
+    </section>
+
+    <!-- 탭 4: 기존 명단 -->
     <section id="tabRoster" hidden>
       <div class="card">
         <div class="card-head">
@@ -397,18 +631,19 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
 'use strict';
 
 /* ══════════════════════════════════════════════
-   떠리원 31 · 맞팔방 선팔 체크리스트 (sunpal.html)
+   떠리원 31 · 맞팔방 선팔·맞팔 체크리스트 v2 (sunpal.html)
    - 기존 index / game / follow / entry 와 완전히 분리된 독립 페이지
    - Firebase RTDB REST(sunpal31)만 사용 (SDK 없음)
-   - 사원 화면: 로컬 저장 체크리스트 → 100% + 내 정보 입력 시 제출 1건 POST
-   - 인사팀 관리(비번 admin1234): 제출 기록 확인·삭제 / 명단 일괄·개별 관리
+   - 간편 로그인(닉네임 + @아이디) → 진행 내역은 /sunpal31/progress/{아이디}
+   - 탭: 신입 선팔(기존 사원 명단) / 기존 사원 맞팔(이번 주 신입 · 전체 사원)
+   - 누락·언팔 신고 → /sunpal31/reports, 인사팀 관리(비번 admin1234): 제출 기록 · 누락 신고 · 이번 주 신입 · 기존 명단
    ══════════════════════════════════════════════ */
 
 const BASE = 'https://threeone-room2-default-rtdb.asia-southeast1.firebasedatabase.app/sunpal31';
 const ADMIN_PW = 'admin1234';
 const OFFICIAL = 'company31.official';
 const LS = {
-  me:'sunpal31_me', checks:'sunpal31_checks', visited:'sunpal31_visited',
+  me:'sunpal31_me', checks:'sunpal31_checks', visited:'sunpal31_visited', fbChecks:'sunpal31_fbChecks',
   startedAt:'sunpal31_startedAt', submitted:'sunpal31_submitted'
 };
 
@@ -418,23 +653,46 @@ const esc = (s) => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','
 
 /* ─────────── 상태 ─────────── */
 let members = { updatedAt:0, list:[] };
-let membersLoaded = false;
-let membersError = false;
+let membersLoaded = false, membersError = false, membersLoading = false;
+let newbies = { updatedAt:0, list:[] };
 let submissions = {};
+let reports = {};
+let extrasLoaded = false, extrasLoading = false, extrasError = false;
+
 let me = { nick:'', handle:'' };
+let loggedIn = false;
+let loginBusy = false;
 let checks = new Set();
 let visited = new Set();
-let filter = 'all';
-let query = '';
-let submitting = false;
+let fbChecks = new Set();
 let submitted = null;
+
+let mainTab = 'newbie';      // 'newbie' | 'followback'
+let fbFilter = 'newbie';     // 'newbie' | 'all'
+let filter = 'all';          // 전체 / 안 한 사람 / 완료 (신입 선팔)
+let query = '';
+let fbQuery = '';
+let submitting = false;
 let lastFetchAt = 0;
 
-let adminTab = 'subs';
+/* 저장 상태 */
+let saveState = 'saved';     // 'saved' | 'dirty' | 'saving' | 'error'
+let saveTimer = null;
+let pendingSave = false;
+let saveRev = 0;
+
+/* 누락 신고 모달 */
+let reportTarget = null;
+let reportBusy = false;
+
+/* 인사팀 관리 */
+let adminTab = 'subs';       // 'subs' | 'reports' | 'newbies' | 'roster'
 let adminSubQ = '';
+let adminRepQ = '', adminRepFilter = 'all';
+let adminNbQ = '';
 let adminRosterQ = '';
-let adminLoaded = false;
-let adminLoading = false;
+let adminLoaded = false, adminLoading = false;
+let progressAll = null, progressLoading = false, progressError = false, progressShown = false;
 
 /* ─────────── 공통 유틸 ─────────── */
 function readLS(key, fallback){
@@ -442,6 +700,7 @@ function readLS(key, fallback){
   catch(e){ return fallback; }
 }
 function writeLS(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+function removeLS(key){ try{ localStorage.removeItem(key); }catch(e){} }
 
 function normalizeHandle(v){
   let s = String(v==null?'':v).trim();
@@ -452,11 +711,12 @@ function normalizeHandle(v){
   s = s.replace(/\/+$/, '');
   s = s.replace(/\/.*$/, '');
   s = s.replace(/\s+/g, '');
-  return s;
+  return s.toLowerCase();
 }
 const hKey = h => String(h||'').toLowerCase();
 const validHandle = h => /^[A-Za-z0-9._]{1,30}$/.test(h);
 function newId(){ return 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7); }
+function isSelf(h){ return !!(me.handle && hKey(h) === hKey(me.handle)); }
 
 function fmtKST(ts, short){
   if(!ts) return '-';
@@ -495,12 +755,26 @@ function loadLocal(){
   checks = new Set(Array.isArray(c) ? c.map(x=>hKey(x)).filter(Boolean) : []);
   const v = readLS(LS.visited, []);
   visited = new Set(Array.isArray(v) ? v.map(x=>hKey(x)).filter(Boolean) : []);
+  const f = readLS(LS.fbChecks, []);
+  fbChecks = new Set(Array.isArray(f) ? f.map(x=>hKey(x)).filter(Boolean) : []);
   const s = readLS(LS.submitted, null);
   submitted = (s && typeof s==='object' && s.submittedAt) ? s : null;
 }
+function persistLocalSets(){
+  writeLS(LS.checks, Array.from(checks));
+  writeLS(LS.visited, Array.from(visited));
+  writeLS(LS.fbChecks, Array.from(fbChecks));
+}
+function clearLocalProgress(){
+  checks = new Set(); visited = new Set(); fbChecks = new Set(); submitted = null;
+  removeLS(LS.checks); removeLS(LS.visited); removeLS(LS.fbChecks); removeLS(LS.startedAt); removeLS(LS.submitted);
+}
+function roster(){
+  return members.list.filter(m => !isSelf(m.handle));
+}
 function pruneLocal(){
   if(!membersLoaded || membersError) return;
-  const valid = new Set(members.list.map(m=>hKey(m.handle)));
+  const valid = new Set(roster().map(m=>hKey(m.handle)));
   const nc = new Set(Array.from(checks).filter(h=>valid.has(h)));
   if(nc.size !== checks.size){ checks = nc; writeLS(LS.checks, Array.from(checks)); }
   const nv = new Set(Array.from(visited).filter(h=>valid.has(h)));
@@ -509,11 +783,76 @@ function pruneLocal(){
 function getStartedAt(){ const n = Number(readLS(LS.startedAt, 0)); return (isFinite(n) && n>0) ? n : 0; }
 function ensureStartedAt(){ if(!getStartedAt()) writeLS(LS.startedAt, Date.now()); }
 
-/* ─────────── 명단 불러오기 ─────────── */
+const setToObj = (set) => { const o = {}; set.forEach(k=>{ o[k] = true; }); return o; };
+
+/* ─────────── 진행 저장 (/sunpal31/progress/{handle}) ─────────── */
+function renderSaveState(){
+  const el = $('#saveStat');
+  if(!el) return;
+  const map = { saved:'저장됨', dirty:'저장 대기', saving:'저장 중…', error:'저장 실패' };
+  el.textContent = map[saveState] || '저장됨';
+  el.className = 'save-stat ' + saveState;
+}
+function scheduleSave(delay){
+  if(!loggedIn || !me.handle || !me.nick) return;
+  pendingSave = true;
+  saveRev++;
+  if(saveState !== 'saving'){ saveState = 'dirty'; renderSaveState(); }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{ flushSave(); }, delay==null ? 2500 : delay);
+}
+function flushSave(){
+  clearTimeout(saveTimer); saveTimer = null;
+  if(!pendingSave) return Promise.resolve(true);
+  return putProgress(false);
+}
+async function putProgress(keepalive){
+  if(!me.handle || !me.nick) return false;
+  const rev = saveRev;
+  pendingSave = false;
+  saveState = 'saving'; renderSaveState();
+  const payload = {
+    nick: me.nick,
+    handle: me.handle,
+    checks: setToObj(checks),
+    visited: setToObj(visited),
+    fbChecks: setToObj(fbChecks),
+    startedAt: getStartedAt() || null,
+    updatedAt: Date.now()
+  };
+  try{
+    const res = await fetch(BASE + '/progress/' + encodeURIComponent(hKey(me.handle)) + '.json', {
+      method:'PUT',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify(payload),
+      keepalive: !!keepalive
+    });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    if(saveRev === rev){
+      saveState = 'saved'; pendingSave = false;
+    }else{
+      // 저장하는 사이에 또 바뀐 게 있으면 다음 저장을 기다려요
+      saveState = 'dirty'; pendingSave = true;
+      if(!saveTimer) saveTimer = setTimeout(()=>{ flushSave(); }, 2500);
+    }
+    renderSaveState();
+    return true;
+  }catch(e){
+    pendingSave = true;
+    saveState = 'error'; renderSaveState();
+    return false;
+  }
+}
+async function manualSave(){
+  const ok = await putProgress(false);
+  toast(ok ? '중간 저장했어요 · 다른 폰에서도 같은 @아이디로 이어돼요 💾' : '저장에 실패했어요. 잠시 후 다시 시도해 주세요 🙏');
+}
+
+/* ─────────── 명단 파싱 ─────────── */
 function parseMembers(data){
   let list = [], updatedAt = 0;
   if(Array.isArray(data)) list = data;
-  else if(data && typeof data==='object'){
+  else if(data && typeof data === 'object'){
     updatedAt = Number(data.updatedAt) || 0;
     if(Array.isArray(data.list)) list = data.list;
     else if(data.list && typeof data.list === 'object') list = Object.values(data.list);
@@ -539,54 +878,122 @@ function parseMembers(data){
   return { updatedAt, list: clean };
 }
 
-async function loadMembers(manual){
+let myProgressSeq = 0;
+async function loadMyProgress(){
+  if(!me.handle) return false;
+  const seq = ++myProgressSeq;
   try{
-    const res = await fetch(BASE + '/members.json', { cache:'no-store' });
+    const res = await fetch(BASE + '/progress/' + encodeURIComponent(hKey(me.handle)) + '.json', { cache:'no-store' });
     if(!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    members = parseMembers(data);
-    membersLoaded = true;
-    membersError = false;
-    pruneLocal();
-    lastFetchAt = Date.now();
+    if(seq !== myProgressSeq) return true;
+    mergeRemoteProgress(data);
+    return true;
   }catch(e){
-    membersLoaded = true;
-    membersError = true;
+    return false;
+  }
+}
+function mergeRemoteProgress(data){
+  if(!data || typeof data !== 'object') return;
+  const keysOf = (o) => (o && typeof o === 'object') ? Object.keys(o).filter(k=>o[k]).map(hKey) : [];
+  const remoteC = new Set(keysOf(data.checks));
+  const remoteV = new Set(keysOf(data.visited));
+  const remoteF = new Set(keysOf(data.fbChecks));
+  let localNew = false;
+  checks.forEach(k=>{ if(!remoteC.has(k)) localNew = true; });
+  visited.forEach(k=>{ if(!remoteV.has(k)) localNew = true; });
+  fbChecks.forEach(k=>{ if(!remoteF.has(k)) localNew = true; });
+  remoteC.forEach(k=>checks.add(k));
+  remoteV.forEach(k=>visited.add(k));
+  remoteF.forEach(k=>fbChecks.add(k));
+  const rs = Number(data.startedAt) || 0;
+  if(rs && (!getStartedAt() || rs < getStartedAt())) writeLS(LS.startedAt, rs);
+  persistLocalSets();
+  if(localNew) scheduleSave(500);
+}
+
+let membersPromise = null;
+function loadMembers(manual){
+  if(membersLoading) return Promise.resolve(false);
+  membersLoading = true;
+  if(!membersLoaded) renderAll();
+  membersPromise = (async function(){
+    try{
+      const res = await fetch(BASE + '/members.json', { cache:'no-store' });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      members = parseMembers(await res.json());
+      membersLoaded = true; membersError = false;
+      pruneLocal();
+      lastFetchAt = Date.now();
+    }catch(e){
+      membersLoaded = true; membersError = true;
+    }
+    membersLoading = false;
+    renderAll();
+    return !membersError;
+  })();
+  return membersPromise;
+}
+
+async function loadExtras(manual){
+  if(extrasLoading) return false;
+  extrasLoading = true; extrasError = false;
+  renderAll();
+  try{
+    const results = await Promise.all([
+      fetch(BASE + '/newbies.json', { cache:'no-store' }),
+      fetch(BASE + '/submissions.json', { cache:'no-store' }),
+      fetch(BASE + '/reports.json', { cache:'no-store' })
+    ]);
+    if(!results[0].ok) throw new Error('newbies HTTP ' + results[0].status);
+    if(!results[1].ok) throw new Error('submissions HTTP ' + results[1].status);
+    if(!results[2].ok) throw new Error('reports HTTP ' + results[2].status);
+    const nData = await results[0].json();
+    const sData = await results[1].json();
+    const rData = await results[2].json();
+    newbies = parseMembers(nData);
+    submissions = (sData && typeof sData === 'object' && !Array.isArray(sData)) ? sData : {};
+    reports = (rData && typeof rData === 'object' && !Array.isArray(rData)) ? rData : {};
+    extrasLoaded = true; extrasLoading = false; extrasError = false;
+    lastFetchAt = Date.now();
+    if(manual) toast('최신 명단을 불러왔어요');
+  }catch(e){
+    extrasLoading = false; extrasError = true;
+    if(manual) toast('불러오지 못했어요. 잠시 후 다시 시도해 주세요');
   }
   renderAll();
-  return !membersError;
+  return !extrasError;
 }
 
 /* ─────────── 계산 ─────────── */
 function stats(){
-  const total = members.list.length;
+  const list = roster();
+  const total = list.length;
   let done = 0;
-  members.list.forEach(m=>{ if(checks.has(hKey(m.handle))) done++; });
+  list.forEach(m=>{ if(checks.has(hKey(m.handle))) done++; });
   return { total, done, todo: total - done, pct: total ? Math.round(done/total*100) : 0 };
 }
 function allDone(){ const s = stats(); return s.total > 0 && s.done === s.total; }
-function meOk(){ return !!(me.nick && me.handle); }
 function isSubmittedState(){
   if(!submitted) return false;
   if(!me.handle || hKey(submitted.handle) !== hKey(me.handle)) return false;
-  if(Number(submitted.totalCount) !== members.list.length) return false;
+  if(Number(submitted.totalCount) !== roster().length) return false;
   return allDone();
 }
 
-/* ─────────── 사원 화면 렌더 ─────────── */
-function renderMe(){
-  const n = $('#meNick'), h = $('#meHandle');
-  if(document.activeElement !== n) n.value = me.nick;
-  if(document.activeElement !== h) h.value = me.handle;
+/* ─────────── 로그인 화면 렌더 ─────────── */
+function renderLoginCard(){
+  const n = $('#loginNick'), h = $('#loginHandle');
+  if(document.activeElement !== n && !n.value && me.nick) n.value = me.nick;
+  if(document.activeElement !== h && !h.value && me.handle) h.value = me.handle;
 }
-let savedTimer = null;
-function flashSaved(){
-  const el = $('#meSaved');
-  el.textContent = '저장됨 ✓';
-  clearTimeout(savedTimer);
-  savedTimer = setTimeout(()=>{ el.textContent = '자동 저장돼요'; }, 1400);
+function renderPill(){
+  $('#pillNick').textContent = me.nick || '닉네임';
+  $('#pillHandle').textContent = '@' + (me.handle || 'handle');
+  renderSaveState();
 }
 
+/* ─────────── 탭 1: 신입 선팔 렌더 ─────────── */
 function renderProgress(){
   const s = stats();
   const card = $('#progressCard');
@@ -607,7 +1014,7 @@ function renderProgress(){
 
 function filteredMembers(){
   const q = query.trim().toLowerCase();
-  return members.list.filter(m=>{
+  return roster().filter(m=>{
     const done = checks.has(hKey(m.handle));
     if(filter === 'todo' && done) return false;
     if(filter === 'done' && !done) return false;
@@ -619,7 +1026,7 @@ function filteredMembers(){
   });
 }
 
-function renderList(){
+function renderNewbieList(){
   const listEl = $('#list');
   const state = $('#stateCard');
   const head = $('#listHead');
@@ -643,10 +1050,10 @@ function renderList(){
     });
     return;
   }
-  if(members.list.length === 0){
+  if(roster().length === 0){
     head.hidden = true;
     state.hidden = false;
-    state.innerHTML = '<span class="em">🌱</span>아직 관리자가 명단을 등록하지 않았어요.<br>잠시 후 다시 확인해 주세요!';
+    state.innerHTML = '<span class="em">🌱</span>아직 선팔할 기존 사원 명단이 없어요.<br>인사팀이 명단을 올리면 여기에 떠요!';
     return;
   }
 
@@ -709,7 +1116,7 @@ function renderDone(){
 
 function renderBottom(){
   const bar = $('#bottomBar'), inner = $('#bbInner');
-  if(!membersLoaded || membersError || members.list.length === 0){
+  if(!loggedIn || mainTab !== 'newbie' || !membersLoaded || membersError || roster().length === 0){
     bar.hidden = true; inner.innerHTML = ''; return;
   }
   bar.hidden = false;
@@ -720,22 +1127,297 @@ function renderBottom(){
   const s = stats();
   if(s.todo > 0){
     inner.innerHTML = '<button type="button" class="bb-btn soft" data-bb="todo">남은 인원 ' + s.todo + '명 <small>(누르면 모아보기)</small> ↑</button>';
-  }else if(!meOk()){
-    inner.innerHTML = '<button type="button" class="bb-btn warn" data-bb="me">위에서 닉네임·아이디를 입력해 주세요 ↑</button>';
   }else{
     inner.innerHTML = '<button type="button" class="bb-btn coral" data-bb="submit"' + (submitting?' disabled':'') + '>' + (submitting?'제출 중…':'🎉 선팔 완료 제출하기') + '</button>';
   }
 }
 
+/* ─────────── 탭 2: 기존 사원 맞팔 계산 ─────────── */
+function submissionList(){
+  return Object.keys(submissions || {}).map(function(k){
+    const v = submissions[k];
+    if(!v || typeof v !== 'object') return null;
+    const handle = normalizeHandle(v.handle || '');
+    if(!handle) return null;
+    return {
+      key: k,
+      nick: String(v.nick || '').trim(),
+      handle: handle,
+      checkedCount: Number(v.checkedCount) || 0,
+      totalCount: Number(v.totalCount) || 0,
+      startedAt: Number(v.startedAt) || 0,
+      submittedAt: Number(v.submittedAt) || 0,
+      listUpdatedAt: Number(v.listUpdatedAt) || 0
+    };
+  }).filter(Boolean);
+}
+
+function reportsArray(){
+  return Object.keys(reports || {}).map(function(k){
+    const r = reports[k];
+    if(!r || typeof r !== 'object') return null;
+    const tHandle = normalizeHandle(r.targetHandle || '');
+    if(!tHandle) return null;
+    return {
+      key: k,
+      type: (r.type === 'newbie') ? 'newbie' : 'existing',
+      targetHandle: tHandle,
+      targetNick: String(r.targetNick || '').trim(),
+      reporterHandle: normalizeHandle(r.reporterHandle || ''),
+      reporterNick: String(r.reporterNick || '').trim(),
+      memo: String(r.memo || '').trim(),
+      createdAt: Number(r.createdAt) || 0
+    };
+  }).filter(Boolean);
+}
+
+function myReportFor(targetHandle){
+  const tk = hKey(targetHandle), mk = hKey(me.handle);
+  if(!mk) return null;
+  const mine = reportsArray().filter(r => hKey(r.targetHandle) === tk && hKey(r.reporterHandle) === mk);
+  mine.sort((a,b)=>b.createdAt - a.createdAt);
+  return mine[0] || null;
+}
+
+function fbNewbies(){
+  const list = [], seen = new Set();
+  const memberKeys = new Set(members.list.map(m=>hKey(m.handle)));
+  const subs = submissionList();
+  const subKeys = new Set(subs.map(s=>hKey(s.handle)));
+  newbies.list.forEach(n=>{
+    const k = hKey(n.handle);
+    if(!k || seen.has(k) || isSelf(n.handle)) return;
+    seen.add(k);
+    list.push({ nick:n.nick, handle:n.handle, tag:n.tag, kind:'newbie', fromSub: subKeys.has(k) });
+  });
+  subs.slice().sort((a,b)=>b.submittedAt - a.submittedAt).forEach(s=>{
+    const k = hKey(s.handle);
+    if(seen.has(k) || memberKeys.has(k) || isSelf(s.handle)) return;
+    seen.add(k);
+    list.push({ nick:s.nick, handle:s.handle, tag:'', kind:'newbie', fromSub: true });
+  });
+  return list;
+}
+function fbAll(){
+  return roster().map(m => ({ nick:m.nick, handle:m.handle, tag:m.tag, kind:'existing', fromSub:false }));
+}
+function fbTargets(){
+  return fbFilter === 'newbie' ? fbNewbies() : fbAll();
+}
+
+/* ─────────── 탭 2 렌더 ─────────── */
+function fbRowHtml(t){
+  const k = hKey(t.handle);
+  const isFb = fbChecks.has(k);
+  const rep = myReportFor(t.handle);
+  const reportLabel = rep ? '신고됨 · 취소' : (t.kind === 'newbie' ? '🚨 선팔 누락' : '🚨 누락·언팔');
+  let badges = '<span class="tag ' + (t.kind === 'newbie' ? 'newbie' : 'existing') + '">' + (t.kind === 'newbie' ? '신입' : '기존') + '</span>';
+  if(t.fromSub) badges += '<span class="badge green">제출완료</span>';
+  if(t.tag) badges += '<span class="tag">' + esc(t.tag) + '</span>';
+
+  let nameLine = t.nick
+    ? '<span class="nick">' + esc(t.nick) + '</span>'
+    : '<span class="nick mono">@' + esc(t.handle) + '</span>';
+
+  let subLine = '';
+  if(t.nick) subLine += '<span class="hd">@' + esc(t.handle) + '</span>';
+  if(isFb) subLine += '<span class="done-lbl">' + (t.nick ? '· 맞팔 완료' : '맞팔 완료') + '</span>';
+  if(rep) subLine += '<span class="vis-lbl">· 내 신고 ' + fmtKST(rep.createdAt, true) + '</span>';
+
+  return '<div class="fb-card' + (isFb ? ' done' : '') + '" data-k="' + esc(k) + '">'
+    + '<div class="fb-top"><div class="fb-who">'
+      + '<div class="row-t">' + nameLine + badges + '</div>'
+      + (subLine ? '<div class="row-s">' + subLine + '</div>' : '')
+    + '</div></div>'
+    + '<div class="fb-acts">'
+      + '<a class="fb-btn link" href="https://www.instagram.com/' + encodeURIComponent(t.handle) + '/" target="_blank" rel="noopener noreferrer">프로필 →</a>'
+      + '<button type="button" class="fb-btn fb' + (isFb ? ' on' : '') + '" data-act="fb" aria-pressed="' + isFb + '">✅ 맞팔 완료</button>'
+      + '<button type="button" class="fb-btn rep' + (rep ? ' reported' : '') + '" data-act="report">' + reportLabel + '</button>'
+    + '</div>'
+  + '</div>';
+}
+
+function renderFollowback(){
+  const listEl = $('#fbList');
+  const state = $('#fbState');
+  const head = $('#fbHead');
+  const sumCard = $('#fbSumCard');
+  const pills = $('#fbPills');
+
+  const nbList = membersLoaded ? fbNewbies() : [];
+  const allList = membersLoaded ? fbAll() : [];
+  $('#fbCntNewbie').textContent = nbList.length;
+  $('#fbCntAll').textContent = allList.length;
+  $$('#fbPills .pill').forEach(p=>p.classList.toggle('on', p.dataset.ff === fbFilter));
+
+  listEl.innerHTML = '';
+  const setState = (html) => { state.hidden = false; state.innerHTML = html; head.hidden = true; sumCard.hidden = true; };
+  const clearState = () => { state.hidden = true; state.innerHTML = ''; };
+
+  if(!membersLoaded){
+    pills.hidden = false;
+    setState('명단을 불러오는 중이에요…');
+    return;
+  }
+  if(membersError && members.list.length === 0){
+    pills.hidden = false;
+    setState('<span class="em">😢</span>명단을 불러오지 못했어요.<br>잠시 후 다시 시도해 주세요.'
+      + '<div style="margin-top:12px;"><button type="button" class="btn-line sm" id="fbRetryMembers">↻ 다시 시도</button></div>');
+    const rb = $('#fbRetryMembers');
+    if(rb) rb.addEventListener('click', ()=>{ membersLoaded = false; membersError = false; renderAll(); loadMembers(true); });
+    return;
+  }
+  if(!extrasLoaded){
+    pills.hidden = false;
+    if(extrasLoading){
+      setState('이번 주 신입 명단을 불러오는 중이에요…');
+    }else if(extrasError){
+      setState('<span class="em">😢</span>신입 명단을 불러오지 못했어요.<br>잠시 후 다시 시도해 주세요.'
+        + '<div style="margin-top:12px;"><button type="button" class="btn-line sm" id="fbRetryExtras">↻ 다시 시도</button></div>');
+      const rb = $('#fbRetryExtras');
+      if(rb) rb.addEventListener('click', ()=>{ extrasError = false; renderAll(); loadExtras(true); });
+    }else{
+      setState('이번 주 신입 명단을 불러오는 중이에요…');
+      loadExtras(false);
+    }
+    return;
+  }
+
+  pills.hidden = false;
+  clearState();
+  const allTargets = fbTargets();
+  const q = fbQuery.trim().toLowerCase();
+  const vis = allTargets.filter(t=>{
+    if(!q) return true;
+    return ((t.nick||'') + ' ' + t.handle + ' ' + (t.tag||'')).toLowerCase().includes(q);
+  });
+
+  const total = allTargets.length;
+  let done = 0;
+  allTargets.forEach(t=>{ if(fbChecks.has(hKey(t.handle))) done++; });
+  const pct = total ? Math.round(done/total*100) : 0;
+
+  sumCard.hidden = false;
+  $('#fbTitle').textContent = fbFilter === 'newbie' ? '이번 주 신입 맞팔' : '전체 사원 맞팔';
+  $('#fbDone').textContent = done;
+  $('#fbTotal').textContent = total;
+  $('#fbPct').textContent = total ? ' · ' + pct + '%' : '';
+  $('#fbFill').style.width = pct + '%';
+
+  const srcUpdated = fbFilter === 'newbie' ? newbies.updatedAt : members.updatedAt;
+  const repCount = reportsArray().length;
+  $('#fbSyncInfo').textContent = (srcUpdated ? '명단 업데이트 ' + fmtKST(srcUpdated, true) + ' KST' : '')
+    + (repCount ? (srcUpdated ? ' · ' : '') + '신고 ' + repCount + '건' : '');
+
+  head.hidden = false;
+  $('#fbHeadTitle').textContent = (fbFilter === 'newbie' ? '이번 주 신입' : '전체 사원') + ' · ' + vis.length + '명';
+
+  if(allTargets.length === 0){
+    head.hidden = true;
+    state.hidden = false;
+    state.innerHTML = fbFilter === 'newbie'
+      ? '<span class="em">🌱</span>아직 이번 주 신입 명단이 없어요.<br>인사팀이 명단을 올리면 여기에 떠요!'
+      : '<span class="em">🌱</span>등록된 기존 사원이 없어요.';
+    return;
+  }
+  if(vis.length === 0){
+    state.hidden = false;
+    state.innerHTML = '<span class="em">🔎</span>조건에 맞는 사원이 없어요.<br>검색어를 지우거나 필터를 <b>전체 사원</b>으로 바꿔 보세요.';
+    return;
+  }
+  listEl.innerHTML = vis.map(fbRowHtml).join('');
+}
+
+/* ─────────── 전체 렌더 ─────────── */
 function renderAll(){
-  const s = stats();
-  if(filter === 'todo' && s.todo === 0) filter = 'all';
-  if(filter === 'done' && s.done === 0) filter = 'all';
-  renderMe();
-  renderProgress();
-  renderDone();
-  renderList();
-  renderBottom();
+  $('#loginCard').hidden = loggedIn;
+  $('#mePillCard').hidden = !loggedIn;
+  $('#mainTabs').hidden = !loggedIn;
+
+  if(!loggedIn){
+    $('#tabNewbie').hidden = true;
+    $('#tabFollowback').hidden = true;
+    $('#bottomBar').hidden = true;
+    $('#doneCard').hidden = true;
+    renderLoginCard();
+    return;
+  }
+
+  renderPill();
+  $$('#mainTabs .seg-btn').forEach(b=>b.classList.toggle('on', b.dataset.mtab === mainTab));
+  $('#tabNewbie').hidden = mainTab !== 'newbie';
+  $('#tabFollowback').hidden = mainTab !== 'followback';
+
+  if(mainTab === 'newbie'){
+    const s = stats();
+    if(filter === 'todo' && s.todo === 0) filter = 'all';
+    if(filter === 'done' && s.done === 0) filter = 'all';
+    renderProgress();
+    renderDone();
+    renderNewbieList();
+    renderBottom();
+  }else{
+    $('#bottomBar').hidden = true;
+    renderFollowback();
+  }
+}
+
+/* ─────────── 로그인 / 계정 전환 ─────────── */
+function enterApp(){
+  loggedIn = true;
+  renderAll();
+  window.scrollTo(0, 0);
+  if(!membersLoaded && !membersLoading) loadMembers(false);
+}
+
+async function doLogin(){
+  if(loginBusy) return;
+  const nick = ($('#loginNick').value || '').trim();
+  const handle = normalizeHandle($('#loginHandle').value);
+  if(!nick){ toast('닉네임을 입력해 주세요 🙋'); $('#loginNick').focus(); return; }
+  if(!handle || !validHandle(handle)){ toast('인스타 아이디를 확인해 주세요 (@ 빼고 영문·숫자·._)'); $('#loginHandle').focus(); return; }
+
+  loginBusy = true;
+  const btn = $('#loginBtn'); btn.disabled = true; btn.textContent = '불러오는 중…';
+
+  const prev = readLS(LS.me, null);
+  const prevHandle = prev && prev.handle ? normalizeHandle(prev.handle) : '';
+  if(prevHandle && hKey(prevHandle) !== hKey(handle)){
+    // 다른 아이디로 로그인하면 이 기기에 남은 이전 계정 기록은 섞지 않아요
+    clearLocalProgress();
+  }
+  me = { nick: nick, handle: handle };
+  writeLS(LS.me, me);
+  loggedIn = true;
+  $('#loginHandle').value = '@' + handle;
+
+  const ok = await loadMyProgress();
+
+  loginBusy = false; btn.disabled = false; btn.textContent = '시작 / 이어하기';
+  if(ok){
+    const s = stats();
+    toast('이어서 시작해요! 👤 ' + me.nick + ' @' + me.handle);
+  }else{
+    toast('이 기기 기록으로 시작할게요 (서버 기록은 다음에 다시 불러와요)');
+  }
+  enterApp();
+  if(ok && !membersLoaded) loadMembers(false);
+}
+
+async function switchAccount(){
+  if(pendingSave) await flushSave();
+  const prevNick = me.nick, prevHandle = me.handle;
+  removeLS(LS.me);
+  clearLocalProgress();
+  me = { nick:'', handle:'' };
+  loggedIn = false;
+  mainTab = 'newbie'; fbFilter = 'newbie'; filter = 'all'; query = ''; fbQuery = '';
+  $('#searchInput').value = ''; $('#fbSearch').value = '';
+  $('#loginNick').value = prevNick || '';
+  $('#loginHandle').value = prevHandle ? '@' + prevHandle : '';
+  renderAll();
+  window.scrollTo(0, 0);
+  toast('로그아웃했어요 · 같은 아이디로 다시 이어할 수 있어요');
 }
 
 /* ─────────── 사원 동작 ─────────── */
@@ -743,6 +1425,7 @@ function toggleCheck(k){
   if(checks.has(k)) checks.delete(k);
   else { checks.add(k); ensureStartedAt(); }
   writeLS(LS.checks, Array.from(checks));
+  scheduleSave(2500);
   renderAll();
 }
 function markVisited(k){
@@ -750,6 +1433,14 @@ function markVisited(k){
   visited.add(k);
   writeLS(LS.visited, Array.from(visited));
   ensureStartedAt();
+  scheduleSave(2500);
+}
+function toggleFb(k){
+  if(fbChecks.has(k)) fbChecks.delete(k);
+  else { fbChecks.add(k); ensureStartedAt(); }
+  writeLS(LS.fbChecks, Array.from(fbChecks));
+  scheduleSave(2500);
+  renderAll();
 }
 
 $('#list').addEventListener('click', function(e){
@@ -760,8 +1451,7 @@ $('#list').addEventListener('click', function(e){
   const k = row.dataset.k;
   if(actEl.dataset.act === 'follow'){
     markVisited(k);
-    // 새 탭 이동 기본 동작이 끝난 뒤에 다시 그려요
-    setTimeout(()=>{ if(document.body.contains(row)) renderList(); }, 80);
+    setTimeout(()=>{ if(document.body.contains(row)) renderNewbieList(); }, 80);
     return;
   }
   if(actEl.dataset.act === 'toggle') toggleCheck(k);
@@ -772,29 +1462,148 @@ $('#filterPills').addEventListener('click', function(e){
   if(!b) return;
   filter = b.dataset.f;
   renderProgress();
-  renderList();
+  renderNewbieList();
 });
 $('#searchInput').addEventListener('input', function(e){
   query = e.target.value;
-  renderList();
+  renderNewbieList();
 });
 
-$('#meNick').addEventListener('input', function(e){
-  me.nick = e.target.value.trim();
-  writeLS(LS.me, me);
-  flashSaved();
-  renderDone();
-  renderBottom();
+$('#fbPills').addEventListener('click', function(e){
+  const b = e.target.closest('.pill');
+  if(!b) return;
+  fbFilter = b.dataset.ff;
+  fbQuery = '';
+  $('#fbSearch').value = '';
+  renderFollowback();
 });
-$('#meHandle').addEventListener('input', function(e){
-  me.handle = normalizeHandle(e.target.value);
-  writeLS(LS.me, me);
-  flashSaved();
-  renderDone();
-  renderBottom();
+$('#fbSearch').addEventListener('input', function(e){
+  fbQuery = e.target.value;
+  renderFollowback();
 });
-$('#meHandle').addEventListener('blur', function(e){
-  e.target.value = me.handle;
+$('#fbReloadBtn').addEventListener('click', function(){ loadExtras(true); });
+
+$('#fbList').addEventListener('click', function(e){
+  const actEl = e.target.closest('[data-act]');
+  if(!actEl) return;
+  const card = actEl.closest('.fb-card');
+  if(!card) return;
+  const k = card.dataset.k;
+  if(actEl.dataset.act === 'fb'){ toggleFb(k); return; }
+  if(actEl.dataset.act === 'report'){ handleReportTap(k); }
+});
+
+/* ─────────── 누락 신고 ─────────── */
+function findTargetByKey(k){
+  const cur = fbTargets().find(t => hKey(t.handle) === k);
+  if(cur) return cur;
+  const all = fbNewbies().concat(fbAll());
+  const found = all.find(t => hKey(t.handle) === k);
+  if(found) return found;
+  const r = reportsArray().find(x => hKey(x.targetHandle) === k);
+  if(r) return { nick:r.targetNick, handle:r.targetHandle, tag:'', kind:r.type, fromSub:false };
+  return null;
+}
+function updateChipState(){
+  const v = ($('#reportMemo').value || '').trim();
+  $$('#memoChips .memo-chip').forEach(c=>c.classList.toggle('on', v === c.dataset.memo));
+}
+function openReportModal(target){
+  reportTarget = { type: target.kind, handle: target.handle, nick: target.nick || '' };
+  $('#reportTitle').textContent = target.kind === 'newbie' ? '🚨 선팔 누락 신고' : '🚨 누락·언팔 신고';
+  $('#reportTargetLine').textContent = (target.nick ? target.nick + ' ' : '') + '@' + target.handle + ' · [' + (target.kind === 'newbie' ? '신입' : '기존') + ']';
+  $('#reportMemo').value = '';
+  $('#reportErr').textContent = '';
+  updateChipState();
+  $('#reportOv').hidden = false;
+  const btn = $('#reportSendBtn'); btn.disabled = false; btn.textContent = '신고 보내기';
+}
+function closeReportModal(){ $('#reportOv').hidden = true; reportTarget = null; reportBusy = false; }
+
+function handleReportTap(k){
+  const target = findTargetByKey(k);
+  if(!target) return;
+  const rep = myReportFor(target.handle);
+  if(rep) cancelReport(rep.key, target);
+  else openReportModal(target);
+}
+
+async function cancelReport(key, target){
+  if(!confirm('@' + target.handle + (target.nick ? ' (' + target.nick + ')' : '') + ' 신고를 취소할까요?')) return;
+  try{
+    const res = await fetch(BASE + '/reports/' + encodeURIComponent(key) + '.json', { method:'DELETE' });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    delete reports[key];
+    renderAll();
+    toast('신고를 취소했어요');
+  }catch(e){
+    toast('신고를 취소하지 못했어요. 잠시 후 다시 시도해 주세요');
+  }
+}
+
+async function sendReport(){
+  if(!reportTarget || reportBusy) return;
+  reportBusy = true;
+  const btn = $('#reportSendBtn'); btn.disabled = true; btn.textContent = '보내는 중…';
+  $('#reportErr').textContent = '';
+  const payload = {
+    type: reportTarget.type,
+    targetHandle: reportTarget.handle,
+    targetNick: reportTarget.nick || '',
+    reporterHandle: me.handle,
+    reporterNick: me.nick,
+    memo: ($('#reportMemo').value || '').trim().slice(0, 80),
+    createdAt: Date.now()
+  };
+  try{
+    const res = await fetch(BASE + '/reports.json', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    let key = '';
+    try{ const j = await res.json(); key = (j && j.name) ? String(j.name) : ''; }catch(e){}
+    reports[key || ('local_' + payload.createdAt)] = payload;
+    reportBusy = false;
+    closeReportModal();
+    renderAll();
+    toast('누락 신고를 보냈어요 🚨 인사팀이 모아서 확인해요');
+  }catch(err){
+    reportBusy = false; btn.disabled = false; btn.textContent = '신고 보내기';
+    $('#reportErr').textContent = '신고를 보내지 못했어요. 잠시 후 다시 시도해 주세요';
+  }
+}
+
+$('#reportSendBtn').addEventListener('click', sendReport);
+$('#reportCancelBtn').addEventListener('click', closeReportModal);
+$('#reportOv').addEventListener('click', function(e){ if(e.target === $('#reportOv')) closeReportModal(); });
+$('#memoChips').addEventListener('click', function(e){
+  const b = e.target.closest('.memo-chip');
+  if(!b) return;
+  const inp = $('#reportMemo');
+  inp.value = (inp.value.trim() === b.dataset.memo) ? '' : b.dataset.memo;
+  updateChipState();
+});
+$('#reportMemo').addEventListener('input', updateChipState);
+
+/* ─────────── 로그인 · pill 이벤트 ─────────── */
+$('#loginBtn').addEventListener('click', doLogin);
+$('#loginNick').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); doLogin(); } });
+$('#loginHandle').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); doLogin(); } });
+$('#loginHandle').addEventListener('blur', function(e){ const h = normalizeHandle(e.target.value); if(h) e.target.value = '@' + h; });
+$('#saveNowBtn').addEventListener('click', manualSave);
+$('#switchBtn').addEventListener('click', switchAccount);
+
+$('#mainTabs').addEventListener('click', function(e){
+  const b = e.target.closest('.seg-btn');
+  if(!b) return;
+  const t = b.dataset.mtab;
+  if(t === mainTab) return;
+  mainTab = t;
+  renderAll();
+  if(t === 'followback' && !extrasLoaded && !extrasLoading) loadExtras(false);
+  window.scrollTo({ top: 0, behavior:'smooth' });
 });
 
 $('#doneCard').addEventListener('click', function(e){
@@ -808,11 +1617,8 @@ $('#bbInner').addEventListener('click', function(e){
   if(act === 'copy'){ copyDM(); }
   else if(act === 'todo'){
     filter = 'todo';
-    renderProgress(); renderList();
+    renderProgress(); renderNewbieList();
     scrollToEl($('#progressCard'));
-  }else if(act === 'me'){
-    window.scrollTo({ top:0, behavior:'smooth' });
-    setTimeout(()=>{ if(!me.nick) $('#meNick').focus(); else $('#meHandle').focus(); }, 260);
   }else if(act === 'submit'){
     doSubmit();
   }
@@ -867,8 +1673,8 @@ async function copyDM(){
 /* ─────────── 제출 ─────────── */
 async function doSubmit(){
   if(submitting) return;
-  const total = members.list.length;
-  if(!(total > 0 && allDone() && meOk())) return;
+  const total = roster().length;
+  if(!(total > 0 && allDone() && me.nick && me.handle)) return;
   submitting = true;
   renderBottom();
   const record = {
@@ -903,19 +1709,31 @@ async function doSubmit(){
   }
 }
 
-/* ─────────── 명단 새로고침 · 가시성 ─────────── */
+/* ─────────── 새로고침 · 가시성 ─────────── */
 $('#reloadBtn').addEventListener('click', async function(){
+  if(!loggedIn){ toast('먼저 간편 로그인을 해 주세요'); return; }
   const btn = $('#reloadBtn');
   btn.textContent = '불러오는 중…';
+  if(pendingSave) await flushSave();
   const ok = await loadMembers(true);
+  if(extrasLoaded && mainTab === 'followback') await loadExtras(false);
   btn.textContent = '↻ 새로고침';
-  toast(ok ? '명단을 새로 불러왔어요' : '불러오지 못했어요. 잠시 후 다시 시도해 주세요');
+  toast(ok ? '최신 명단을 불러왔어요' : '불러오지 못했어요. 잠시 후 다시 시도해 주세요');
 });
 document.addEventListener('visibilitychange', function(){
-  if(document.visibilityState !== 'visible') return;
+  if(document.visibilityState === 'hidden'){
+    if(pendingSave) flushSave();
+    return;
+  }
   if(Date.now() - lastFetchAt < 60000) return;
-  if(!$('#adminPage').hidden) loadAdminData(false);
-  else if($('#lockOv').hidden) loadMembers(false);
+  if(!$('#adminPage').hidden){ loadAdminData(false); return; }
+  if($('#lockOv').hidden && $('#reportOv').hidden && loggedIn){
+    loadMembers(false);
+    if(extrasLoaded) loadExtras(false);
+  }
+});
+window.addEventListener('pagehide', function(){
+  if(pendingSave && loggedIn) putProgress(true);
 });
 
 /* ══════════════════════════════════════════════
@@ -958,6 +1776,9 @@ function openAdmin(){
   $('#adminPage').hidden = false;
   $('#adminPage').scrollTop = 0;
   adminTab = 'subs';
+  progressShown = false; progressAll = null; progressError = false;
+  $('#progBox').hidden = true;
+  $('#progBtn').textContent = '👀 진행 중 보기';
   renderAdmin();
   loadAdminData(false);
 }
@@ -976,6 +1797,7 @@ $('#adminLogout').addEventListener('click', function(){
 });
 $('#adminReload').addEventListener('click', function(){ loadAdminData(true); });
 $('#subReloadBtn').addEventListener('click', function(){ loadAdminData(true); });
+$('#repReloadBtn').addEventListener('click', function(){ loadAdminData(true); });
 
 $('#adminTabs').addEventListener('click', function(e){
   const b = e.target.closest('.seg-btn');
@@ -990,15 +1812,24 @@ async function loadAdminData(manual){
   try{
     const results = await Promise.all([
       fetch(BASE + '/members.json', { cache:'no-store' }),
-      fetch(BASE + '/submissions.json', { cache:'no-store' })
+      fetch(BASE + '/submissions.json', { cache:'no-store' }),
+      fetch(BASE + '/newbies.json', { cache:'no-store' }),
+      fetch(BASE + '/reports.json', { cache:'no-store' })
     ]);
     if(!results[0].ok) throw new Error('members HTTP ' + results[0].status);
     if(!results[1].ok) throw new Error('submissions HTTP ' + results[1].status);
+    if(!results[2].ok) throw new Error('newbies HTTP ' + results[2].status);
+    if(!results[3].ok) throw new Error('reports HTTP ' + results[3].status);
     const mData = await results[0].json();
     const sData = await results[1].json();
+    const nData = await results[2].json();
+    const rData = await results[3].json();
     members = parseMembers(mData);
     membersLoaded = true; membersError = false;
     submissions = (sData && typeof sData === 'object' && !Array.isArray(sData)) ? sData : {};
+    newbies = parseMembers(nData);
+    reports = (rData && typeof rData === 'object' && !Array.isArray(rData)) ? rData : {};
+    extrasLoaded = true; extrasError = false;
     pruneLocal();
     adminLoading = false; adminLoaded = true;
     lastFetchAt = Date.now();
@@ -1011,32 +1842,28 @@ async function loadAdminData(manual){
   renderAdmin();
 }
 
-function subArray(){
-  return Object.keys(submissions || {}).map(function(k){
-    const v = submissions[k];
-    if(!v || typeof v !== 'object') return null;
-    return {
-      key: k,
-      nick: String(v.nick || ''),
-      handle: normalizeHandle(v.handle || ''),
-      checkedCount: Number(v.checkedCount) || 0,
-      totalCount: Number(v.totalCount) || 0,
-      startedAt: Number(v.startedAt) || 0,
-      submittedAt: Number(v.submittedAt) || 0,
-      listUpdatedAt: Number(v.listUpdatedAt) || 0
-    };
-  }).filter(Boolean).sort(function(a,b){ return b.submittedAt - a.submittedAt; });
-}
-
 function renderAdmin(){
   const sArr = subArray();
+  const rArr = reportsArray();
   $('#adminSubCount').textContent = sArr.length ? ' ' + sArr.length : '';
+  $('#adminRepCount').textContent = rArr.length ? ' ' + rArr.length : '';
+  $('#adminNbCount').textContent = newbies.list.length ? ' ' + newbies.list.length : '';
   $('#adminRosterCount').textContent = members.list.length ? ' ' + members.list.length : '';
   $$('#adminTabs .seg-btn').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === adminTab); });
   $('#tabSubs').hidden = adminTab !== 'subs';
+  $('#tabReports').hidden = adminTab !== 'reports';
+  $('#tabNewbies').hidden = adminTab !== 'newbies';
   $('#tabRoster').hidden = adminTab !== 'roster';
   renderAdminSubs(sArr);
+  renderAdminReports(rArr);
+  renderAdminNewbies();
   renderAdminRoster();
+  renderProgressBox();
+}
+
+/* ─────────── 탭 1: 제출 기록 ─────────── */
+function subArray(){
+  return submissionList().sort(function(a,b){ return b.submittedAt - a.submittedAt; });
 }
 
 function renderAdminSubs(sArr){
@@ -1103,38 +1930,266 @@ $('#subList').addEventListener('click', async function(e){
   }
 });
 
-function renderAdminRoster(){
-  const total = members.list.length;
-  $('#rosterTotal').textContent = total + '명';
-  const q = adminRosterQ.trim().toLowerCase();
-  const list = members.list.filter(function(m){
-    return !q || ((m.nick||'') + ' ' + m.handle + ' ' + (m.tag||'')).toLowerCase().includes(q);
+/* 진행 중 보기 (누를 때만 /sunpal31/progress.json 읽기) */
+$('#progBtn').addEventListener('click', toggleProgress);
+async function toggleProgress(){
+  const box = $('#progBox'), btn = $('#progBtn');
+  if(progressShown){
+    progressShown = false; box.hidden = true;
+    btn.textContent = '👀 진행 중 보기';
+    return;
+  }
+  progressShown = true; box.hidden = false;
+  progressLoading = true; progressError = false; progressAll = null;
+  renderProgressBox();
+  try{
+    const res = await fetch(BASE + '/progress.json', { cache:'no-store' });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    progressAll = (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
+    progressLoading = false;
+    btn.textContent = '🙈 진행 중 숨기기';
+  }catch(e){
+    progressLoading = false; progressError = true; progressAll = null;
+    progressShown = false;
+    btn.textContent = '↻ 다시 시도';
+  }
+  renderProgressBox();
+}
+
+function progressEntries(){
+  const arr = [];
+  const subKeys = new Set(submissionList().map(s=>hKey(s.handle)));
+  Object.keys(progressAll || {}).forEach(function(k){
+    const v = progressAll[k];
+    if(!v || typeof v !== 'object') return;
+    const handle = normalizeHandle(v.handle || k) || k;
+    const total = members.list.filter(m => hKey(m.handle) !== hKey(handle)).length;
+    const done = Object.keys(v.checks || {}).length;
+    arr.push({
+      key: k, nick: String(v.nick || '').trim(), handle: handle,
+      done: done, total: total,
+      fb: Object.keys(v.fbChecks || {}).length,
+      updatedAt: Number(v.updatedAt) || 0,
+      submitted: subKeys.has(hKey(handle))
+    });
   });
-  const box = $('#rosterList');
-  const em = $('#rosterEmpty');
-  if(!list.length){
+  arr.sort(function(a,b){ return b.updatedAt - a.updatedAt; });
+  return arr;
+}
+
+function renderProgressBox(){
+  const box = $('#progBox');
+  if(!box || box.hidden) return;
+  if(progressLoading){
+    box.innerHTML = '<div class="sub-sum">진행 내역을 불러오는 중…</div>';
+    return;
+  }
+  if(progressError){
+    box.innerHTML = '<div class="sub-sum">진행 내역을 불러오지 못했어요. 다시 눌러 주세요.</div>';
+    return;
+  }
+  const arr = progressEntries();
+  if(!arr.length){
+    box.innerHTML = '<div class="card empty small"><span class="em">📭</span>아직 저장된 진행 내역이 없어요.</div>';
+    return;
+  }
+  box.innerHTML = '<div class="sub-sum">진행 중 ' + arr.length + '명 · 최근 저장 순</div>'
+    + arr.map(function(x){
+      return '<div class="prog-item">'
+        + '<div class="prog-item-main">'
+          + '<div class="prog-item-name">' + (x.nick ? '<b>' + esc(x.nick) + '</b> ' : '') + '<span class="hd">@' + esc(x.handle) + '</span> · ' + x.done + '/' + x.total + '명</div>'
+          + '<div class="prog-item-meta">'
+            + (x.submitted ? '<span class="badge green">제출완료</span>' : '<span class="badge">진행 중</span>')
+            + (x.fb ? '<span class="badge green">맞팔 ' + x.fb + '</span>' : '')
+            + '<span>저장 ' + fmtKST(x.updatedAt, true) + ' KST</span>'
+          + '</div>'
+        + '</div>'
+      + '</div>';
+    }).join('');
+}
+
+/* ─────────── 탭 2: 누락 신고 (대상별 집계) ─────────── */
+function reportGroups(){
+  const all = reportsArray();
+  const counts = {
+    all: all.length,
+    newbie: all.filter(r=>r.type === 'newbie').length,
+    existing: all.filter(r=>r.type === 'existing').length
+  };
+  let arr = all;
+  if(adminRepFilter === 'newbie') arr = all.filter(r=>r.type === 'newbie');
+  else if(adminRepFilter === 'existing') arr = all.filter(r=>r.type === 'existing');
+  const q = adminRepQ.trim().toLowerCase();
+  const map = new Map();
+  arr.forEach(function(r){
+    const tk = hKey(r.targetHandle);
+    if(!map.has(tk)){
+      map.set(tk, { targetKey: tk, targetHandle: r.targetHandle, targetNick: r.targetNick, items: [] });
+    }
+    map.get(tk).items.push(r);
+  });
+  const groups = Array.from(map.values());
+  groups.forEach(function(g){
+    g.items.sort(function(a,b){ return b.createdAt - a.createdAt; });
+    g.latest = g.items[0];
+    g.count = g.items.length;
+    g.latestType = g.latest.type;
+  });
+  const filtered = groups.filter(function(g){
+    if(!g.targetNick && !g.targetHandle) return true;
+    if(!q) return true;
+    const hay = (g.targetNick + ' ' + g.targetHandle + ' ' + g.items.map(function(i){
+      return i.reporterNick + ' ' + i.reporterHandle + ' ' + i.memo + ' ' + i.type;
+    }).join(' ')).toLowerCase();
+    return hay.includes(q);
+  });
+  filtered.sort(function(a,b){
+    if(b.count !== a.count) return b.count - a.count;
+    return b.latest.createdAt - a.latest.createdAt;
+  });
+  return { groups: filtered, counts: counts, total: all.length };
+}
+
+function renderAdminReports(rArr){
+  const res = reportGroups();
+  const counts = res.counts;
+  $('#repCntAll').textContent = counts.all;
+  $('#repCntNewbie').textContent = counts.newbie;
+  $('#repCntExisting').textContent = counts.existing;
+  $$('#repPills .pill').forEach(function(p){ p.classList.toggle('on', p.dataset.rf === adminRepFilter); });
+
+  const sum = $('#repSummary');
+  if(adminLoading && !adminLoaded){
+    sum.textContent = '불러오는 중…';
+  }else{
+    let t = '신고 ' + counts.all + '건 · 대상 ' + res.groups.length + '명';
+    if(adminRepFilter === 'newbie') t = '신입 신고 ' + counts.newbie + '건 · 대상 ' + res.groups.length + '명';
+    else if(adminRepFilter === 'existing') t = '기존 신고 ' + counts.existing + '건 · 대상 ' + res.groups.length + '명';
+    sum.textContent = t;
+  }
+
+  const box = $('#repList');
+  const em = $('#repEmpty');
+  if(!res.groups.length){
     box.innerHTML = '';
     em.hidden = false;
-    em.textContent = total === 0 ? '등록된 사원이 없어요. 위에서 붙여넣기로 명단을 추가해 보세요.' : '검색 결과가 없어요.';
+    em.innerHTML = counts.all === 0
+      ? '<span class="em">📭</span>아직 누락 신고가 없어요.'
+      : '<span class="em">🔎</span>조건에 맞는 신고가 없어요.';
     return;
   }
   em.hidden = true;
-  box.innerHTML = list.map(function(m){
-    const idx = members.list.indexOf(m) + 1;
-    return '<div class="r-row">'
-      + '<div class="r-num">' + idx + '</div>'
-      + '<div class="r-main">'
-        + '<div class="r-t">' + (m.nick ? '<span class="r-nick">' + esc(m.nick) + '</span>' : '') + (m.tag ? '<span class="tag">' + esc(m.tag) + '</span>' : '') + '</div>'
-        + '<div class="r-hd">@' + esc(m.handle) + '</div>'
+  box.innerHTML = res.groups.map(function(g){
+    const isNew = g.latestType === 'newbie';
+    const itemsHtml = g.items.map(function(r){
+      return '<div class="rep-item">'
+        + '<div class="rep-item-main">'
+          + '<div class="rep-reporter">' + (r.reporterNick ? '<b>' + esc(r.reporterNick) + '</b> ' : '') + '<span class="hd">@' + esc(r.reporterHandle) + '</span></div>'
+          + '<div class="rep-meta">'
+            + (r.memo ? '<span class="memo-badge">' + esc(r.memo) + '</span>' : '')
+            + '<span class="rep-time">' + fmtKST(r.createdAt) + ' KST</span>'
+          + '</div>'
+        + '</div>'
+        + '<button type="button" class="del-btn sm" data-del-report="' + esc(r.key) + '" aria-label="' + esc(r.reporterHandle) + ' 신고 삭제">×</button>'
+      + '</div>';
+    }).join('');
+    return '<div class="rep-group" data-tk="' + esc(g.targetKey) + '">'
+      + '<div class="rep-head">'
+        + '<div class="rep-who">' + (g.targetNick ? '<b>' + esc(g.targetNick) + '</b> ' : '') + '<span class="hd">@' + esc(g.targetHandle) + '</span></div>'
+        + '<div class="rep-badges">'
+          + '<span class="tag ' + (isNew ? 'newbie' : 'existing') + '">[' + (isNew ? '신입' : '기존') + ']</span>'
+          + '<span class="rep-count">신고 ' + g.count + '건</span>'
+        + '</div>'
       + '</div>'
-      + '<button type="button" class="del-btn" data-del-member="' + esc(m.id) + '" aria-label="' + esc(m.handle) + ' 명단에서 빼기">✕</button>'
+      + '<div class="rep-items">' + itemsHtml + '</div>'
+      + '<div class="rep-foot"><button type="button" class="btn-line danger" data-del-group="' + esc(g.targetKey) + '">이 대상 신고 전체 완료(삭제)</button></div>'
     + '</div>';
   }).join('');
 }
-$('#rosterSearch').addEventListener('input', function(e){
-  adminRosterQ = e.target.value;
-  renderAdminRoster();
+
+function rerenderReportsAndAdmin(){
+  renderAdminReports(reportsArray());
+  $('#adminRepCount').textContent = reportsArray().length ? ' ' + reportsArray().length : '';
+  renderFollowback();
+}
+
+$('#repPills').addEventListener('click', function(e){
+  const b = e.target.closest('.pill');
+  if(!b) return;
+  adminRepFilter = b.dataset.rf;
+  renderAdminReports(reportsArray());
 });
+$('#repSearch').addEventListener('input', function(e){
+  adminRepQ = e.target.value;
+  renderAdminReports(reportsArray());
+});
+$('#repList').addEventListener('click', async function(e){
+  const one = e.target.closest('[data-del-report]');
+  if(one){
+    const key = one.dataset.delReport;
+    const r = reports[key];
+    if(!r) return;
+    const who = (r.reporterNick || '') + ' @' + (r.reporterHandle || '');
+    if(!confirm('이 신고를 삭제할까요?\n' + who + ' → @' + (r.targetHandle || ''))) return;
+    try{
+      const res = await fetch(BASE + '/reports/' + encodeURIComponent(key) + '.json', { method:'DELETE' });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      delete reports[key];
+      rerenderReportsAndAdmin();
+      renderAdmin();
+      toast('신고 1건을 삭제했어요');
+    }catch(err){
+      toast('삭제에 실패했어요. 다시 시도해 주세요');
+    }
+    return;
+  }
+  const grp = e.target.closest('[data-del-group]');
+  if(grp){
+    const tk = grp.dataset.delGroup;
+    const keys = reportsArray().filter(function(r){ return hKey(r.targetHandle) === tk; }).map(function(r){ return r.key; });
+    if(!keys.length) return;
+    if(!confirm('@' + tk + ' 대상 신고 ' + keys.length + '건을 모두 완료(삭제)할까요?')) return;
+    try{
+      const results = await Promise.all(keys.map(function(k){
+        return fetch(BASE + '/reports/' + encodeURIComponent(k) + '.json', { method:'DELETE' });
+      }));
+      results.forEach(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); });
+      keys.forEach(function(k){ delete reports[k]; });
+      renderAdmin();
+      toast('신고 ' + keys.length + '건을 모두 정리했어요');
+    }catch(err){
+      loadAdminData(false);
+      toast('삭제에 실패했어요. 다시 시도해 주세요');
+    }
+  }
+});
+
+/* ─────────── 명단 저장 공통 ─────────── */
+async function saveList(kind, list){
+  const updatedAt = Date.now();
+  try{
+    const res = await fetch(BASE + '/' + kind + '.json', {
+      method:'PUT',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ updatedAt: updatedAt, list: list })
+    });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    if(kind === 'members'){
+      members = { updatedAt: updatedAt, list: list };
+      membersLoaded = true; membersError = false;
+      pruneLocal();
+    }else{
+      newbies = { updatedAt: updatedAt, list: list };
+    }
+    renderAll();
+    renderAdmin();
+    return true;
+  }catch(e){
+    toast('저장에 실패했어요. 잠시 후 다시 시도해 주세요');
+    return false;
+  }
+}
 
 /* ─────────── 붙여넣기 파싱 ─────────── */
 function parseBulk(text){
@@ -1146,7 +2201,7 @@ function parseBulk(text){
     const n = String(nick == null ? '' : nick).replace(/\s+/g, ' ').trim();
     raw.push({ nick: n, handle: handle });
   };
-  const trimTail = function(tok){ return String(tok).replace(/[)\]}>,;]+$/, ''); };
+  const trimTail = function(tok){ return String(tok).replace(/[)\]}>.,;]+$/, ''); };
   const parseLine = function(str){
     const s = String(str == null ? '' : str).trim();
     if(!s) return;
@@ -1197,55 +2252,44 @@ function parseBulk(text){
   return Array.from(map.values());
 }
 
-function updateBulkPreview(){
-  const text = $('#bulkText').value;
+function bulkEls(kind){
+  return kind === 'newbies'
+    ? { ta:$('#nbBulkText'), tag:$('#nbBulkTag'), pv:$('#nbBulkPreview') }
+    : { ta:$('#bulkText'), tag:$('#bulkTag'), pv:$('#bulkPreview') };
+}
+function updateBulkPreview(kind){
+  const els = bulkEls(kind);
+  const text = els.ta.value;
   const parsed = parseBulk(text);
-  const el = $('#bulkPreview');
-  if(!text.trim()){ el.textContent = '인식된 인원: 0명'; return; }
-  if(!parsed.length){ el.textContent = '인식된 아이디가 없어요. 예) @id · 닉네임 @id · 닉네임, id'; return; }
+  if(!text.trim()){ els.pv.textContent = '인식된 인원: 0명'; return; }
+  if(!parsed.length){ els.pv.textContent = '인식된 아이디가 없어요. 예) @id · 닉네임 @id · 닉네임, id'; return; }
   const sample = parsed.slice(0, 3).map(function(p){ return (p.nick ? p.nick + ' ' : '') + '@' + p.handle; }).join(', ');
-  el.textContent = '인식된 인원: ' + parsed.length + '명 · ' + sample + (parsed.length > 3 ? ' 외 ' + (parsed.length - 3) + '명' : '');
+  els.pv.textContent = '인식된 인원: ' + parsed.length + '명 · ' + sample + (parsed.length > 3 ? ' 외 ' + (parsed.length - 3) + '명' : '');
 }
-$('#bulkText').addEventListener('input', updateBulkPreview);
+$('#bulkText').addEventListener('input', function(){ updateBulkPreview('members'); });
+$('#nbBulkText').addEventListener('input', function(){ updateBulkPreview('newbies'); });
 
-/* ─────────── 명단 저장 ─────────── */
-async function saveMembers(list){
-  const updatedAt = Date.now();
-  try{
-    const res = await fetch(BASE + '/members.json', {
-      method:'PUT',
-      headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ updatedAt: updatedAt, list: list })
-    });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    members = { updatedAt: updatedAt, list: list };
-    membersLoaded = true; membersError = false;
-    pruneLocal();
-    renderAll();
-    renderAdmin();
-    return true;
-  }catch(e){
-    toast('저장에 실패했어요. 잠시 후 다시 시도해 주세요');
-    return false;
-  }
-}
+function listOfKind(kind){ return kind === 'newbies' ? newbies.list : members.list; }
+function labelOfKind(kind){ return kind === 'newbies' ? '이번 주 신입' : '기존 명단'; }
 
-async function bulkApply(replace){
-  const parsed = parseBulk($('#bulkText').value);
-  const tag = $('#bulkTag').value.trim();
+async function bulkApply(kind, replace){
+  const els = bulkEls(kind);
+  const parsed = parseBulk(els.ta.value);
+  const tag = els.tag.value.trim();
+  const cur = listOfKind(kind);
   if(!parsed.length){ toast('추가할 아이디를 인식하지 못했어요'); return; }
   if(replace){
-    if(!confirm('현재 명단 ' + members.list.length + '명을 모두 지우고\n새 명단 ' + parsed.length + '명으로 교체할까요?')) return;
+    if(!confirm(labelOfKind(kind) + ' ' + cur.length + '명을 모두 지우고\n새 명단 ' + parsed.length + '명으로 교체할까요?')) return;
     const now = Date.now();
     const list = parsed.map(function(p, i){
       return { id: newId(), nick: p.nick, handle: p.handle, tag: tag, addedAt: now + i };
     });
-    const ok = await saveMembers(list);
-    if(ok){ $('#bulkText').value = ''; updateBulkPreview(); toast('명단을 ' + list.length + '명으로 교체했어요'); }
+    const ok = await saveList(kind, list);
+    if(ok){ els.ta.value = ''; updateBulkPreview(kind); toast(labelOfKind(kind) + '을 ' + list.length + '명으로 교체했어요'); }
   }else{
-    const have = new Set(members.list.map(function(m){ return hKey(m.handle); }));
+    const have = new Set(cur.map(function(m){ return hKey(m.handle); }));
     const now = Date.now();
-    const list = members.list.slice();
+    const list = cur.slice();
     let added = 0;
     parsed.forEach(function(p, i){
       const k = hKey(p.handle);
@@ -1255,22 +2299,144 @@ async function bulkApply(replace){
       added++;
     });
     if(!added){ toast('새로 추가할 아이디가 없어요 (이미 명단에 있어요)'); return; }
-    const ok = await saveMembers(list);
-    if(ok){ $('#bulkText').value = ''; updateBulkPreview(); toast(added + '명을 명단에 추가했어요'); }
+    const ok = await saveList(kind, list);
+    if(ok){ els.ta.value = ''; updateBulkPreview(kind); toast(added + '명을 ' + labelOfKind(kind) + '에 추가했어요'); }
   }
 }
-$('#bulkAddBtn').addEventListener('click', function(){ bulkApply(false); });
-$('#bulkReplaceBtn').addEventListener('click', function(){ bulkApply(true); });
+$('#bulkAddBtn').addEventListener('click', function(){ bulkApply('members', false); });
+$('#bulkReplaceBtn').addEventListener('click', function(){ bulkApply('members', true); });
+$('#nbBulkAddBtn').addEventListener('click', function(){ bulkApply('newbies', false); });
+$('#nbBulkReplaceBtn').addEventListener('click', function(){ bulkApply('newbies', true); });
+
+/* ─────────── 탭 3: 이번 주 신입 ─────────── */
+function renderAdminNewbies(){
+  const total = newbies.list.length;
+  $('#nbTotal').textContent = total + '명';
+  const q = adminNbQ.trim().toLowerCase();
+  const list = newbies.list.filter(function(m){
+    return !q || ((m.nick||'') + ' ' + m.handle + ' ' + (m.tag||'')).toLowerCase().includes(q);
+  });
+  const box = $('#nbList');
+  const em = $('#nbEmpty');
+  if(!list.length){
+    box.innerHTML = '';
+    em.hidden = false;
+    em.textContent = total === 0 ? '이번 주 신입이 없어요. 위에서 붙여넣기로 추가하거나 제출자 명단을 불러와 보세요.' : '검색 결과가 없어요.';
+  }else{
+    em.hidden = true;
+    box.innerHTML = list.map(function(m){
+      const idx = newbies.list.indexOf(m) + 1;
+      return '<div class="r-row">'
+        + '<div class="r-num">' + idx + '</div>'
+        + '<div class="r-main">'
+          + '<div class="r-t">' + (m.nick ? '<span class="r-nick">' + esc(m.nick) + '</span>' : '') + (m.tag ? '<span class="tag">' + esc(m.tag) + '</span>' : '') + '</div>'
+          + '<div class="r-hd">@' + esc(m.handle) + '</div>'
+        + '</div>'
+        + '<button type="button" class="del-btn" data-del-newbie="' + esc(m.id) + '" aria-label="' + esc(m.handle) + ' 이번 주 신입에서 빼기">✕</button>'
+      + '</div>';
+    }).join('');
+  }
+  const hint = $('#nbActionHint');
+  if(adminLoading && !adminLoaded){ hint.textContent = '불러오는 중…'; }
+  else {
+    const subCandidates = submissionList().filter(function(s){
+      const k = hKey(s.handle);
+      if(members.list.some(m=>hKey(m.handle) === k)) return false;
+      if(newbies.list.some(m=>hKey(m.handle) === k)) return false;
+      return true;
+    }).length;
+    hint.textContent = '제출자 중 명단에 없는 사람 ' + subCandidates + '명 · 옮길 신입 ' + newbies.list.length + '명';
+  }
+}
+$('#nbSearch').addEventListener('input', function(e){
+  adminNbQ = e.target.value;
+  renderAdminNewbies();
+});
+$('#nbList').addEventListener('click', function(e){
+  const b = e.target.closest('[data-del-newbie]');
+  if(!b) return;
+  deleteFromList('newbies', b.dataset.delNewbie);
+});
+
+async function importSubmitters(){
+  const have = new Set(members.list.map(m=>hKey(m.handle)).concat(newbies.list.map(m=>hKey(m.handle))));
+  const subs = submissionList().sort(function(a,b){ return a.submittedAt - b.submittedAt; });
+  const add = [];
+  subs.forEach(function(s){
+    const k = hKey(s.handle);
+    if(have.has(k)) return;
+    have.add(k);
+    add.push({ id: newId(), nick: s.nick, handle: s.handle, tag:'', addedAt: Date.now() + add.length });
+  });
+  if(!add.length){ toast('새로 추가할 제출자가 없어요 (이미 명단에 있어요)'); return; }
+  const ok = await saveList('newbies', newbies.list.concat(add));
+  if(ok) toast('제출자 ' + add.length + '명을 이번 주 신입에 추가했어요 ➕');
+}
+$('#importSubsBtn').addEventListener('click', importSubmitters);
+
+async function promoteNewbies(){
+  if(!newbies.list.length){ toast('옮길 신입이 없어요'); return; }
+  if(!confirm('이번 주 신입 ' + newbies.list.length + '명을 기존 사원 명단으로 옮길까요?\n(이미 있는 아이디는 중복 추가되지 않고, 이번 주 신입 명단은 비워져요)')) return;
+  const have = new Set(members.list.map(m=>hKey(m.handle)));
+  const merged = members.list.slice();
+  let moved = 0;
+  newbies.list.forEach(function(n, i){
+    const k = hKey(n.handle);
+    if(have.has(k)) return;
+    have.add(k);
+    merged.push({ id: newId(), nick: n.nick || '', handle: n.handle, tag: n.tag || '', addedAt: Date.now() + i });
+    moved++;
+  });
+  const ok = await saveList('members', merged);
+  if(!ok) return;
+  const ok2 = await saveList('newbies', []);
+  if(ok2) toast(moved + '명을 기존 사원으로 옮겼어요 ⬆️');
+}
+$('#promoteBtn').addEventListener('click', promoteNewbies);
+
+/* ─────────── 탭 4: 기존 명단 ─────────── */
+function renderAdminRoster(){
+  const total = members.list.length;
+  $('#rosterTotal').textContent = total + '명';
+  const q = adminRosterQ.trim().toLowerCase();
+  const list = members.list.filter(function(m){
+    return !q || ((m.nick||'') + ' ' + m.handle + ' ' + (m.tag||'')).toLowerCase().includes(q);
+  });
+  const box = $('#rosterList');
+  const em = $('#rosterEmpty');
+  if(!list.length){
+    box.innerHTML = '';
+    em.hidden = false;
+    em.textContent = total === 0 ? '등록된 사원이 없어요. 위에서 붙여넣기로 명단을 추가해 보세요.' : '검색 결과가 없어요.';
+    return;
+  }
+  em.hidden = true;
+  box.innerHTML = list.map(function(m){
+    const idx = members.list.indexOf(m) + 1;
+    return '<div class="r-row">'
+      + '<div class="r-num">' + idx + '</div>'
+      + '<div class="r-main">'
+        + '<div class="r-t">' + (m.nick ? '<span class="r-nick">' + esc(m.nick) + '</span>' : '') + (m.tag ? '<span class="tag">' + esc(m.tag) + '</span>' : '') + '</div>'
+        + '<div class="r-hd">@' + esc(m.handle) + '</div>'
+      + '</div>'
+      + '<button type="button" class="del-btn" data-del-member="' + esc(m.id) + '" aria-label="' + esc(m.handle) + ' 명단에서 빼기">✕</button>'
+    + '</div>';
+  }).join('');
+}
+$('#rosterSearch').addEventListener('input', function(e){
+  adminRosterQ = e.target.value;
+  renderAdminRoster();
+});
 
 async function singleAdd(){
   const nick = $('#singleNick').value.trim();
   const handle = normalizeHandle($('#singleHandle').value);
   const tag = $('#singleTag').value.trim();
   if(!handle){ toast('아이디를 입력해 주세요'); $('#singleHandle').focus(); return; }
-  if(!validHandle(handle)){ toast('아이디 형식을 확인해 주세요 (영문·숫자·._ / @ 제외)'); $('#singleHandle').focus(); return; }
+  if(!validHandle(handle)){ toast('아이디 형식을 확인해 주세요 (@ 빼고 영문·숫자·._)'); $('#singleHandle').focus(); return; }
   if(members.list.some(function(m){ return hKey(m.handle) === hKey(handle); })){ toast('이미 명단에 있는 아이디예요'); return; }
   const list = members.list.concat([{ id: newId(), nick: nick, handle: handle, tag: tag, addedAt: Date.now() }]);
-  const ok = await saveMembers(list);
+  const ok = await saveList('members', list);
   if(ok){
     $('#singleNick').value = ''; $('#singleHandle').value = ''; $('#singleTag').value = '';
     toast('명단에 추가했어요');
@@ -1279,44 +2445,59 @@ async function singleAdd(){
 $('#singleAddBtn').addEventListener('click', singleAdd);
 $('#singleHandle').addEventListener('keydown', function(e){ if(e.key === 'Enter') singleAdd(); });
 
-async function deleteMember(id){
-  const m = members.list.find(function(x){ return x.id === id; });
+async function deleteFromList(kind, id){
+  const list = listOfKind(kind);
+  const m = list.find(function(x){ return x.id === id; });
   if(!m) return;
-  if(!confirm('@' + m.handle + (m.nick ? ' (' + m.nick + ')' : '') + ' 님을 명단에서 뺄까요?')) return;
-  const list = members.list.filter(function(x){ return x.id !== id; });
-  const ok = await saveMembers(list);
-  if(ok) toast('명단에서 뺐어요');
+  const msg = kind === 'newbies'
+    ? '@' + m.handle + (m.nick ? ' (' + m.nick + ')' : '') + ' 님을 이번 주 신입에서 뺄까요?'
+    : '@' + m.handle + (m.nick ? ' (' + m.nick + ')' : '') + ' 님을 기존 명단에서 뺄까요?';
+  if(!confirm(msg)) return;
+  const next = list.filter(function(x){ return x.id !== id; });
+  const ok = await saveList(kind, next);
+  if(ok) toast(kind === 'newbies' ? '이번 주 신입에서 뺐어요' : '명단에서 뺐어요');
 }
 $('#rosterList').addEventListener('click', function(e){
   const b = e.target.closest('[data-del-member]');
   if(!b) return;
-  deleteMember(b.dataset.delMember);
+  deleteFromList('members', b.dataset.delMember);
 });
 
-async function copyAllIds(){
-  if(!members.list.length){ toast('복사할 아이디가 없어요'); return; }
-  const ids = members.list.map(function(m){ return '@' + m.handle; }).join(' ');
+async function copyAllIds(kind){
+  const list = listOfKind(kind);
+  const isNb = kind === 'newbies';
+  if(!list.length){ toast('복사할 아이디가 없어요'); return; }
+  const ids = list.map(function(m){ return '@' + m.handle; }).join(' ');
   const ok = await copyText(ids);
-  const fb = $('#copyFbAdmin');
+  const fb = isNb ? $('#copyFbNewbie') : $('#copyFbAdmin');
+  const inp = isNb ? $('#copyFbNewbieInput') : $('#copyFbAdminInput');
   if(ok){
     if(fb) fb.hidden = true;
-    toast('아이디 ' + members.list.length + '개가 복사됐어요 📋');
+    toast((isNb ? '신입 아이디 ' : '아이디 ') + list.length + '개가 복사됐어요 📋');
   }else{
     if(fb){
       fb.hidden = false;
-      const inp = $('#copyFbAdminInput');
       inp.value = ids;
       inp.focus(); inp.select();
     }
     toast('복사가 막혀 있어요. 표시된 문구를 길게 눌러 복사해 주세요');
   }
 }
-$('#copyIdsBtn').addEventListener('click', copyAllIds);
+$('#copyIdsBtn').addEventListener('click', function(){ copyAllIds('members'); });
+$('#copyNbIdsBtn').addEventListener('click', function(){ copyAllIds('newbies'); });
 
 /* ─────────── 시작 ─────────── */
 loadLocal();
-renderAll();
-loadMembers(false);
+if(me.nick && validHandle(me.handle)){
+  loggedIn = true;
+  renderAll();
+  // 저장된 로그인: 내 진행 + 명단만 읽기 (진입 시 GET 3개 이하)
+  loadMyProgress().then(function(){ renderAll(); if(!membersLoaded) loadMembers(false); });
+  loadMembers(false);
+}else{
+  loggedIn = false;
+  renderAll();
+}
 
 })();
 </script>
