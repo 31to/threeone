@@ -1147,6 +1147,78 @@ function _bumpAttVer(){
   }catch{}
 }
 function _isAttWritePath(p){ return !!p && p.indexOf('attendance')===0; }
+// ══════════════════════════════════════════════════════════════
+// ── 영업건 버전표식(salesVer) — 관리자 30초 폴링 다운로드 절감 ──
+//   · salesSubmissions를 쓰는 모든 경로(dbPush·dbUpdate·dbSet·dbDelete·dbDel)가 저장 성공 시
+//     crew31/salesVer.json 에 Date.now() 숫자만 올린다(PUT, 업로드는 무료).
+//   · 관리자 폴링은 30초마다 salesVer(약 13바이트)만 먼저 읽고,
+//     값이 바뀌었을 때만 salesSubmissions(약 54KB)를 다시 받는다.
+//   · salesVer가 null(아직 한 번도 안 찍힘)이면 5분 간격으로만 전체 목록을 받는다.
+// ══════════════════════════════════════════════════════════════
+const SALES_VER_URL = `${DB}/salesVer.json`;
+let _salesVerLast = undefined;   /* undefined=아직 확인 전 · null=DB에 없음 · 숫자=마지막으로 본 버전 */
+let _salesVerPending = 0;        /* PUT 실패 시 다음 확인 때 다시 올릴 값 */
+let _salesPollBusy = false;
+let _salesNullFullAt = 0;        /* salesVer가 null일 때 마지막으로 전체 목록을 받은 시각 */
+function _isSalesWritePath(p){ return !!p && p.indexOf('salesSubmissions')===0; }
+function _bumpSalesVer(){
+  const val=Date.now();
+  _salesVerLast=val;              /* 내가 쓴 변경 — 내 화면은 다음 폴링에서 다시 받지 않는다 */
+  _salesNullFullAt=Date.now();
+  try{
+    fetch(SALES_VER_URL,{method:'PUT',body:JSON.stringify(val)})
+      .then(r=>{ if(r && r.ok){ if(_salesVerPending===val) _salesVerPending=0; } else { _salesVerPending=val; } })
+      .catch(()=>{ _salesVerPending=val; });
+  }catch(e){ _salesVerPending=val; }
+}
+async function _salesVerGet(){
+  try{
+    const c=new AbortController(); const t=setTimeout(()=>c.abort(),6000);
+    const r=await fetch(SALES_VER_URL+'?t='+Date.now(),{signal:c.signal,cache:'no-store'}); clearTimeout(t);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const v=await r.json();
+    return (v===undefined) ? null : v;   /* 숫자 또는 null */
+  }catch(e){
+    console.warn('[sales] salesVer check failed',e);
+    return undefined;                    /* 통신 실패 — 이번 폴링은 건너뜀 */
+  }
+}
+async function _salesPollCheck(){
+  if(_salesPollBusy) return;
+  if(CU?.role!=='admin') return;
+  if(document.hidden) return;            /* 화면이 숨겨져 있으면 폴링을 건너뛴다 */
+  _salesPollBusy=true;
+  try{
+    if(_salesVerPending){                 /* 실패했던 버전 기록 재시도 */
+      const pv=_salesVerPending;
+      try{
+        const r=await fetch(SALES_VER_URL,{method:'PUT',body:JSON.stringify(pv)});
+        if(r && r.ok) _salesVerPending=0;
+      }catch(e){}
+    }
+    const v=await _salesVerGet();
+    if(v===undefined) return;
+    if(v===null){
+      /* 아직 버전이 한 번도 안 찍힌 상태 — 30초마다 54KB를 받지 않도록 5분 간격 폴백 */
+      _salesVerLast=null;
+      if(Date.now()-_salesNullFullAt >= 5*60*1000){
+        _salesNullFullAt=Date.now();
+        _salesClearCache();
+        try{ _dbCache.delete('salesSubmissions'); }catch(e){}
+        try{ await updateSalesBadges(); }catch(e){}
+      }
+      return;
+    }
+    if(_salesVerLast===v) return;         /* 바뀐 게 없음 → 54KB 다시 받지 않음 */
+    _salesVerLast=v;
+    _salesNullFullAt=Date.now();
+    _salesClearCache();
+    try{ _dbCache.delete('salesSubmissions'); }catch(e){}
+    try{ await updateSalesBadges(); }catch(e){}
+  } finally {
+    _salesPollBusy=false;
+  }
+}
 const _ATT_MEM=new Map(); // 작은 단위(한 주·한 사람) 메모리 캐시
 function _shiftWeekKey(wk,n){
   try{ const d=new Date(wk+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+7*(n||0)); return d.toISOString().slice(0,10); }catch(e){ return wk; }
@@ -1335,12 +1407,13 @@ async function dbGetVotesForGroup(gid, forceLatest){
   // ★원본 직접 읽기★ (요약본 방식 폐기 — 요약본이 오히려 쓰기마다 원본 재읽기로 비용↑·버그 유발)
   //   화면 표시 기간(월8일·그 외 월~오늘)만큼만 받음 → 기간에 걸친 투표가 개수 제한으로 잘리지 않는다.
   let out=null;
+  let _rangeOK=false;   /* startAt 기간 조회가 성공해 데이터를 받았는지 */
   try{
     const cutoff = new Date(_per.start+'T00:00:00').getTime() - 12*3600000;
     const url = `${DB}/votes.json?orderBy=${encodeURIComponent('"$key"')}&startAt=${encodeURIComponent('"'+_pushIdFromTs(cutoff)+'"')}`;
     const controller=new AbortController(); const t=setTimeout(()=>controller.abort(),8000);
     const r=await fetch(url,{signal:controller.signal}); clearTimeout(t);
-    if(r.ok){ out = (await r.json())||{}; }
+    if(r.ok){ out = (await r.json())||{}; if(Object.keys(out).length) _rangeOK=true; }
   }catch{}
   if(out===null){
     try{
@@ -1351,12 +1424,14 @@ async function dbGetVotesForGroup(gid, forceLatest){
     }catch{}
   }
   if(out===null){ out = await dbGet('votes') || {}; }
-  // ★워커 투표 보강★ createdAt 없는 워커 자동투표(자동 마감/퇴근투표 등)가 목록에서 빠지지 않도록
-  //   '키 기준 최신 25개'(작음)를 합침. 이미 있으면 그대로 → 중복/비용 거의 없음.
-  try{
-    const rk=await fetch(`${DB}/votes.json?orderBy=${encodeURIComponent('"$key"')}&limitToLast=25`);
-    if(rk.ok){ const newest=(await rk.json())||{}; for(const k in newest){ if(out[k]===undefined) out[k]=newest[k]; } }
-  }catch{}
+  // ★중복 다운로드 제거★ 기간(startAt) 조회가 성공했으면 최신 25개 보강 요청을 건너뛴다.
+  //   (자동투표도 POST 푸시키라 시간 범위 안에 이미 들어옴 · 실패·빈 응답일 때만 폴백으로 합침)
+  if(!_rangeOK){
+    try{
+      const rk=await fetch(`${DB}/votes.json?orderBy=${encodeURIComponent('"$key"')}&limitToLast=25`);
+      if(rk.ok){ const newest=(await rk.json())||{}; for(const k in newest){ if(out[k]===undefined) out[k]=newest[k]; } }
+    }catch{}
+  }
   _votesListCache={t:Date.now(), data:out};
   // 받은 목록을 게이트키(버전+최신투표키)와 함께 저장 → 다음 접속 때 둘 다 그대로면 다운로드 생략
   try{ const _s=JSON.stringify(out); if(_s.length<4500000){ localStorage.setItem('c31_gateKey',_gateKey); localStorage.setItem('c31_newestKey',_newestKey); localStorage.setItem('c31_votesData',_s); } }catch{}
@@ -1436,10 +1511,11 @@ async function dbGetVotesRecentDays(days){
     }
   }catch{}
   let out=null;
+  let _rangeOK=false;   /* startAt 기간 조회가 성공해 데이터를 받았는지 */
   try{
     const cutoff=Date.now()-days*24*60*60*1000-3600000;
     const r=await fetch(`${DB}/votes.json?orderBy=${encodeURIComponent('"$key"')}&startAt=${encodeURIComponent('"'+_pushIdFromTs(cutoff)+'"')}`);
-    if(r.ok) out=(await r.json())||{};
+    if(r.ok){ out=(await r.json())||{}; if(Object.keys(out).length) _rangeOK=true; }
   }catch{}
   if(out===null){
     try{
@@ -1448,11 +1524,13 @@ async function dbGetVotesRecentDays(days){
     }catch{}
   }
   if(out===null) out = await dbGet('votes')||{};
-  // ★워커 투표 보강★ createdAt 없는 워커 자동투표가 빠지지 않게 최신 키 25개 합침(작음)
-  try{
-    const rk=await fetch(`${DB}/votes.json?orderBy=${encodeURIComponent('"$key"')}&limitToLast=25`);
-    if(rk.ok){ const newest=(await rk.json())||{}; for(const k in newest){ if(out[k]===undefined) out[k]=newest[k]; } }
-  }catch{}
+  // ★중복 다운로드 제거★ 기간(startAt) 조회가 성공했으면 최신 키 25개 보강 요청을 건너뛴다(실패·빈 응답일 때만 폴백)
+  if(!_rangeOK){
+    try{
+      const rk=await fetch(`${DB}/votes.json?orderBy=${encodeURIComponent('"$key"')}&limitToLast=25`);
+      if(rk.ok){ const newest=(await rk.json())||{}; for(const k in newest){ if(out[k]===undefined) out[k]=newest[k]; } }
+    }catch{}
+  }
   try{ const s=JSON.stringify({t:Date.now(),v:gate,d:out}); if(s.length<1600000) localStorage.setItem(storeKey,s); }catch{}
   _rvDaysCache={t:Date.now(), days:days, data:out};
   return out;
@@ -1474,6 +1552,16 @@ async function _votesForRender(){
   return d;
 }
 function _clearVotesForRender(){ _rvCache={t:0,data:null}; }
+// 퇴근(완료) 투표 선택지 일치 검사용 — 최근 2일치 투표만 있으면 충분하다.
+// 화면에 이미 받아 둔 캐시(_votesListCache·_rvCache·_rvDaysCache)가 충분히 새로우면 그대로 재사용(추가 다운로드 0),
+// 없을 때만 중복이 제거된 dbGetVotesRecentDays(2)로 최소 범위만 받는다. (판정 규칙은 그대로)
+async function _getVotesForEndCheck(){
+  const now=Date.now();
+  if(_votesListCache.data && (now-_votesListCache.t)<10000) return _votesListCache.data;
+  if(_rvCache && _rvCache.data && (now-_rvCache.t)<8000) return _rvCache.data;
+  if(_rvDaysCache && _rvDaysCache.data && (_rvDaysCache.days||0)>=2 && (now-_rvDaysCache.t)<60000) return _rvDaysCache.data;
+  return await dbGetVotesRecentDays(2);
+}
 async function dbSet(p,d,retry=0){
   _dbCacheClear(); if(p&&p.indexOf('votes')===0){_bumpVotesVer();}
   const _attW=_isAttWritePath(p);
@@ -1481,6 +1569,7 @@ async function dbSet(p,d,retry=0){
     const res=await fetch(`${DB}/${p}.json`,{method:'PUT',body:JSON.stringify(d)});
     if(!res.ok && retry<2){ await new Promise(r=>setTimeout(r,500)); return dbSet(p,d,retry+1); }
     if(res && res.ok && _attW) _bumpAttVer();   // 쓰기가 끝난 뒤 버전표식 갱신(다른 기기 캐시 무효화)
+    if(res && res.ok && _isSalesWritePath(p)) _bumpSalesVer();   // 영업건 버전표식 갱신(관리자 폴링용)
     return !!(res && res.ok);
   }catch(e){
     if(retry<2){ await new Promise(r=>setTimeout(r,500)); return dbSet(p,d,retry+1); }
@@ -1488,9 +1577,9 @@ async function dbSet(p,d,retry=0){
     return false;
   }
 }
-async function dbDelete(p){_dbCacheClear();if(p&&p.indexOf('votes')===0){_bumpVotesVer();}try{const r=await fetch(`${DB}/${p}.json`,{method:'DELETE'});if(_isAttWritePath(p))_bumpAttVer();}catch{}}
-async function dbPush(p,d){_dbCacheClear();if(p&&p.indexOf('votes')===0)_bumpVotesVer();try{const r=await fetch(`${DB}/${p}.json`,{method:'POST',body:JSON.stringify(d)});const j=await r.json();return j;}catch{return null;}}
-async function dbDel(p){if(p&&p.indexOf('votes')===0){_bumpVotesVer();}try{await fetch(`${DB}/${p}.json`,{method:'DELETE'});if(_isAttWritePath(p))_bumpAttVer();}catch{}}
+async function dbDelete(p){_dbCacheClear();if(p&&p.indexOf('votes')===0){_bumpVotesVer();}try{const r=await fetch(`${DB}/${p}.json`,{method:'DELETE'});if(_isAttWritePath(p))_bumpAttVer();if(r&&r.ok&&_isSalesWritePath(p))_bumpSalesVer();}catch{}}
+async function dbPush(p,d){_dbCacheClear();if(p&&p.indexOf('votes')===0)_bumpVotesVer();try{const r=await fetch(`${DB}/${p}.json`,{method:'POST',body:JSON.stringify(d)});const j=await r.json();if(r&&r.ok&&_isSalesWritePath(p))_bumpSalesVer();return j;}catch{return null;}}
+async function dbDel(p){if(p&&p.indexOf('votes')===0){_bumpVotesVer();}try{const r=await fetch(`${DB}/${p}.json`,{method:'DELETE'});if(_isAttWritePath(p))_bumpAttVer();if(r&&r.ok&&_isSalesWritePath(p))_bumpSalesVer();}catch{}}
 const _gameGetCache=new Map();
 async function gameGet(p){
   const now=Date.now();const hit=_gameGetCache.get(p);
@@ -1570,7 +1659,7 @@ async function gameSet(p,d){try{_gameGetCache.clear();}catch{}try{await fetch(`$
 async function gamePush(p,d){try{_gameGetCache.clear();}catch{}try{const r=await fetch(`${GAME_DB}/${p}.json`,{method:'POST',body:JSON.stringify(d)});return await r.json();}catch{return null;}}
 // 멀티경로 PATCH(merge): 여러 항목을 요청 1번으로 한꺼번에 갱신 (키에 / 넣으면 하위경로). 성공시 true.
 async function gameUpdate(p,obj,retry=0){try{_gameGetCache.clear();}catch{}try{const r=await fetch(`${GAME_DB}/${p}.json`,{method:'PATCH',body:JSON.stringify(obj)});if(!r.ok){if(retry<2){await new Promise(s=>setTimeout(s,500));return gameUpdate(p,obj,retry+1);}return false;}return true;}catch(e){if(retry<2){await new Promise(s=>setTimeout(s,500));return gameUpdate(p,obj,retry+1);}console.error('gameUpdate',e);return false;}}
-async function dbUpdate(p,obj,retry=0){if(typeof _dbCacheClear==='function') _dbCacheClear();if(p&&p.indexOf('votes')===0){_bumpVotesVer();}const _attW=_isAttWritePath(p);try{const r=await fetch(`${DB}/${p}.json`,{method:'PATCH',body:JSON.stringify(obj)});if(!r.ok){if(retry<2){await new Promise(s=>setTimeout(s,500));return dbUpdate(p,obj,retry+1);}return false;}if(_attW)_bumpAttVer();return true;}catch(e){if(retry<2){await new Promise(s=>setTimeout(s,500));return dbUpdate(p,obj,retry+1);}console.error('dbUpdate',e);return false;}}
+async function dbUpdate(p,obj,retry=0){if(typeof _dbCacheClear==='function') _dbCacheClear();if(p&&p.indexOf('votes')===0){_bumpVotesVer();}const _attW=_isAttWritePath(p);try{const r=await fetch(`${DB}/${p}.json`,{method:'PATCH',body:JSON.stringify(obj)});if(!r.ok){if(retry<2){await new Promise(s=>setTimeout(s,500));return dbUpdate(p,obj,retry+1);}return false;}if(_attW)_bumpAttVer();if(_isSalesWritePath(p))_bumpSalesVer();return true;}catch(e){if(retry<2){await new Promise(s=>setTimeout(s,500));return dbUpdate(p,obj,retry+1);}console.error('dbUpdate',e);return false;}}
 
 // ══════════════════════════════════════════════
 // ── LOGIN ──
@@ -1683,7 +1772,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261223-1318';
+const APP_VERSION = '20261224-1145';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -4862,8 +4951,22 @@ async function updateSalesBadges(){
 function startSalesPolling(){
   try{ clearInterval(window._salesPoll); }catch(e){}
   if(CU?.role!=='admin') return;
-  try{ updateSalesBadges(); }catch(e){}
-  window._salesPoll = setInterval(()=>{ try{ if(CU?.role==='admin') updateSalesBadges(); }catch(e){} }, 30000);
+  /* 첫 확인 — salesVer 기준값을 잡고 배지 1회 갱신(이후 30초마다 salesVer만 먼저 확인) */
+  (async ()=>{
+    try{
+      const v=await _salesVerGet();
+      if(v!==undefined) _salesVerLast=v;
+      _salesNullFullAt=Date.now();
+      await updateSalesBadges();
+    }catch(e){}
+  })();
+  if(!window._salesVisBound){
+    window._salesVisBound=true;
+    document.addEventListener('visibilitychange', ()=>{
+      if(!document.hidden && CU?.role==='admin'){ try{ _salesPollCheck(); }catch(e){} }
+    });
+  }
+  window._salesPoll = setInterval(()=>{ try{ if(CU?.role==='admin') _salesPollCheck(); }catch(e){} }, 30000);
 }
 // 관리자 로그인 직후 안내 팝업 (세션당 1번)
 async function checkSalesPopup(){
@@ -4965,7 +5068,15 @@ async function renderSalesAdminBody(){
   const body = document.getElementById('salesAdminBody'); if(!body) return;
   const sc = body.scrollTop;
   let list = [];
-  try{ _salesClearCache(); list = await dbGetSalesSubmissions(); }catch(e){ list = []; }
+  try{
+    _salesClearCache();
+    try{ _dbCache.delete('salesSubmissions'); }catch(e){}
+    /* 관리자 영업건 탭을 열거나 ↻ 새로고침하면 salesVer를 먼저 확인해 기준값을 맞추고 바로 최신 목록을 받는다 */
+    const v = await _salesVerGet();
+    if(v!==undefined) _salesVerLast=v;
+    _salesNullFullAt=Date.now();
+    list = await dbGetSalesSubmissions();
+  }catch(e){ list = []; }
   _salesAdminList = Array.isArray(list) ? list : [];
   ensureSalesAdminShell(body);
   renderSalesAdminCards();
@@ -9918,7 +10029,7 @@ async function castVote(vid,optIdx,skipRerender,opts){
     try{
       // ★게이트는 정확해야 함★ 요약본 대신 원본(최근 2일)을 직접 읽고, 같은 날 시작투표를 '전부' 확인
       //   (중복으로 생긴 빈 워커 시작투표가 잡혀서 참여자 전원이 차단되던 문제 해결)
-      const _allV = await dbGetVotesRecentDays(2);
+      const _allV = await _getVotesForEndCheck();
       const _t2 = (v.title||'').match(/(\d+)월\s*(\d+)일/);
       const _starts = Object.values(_allV||{}).filter(sv=>{
         if(!sv || sv.deleted || sv.group!==v.group) return false;

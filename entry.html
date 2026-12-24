@@ -857,9 +857,14 @@ input,textarea,select{font-size:16px;}
    ═══════════════════════════════════════════════════════════ */
 const DB_ROOT = 'https://threeone-room2-default-rtdb.asia-southeast1.firebasedatabase.app';
 const BASE = DB_ROOT + '/crew31/entryRoster';
+const ENTRY_VER_URL = DB_ROOT + '/crew31/entryVer.json';   // 명단 변경 버전표식(약 13바이트) — 12초 폴링은 이것만 먼저 읽는다
+let lastEntryVer = undefined;   /* undefined=아직 확인 전 · null=DB에 버전 없음 · 숫자=마지막으로 본 버전 */
+let rosterLoaded = false;       /* loadAll 성공 여부 */
+let entryVerPending = 0;        /* entryVer PUT 실패 시 다음 폴링에서 다시 올릴 값 */
+let _pollBusy = false;
 const ADMIN_PW = 'admin1234';
 const AUTH_KEY = 'crew31EntryAuth';
-const BUILD = '20261221-0350';
+const BUILD = '20261224-1145';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1391,12 +1396,78 @@ function toast(msg){
 }
 
 /* ── Firebase (REST) ── */
+/* ── entryVer 버전표식 (다운로드 절감) ──
+   · 명단을 바꾸는 모든 경로(putEntry·deleteEntry·초대주식 PATCH)가 성공하면
+     crew31/entryVer.json 에 Date.now() 숫자만 기록(PUT, 업로드는 무료).
+   · 12초 폴링은 entryVer(약 13바이트)만 먼저 GET하고, 이전 값과 다르거나
+     최초 로드 전일 때만 기존 loadAll(true)로 명단을 다시 받는다.
+   · entryVer가 null(아직 한 번도 안 찍힘)이면 이미 받은 명단이 있을 때 60초 간격으로만 폴백. */
+async function sendEntryVer(v){
+  try{
+    const r = await fetch(ENTRY_VER_URL, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(v)});
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    if(entryVerPending === v) entryVerPending = 0;
+  }catch(err){
+    console.warn('[entry] entryVer write failed', err);
+    entryVerPending = v;   /* 다음 폴링에서 다시 올려 본다 */
+  }
+}
+async function bumpEntryVer(){
+  const v = Date.now();
+  lastEntryVer = v;        /* 내가 저장한 변경 — 내 화면은 바로 반영됐으니 다시 받지 않는다 */
+  await sendEntryVer(v);
+  return v;
+}
+async function getEntryVer(){
+  try{
+    const r = await fetch(ENTRY_VER_URL + '?t=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const v = await r.json();
+    return (v === undefined) ? null : v;
+  }catch(err){
+    console.warn('[entry] entryVer check failed', err);
+    return undefined;   /* 통신 실패 — 이번 틱은 건너뜀 */
+  }
+}
+async function pollEntryTick(){
+  if(_pollBusy) return;
+  _pollBusy = true;
+  try{
+    if(entryVerPending) await sendEntryVer(entryVerPending);
+    const v = await getEntryVer();
+    if(v === undefined) return;                 /* 네트워크 오류 — 다음 틱에 다시 확인 */
+    if(v === null){
+      lastEntryVer = null;
+      if(!rosterLoaded || Date.now() - lastSync >= 60000) await loadAll(true);   /* 60초 간격 안전 폴백 */
+      return;
+    }
+    if(rosterLoaded && lastEntryVer === v) return;   /* 같은 버전 → 명단 재다운로드 건너뜀 */
+    lastEntryVer = v;
+    await loadAll(true);
+  } finally {
+    _pollBusy = false;
+  }
+}
+async function initialLoad(){
+  const v = await getEntryVer();
+  await loadAll(true);
+  if(v !== undefined && !entryVerPending) lastEntryVer = v;   /* 기준값 기록 — 다음 폴링에서 같은 버전이면 건너뜀 */
+}
+async function manualReload(){
+  /* 사용자가 새로고침을 누른 경우 — 버전과 무관하게 명단을 바로 다시 받는다 */
+  const v = await getEntryVer();
+  await loadAll(false);
+  ensureAttendance(true);
+  checkEntryUpdate();
+  if(v !== undefined && !entryVerPending) lastEntryVer = v;
+}
 async function loadAll(silent){
   try{
     const res = await fetch(BASE + '.json', {cache:'no-store'});
     if(!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     rows = (data && typeof data === 'object') ? data : {};
+    rosterLoaded = true;
     lastSync = Date.now();
     render();
     ensureAttendance();          /* 참여기록은 필요한 주차만 뒤에서 조용히 받아온다 */
@@ -1417,10 +1488,12 @@ async function putEntry(id, e){
     method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(clean(e))
   });
   if(!res.ok) throw new Error('HTTP ' + res.status);
+  await bumpEntryVer();   /* 다른 인사팀 화면에 변경 알림 */
 }
 async function deleteEntry(id){
   const res = await fetch(`${BASE}/${id}.json?print=silent`, {method:'DELETE'});
   if(!res.ok) throw new Error('HTTP ' + res.status);
+  await bumpEntryVer();   /* 다른 인사팀 화면에 변경 알림 */
 }
 function newId(){
   return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
@@ -1468,11 +1541,10 @@ function initPage(){
     bindEvents();
     setInterval(() => {
       if(document.hidden || editId || delId) return;
-      if(Date.now() - lastSync < 11000) return;
-      loadAll(true);
+      pollEntryTick();   /* entryVer(13바이트)만 먼저 확인 — 바뀐 경우에만 명단 재다운로드 */
     }, 12000);
   }
-  loadAll(true);
+  initialLoad();
 }
 
 function updateAddDue(){
@@ -1561,7 +1633,7 @@ function bindEvents(){
   /* ⬆️ 맨 위로 — 부드럽게 맨 위로 이동하면 220px 아래로 올라가며 버튼이 다시 숨는다 */
   $('topBtn').onclick = () => window.scrollTo({top: 0, behavior: 'smooth'});
   /* 새로고침 = 명단 데이터 + 화면 버전까지 함께 새로 받는다 */
-  $('reloadBtn').onclick = () => { loadAll(false); checkEntryUpdate(); ensureAttendance(true); };
+  $('reloadBtn').onclick = () => { manualReload(); };
   $('logoutBtn').onclick = logout;
   $('addBtn').onclick = addEntry;
   $('csvBtn').onclick = exportCsv;
@@ -1717,10 +1789,10 @@ function bindEvents(){
   $('eResign').onclick = () => setResignBtn(!$('eResign').classList.contains('on'));
 
   document.addEventListener('visibilitychange', () => {
-    if(!document.hidden && Date.now() - lastSync > 8000) loadAll(true);
+    if(!document.hidden && Date.now() - lastSync > 8000) pollEntryTick();
   });
   window.addEventListener('focus', () => {
-    if(Date.now() - lastSync > 8000) loadAll(true);
+    if(Date.now() - lastSync > 8000) pollEntryTick();
   });
 }
 
@@ -2628,6 +2700,7 @@ async function confirmPay(){
       method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
     });
     if(!res.ok) throw new Error('HTTP ' + res.status);
+    await bumpEntryVer();   /* PATCH에 crew31/entryRoster/{id} 포함 — 다른 화면에 변경 알림 */
     e.invitePaid = true;
     e.invitePaidTo = gName;
     e.invitePaidRoom = room.label;
