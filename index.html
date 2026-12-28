@@ -1772,7 +1772,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261228-1934';
+const APP_VERSION = '20261228-1954';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -11015,6 +11015,7 @@ async function loadStatusGroup(gid) {
 
   const resultColor = {'완료':'#5DB88A','참여':'#5DB88A','지각':'#E8927C','당직':'#7C9CDB','프패':'#FFB347','공게':'#5B9BD5','봉사':'#A78BFA','노피드':'#94a3b8','투피드':'#f59e0b','확인증':'#F2846E','시작':'#c7b8e0','봉사·미완료':'#A78BFA','투피드·미완료':'#f59e0b','노피드·미완료':'#94a3b8'};
   const ADMIN_NAMES = ['고인물','에이스','경력직','불주먹','김월루','퇴사각','알잘딱','네니오','멘탈갑'];
+  const isSecretRoom = (gid === 'g3') || String(gName||'').includes('시크릿');
   let html = _passionSlot;
 
   // 최근 4주만 표시(원본 데이터는 그대로 — 화면 노출만 4주로 제한)
@@ -11075,7 +11076,7 @@ async function loadStatusGroup(gid) {
     html += `<td style="width:calc(100% / 9)"></td>`;
     dates.forEach((d, dateIdx) => {
       html += `<td style="text-align:center;padding:2px;width:calc(100% / 9)">
-        <select style="width:95%;font-size:8px" onchange="filterByDate(this, ${dateIdx}, '${mondayStr}')">
+        <select style="width:95%;font-size:8px;text-align:center;text-align-last:center" onchange="filterByDate(this, ${dateIdx}, '${mondayStr}')">
           <option value="">전체</option>
           <option>완료</option>
           <option>지각</option>
@@ -11090,7 +11091,11 @@ async function loadStatusGroup(gid) {
         </select>
       </td>`;
     });
-    html += `<td style="width:calc(100% / 9)"></td></tr>`;
+    // 풀참 필터 (마지막 칸) — 시크릿 방만 ⚠️(미필참: 일요일 입력 완료 + 0회·1회) 옵션 추가
+    html += `<td style="text-align:center;padding:2px;width:calc(100% / 9)"><select data-role="fullFilter" aria-label="풀참 필터" style="width:95%;font-size:8px;text-align:center;text-align-last:center" onchange="filterByFull(this, '${mondayStr}')">
+          <option value="">전체</option>
+          <option value="full">✅</option>${isSecretRoom ? '\n          <option value="minfail">⚠️</option>' : ''}
+        </select></td></tr>`;
 
     // 통계 행
     html += `<tr style="background:#f9f9f9">`;
@@ -11121,14 +11126,19 @@ async function loadStatusGroup(gid) {
       });
 
 
+    // 시크릿 방: 일요일 칸에 입력이 하나라도 있으면(=일요일까지 입력 완료) 미필참 경고 표시
+    const sundayDate = dates[6];
+    const hasSundayData = isSecretRoom && !!sundayDate && sortedMembers.some(([n,md]) => md && md[sundayDate] && md[sundayDate] !== '');
+
     sortedMembers.forEach(([mname, mdates]) => {
       const fullCount = dates.filter(d => {
         const r = mdates[d];
         return ['완료','당직','공게','투피드','노피드','프패','확인증'].includes(r);
       }).length;
       const isFull = fullCount >= 7;
+      const isMinFail = isSecretRoom && hasSundayData && fullCount <= 1;
       const isAdminM = ADMIN_NAMES.includes(mname);
-      html += `<tr id="statusRow_${mondayStr}_${mname.replace(/[^a-zA-Z0-9]/g,'_')}" style="border-top:1px solid var(--border);${isAdminM?'background:#fff8f5':''}">`;
+      html += `<tr id="statusRow_${mondayStr}_${mname.replace(/[^a-zA-Z0-9]/g,'_')}" data-full="${isFull?'1':'0'}" data-minfail="${isMinFail?'1':'0'}" style="border-top:1px solid var(--border);${isAdminM?'background:#fff8f5':''}">`;
       html += `<td style="padding:5px 3px;text-align:center;font-weight:${isAdminM?'800':'600'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${isAdminM?'var(--accent)':'inherit'};width:calc(100% / 9)">${escH(mname)}</td>`;
       dates.forEach(d => {
         let r = mdates[d] || '';
@@ -11153,7 +11163,7 @@ async function loadStatusGroup(gid) {
           html += `<td data-filter="${filterKey}" style="padding:3px 1px;text-align:center;width:calc(100% / 9)"><span style="display:inline-block;padding:2px 1px;border-radius:5px;background:${cellBg};color:${cellFg};font-weight:${cellWeight};font-size:9px;width:100%;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-align:center">${label||'-'}</span></td>`;
         }
       });
-      html += `<td style="padding:5px 2px;text-align:center;font-weight:800;font-size:10px;color:${isFull?'var(--green)':'var(--text3)'};width:calc(100% / 9)">${isFull?'✅':(fullCount+'/7')}</td>`;
+      html += `<td style="padding:5px 2px;text-align:center;font-weight:800;font-size:${isMinFail?'9px':'10px'};color:${isFull?'var(--green)':(isMinFail?'#d97706':'var(--text3)')};width:calc(100% / 9);white-space:nowrap">${isFull?'✅':(isMinFail?'⚠️ '+fullCount+'/7':(fullCount+'/7'))}</td>`;
       html += `</tr>`;
     });
     html += `</table></div>`;
@@ -11219,6 +11229,23 @@ function filterByDate(select, dateIdx, mondayStr) {
       prev = row;
     });
   }
+}
+
+// ── 현황판 풀참 필터 (풀참 칸 드롭다운: 전체 / ✅ 풀참 / ⚠️ 미필참(시크릿 방 전용)) ──
+//   날짜 필터(filterByDate)는 행 순서만 바꾸고 display 는 건드리지 않으므로 두 필터가 함께 동작한다.
+function filterByFull(select, mondayStr) {
+  const mode = select.value || '';
+  const table = select.closest('table');
+  if (!table) return;
+  const rows = Array.from(table.querySelectorAll('tr'))
+    .filter(row => row.id && row.id.startsWith(`statusRow_${mondayStr}`));
+  rows.forEach(row => {
+    if (!mode) { row.style.display = ''; return; }
+    const match = mode === 'full' ? row.getAttribute('data-full') === '1'
+                : mode === 'minfail' ? row.getAttribute('data-minfail') === '1'
+                : true;
+    row.style.display = match ? '' : 'none';
+  });
 }
 
 
