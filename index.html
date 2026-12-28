@@ -116,7 +116,7 @@ button{cursor:pointer;}
 .main-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
 
 /* ── 공통 컴포넌트 ── */
-.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(45,27,20,0.9);color:white;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:700;z-index:9999;display:none;white-space:nowrap;}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(45,27,20,0.9);color:white;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:700;z-index:9999;display:none;width:max-content;max-width:calc(100vw - 32px);white-space:normal;word-break:keep-all;text-align:center;line-height:1.4;}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.2s;}
 .overlay.active{opacity:1;pointer-events:all;}
 .modal{background:white;border-radius:24px 24px 0 0;padding:20px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;transform:translateY(20px);transition:transform 0.2s;}
@@ -1772,7 +1772,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261224-1145';
+const APP_VERSION = '20261228-1934';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -11744,12 +11744,16 @@ async function selectAttResult(gid, mondayStr, memberName, date, sel){
     return;
   }
   // '확인증'에서 다른 값·('-')으로 바뀐 경우 → 차감했던 확인증 1개 복구 (이 출석 날짜로 쓴 항목 우선)
+  let restored = false;
   if(prev === '확인증' && val !== '확인증'){
-    try{ await _attRestoreCertPrize(gid, memberName, date); }catch(e){ console.warn('cert restore', e); }
+    try{ restored = await _attRestoreCertPrize(gid, memberName, date); }catch(e){ console.warn('cert restore', e); }
   }
   sel.dataset.prev = val;
   _attSelectPaint(sel, val);
-  showToast(`${memberName} ${date.slice(5)} → ${val||'삭제'}`);
+  const _mmdd = String(date||'').slice(5).replace('-', '/');
+  if(val === '확인증') showToast(`${memberName} ${_mmdd} 출근 확인증 차감 완료`);
+  else if(prev === '확인증' && val !== '확인증' && restored) showToast(`${memberName} ${_mmdd} 출근 확인증 복구 완료`);
+  else showToast(`${memberName} ${date.slice(5)} → ${val||'삭제'}`);
 }
 
 // 특정 날짜·그룹에서 한 멤버의 시작/완료 투표 응답을 모두 취소 (경품/연차 복구 포함)
