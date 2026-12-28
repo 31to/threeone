@@ -1772,7 +1772,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261228-2037';
+const APP_VERSION = '20261228-2305';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -4503,9 +4503,10 @@ function salesStatusOf(x){
   return { key:'pending', label:'지급 대기', bg:'#FBF0DA', fg:'#A9812F' };
 }
 // ── 이번 달 '영업왕' 순위 — 완료 건(지급 완료·누적 완료·확인 완료)만 집계한다.
-//    진행 취소(canceled)와 지급 대기·진행중은 세지 않는다.
+//    진행 취소(canceled)·누적 제외(accumCanceled)와 지급 대기·진행중은 세지 않는다.
 function salesRankDone(x){
   if(!x || x.canceled === true) return false;
+  if(x.accumCanceled === true) return false;   // 누적취소 — 진행·주식 지급은 유지, 순위·건수 집계에서만 제외
   return (x.paidStock === true || String(x.paidRoom||'') === '누적' || !!x.paidAt);
 }
 // sender 별 완료 건수를 세어 건수 구간(dense rank) 상위 3단계를 돌려준다.
@@ -4556,10 +4557,12 @@ async function getSalesUnreadCount(){
 }
 // 이번 달(KST) 그 사원이 보낸 영업건 수 — 월 5건 제한의 기준 (지급 여부와 무관, 남아 있는 발송 내역 기준)
 // excludeKey: 수정 중인 건은 자기 자신을 빼고 센다(수정은 새 접수가 아니므로)
+// accumCanceled(누적취소): 진행·주식 지급은 그대로지만 월 건수·누적 카운팅에서는 뺀다.
 function salesMonthlySentCount(list, name, excludeKey){
   const mk = salesThisMonthKey();
   return (list||[]).filter(x=>{
     if(!x || x.sender !== name) return false;
+    if(x.accumCanceled === true) return false;
     if(excludeKey && String(x._key) === String(excludeKey)) return false;
     return salesMonthKeyOf(x.createdAt) === mk;
   }).length;
@@ -4665,6 +4668,7 @@ async function loadSalesSendPage(){
       html += `<div style="background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:8px">
         <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap">
           <span style="font-size:10.5px;font-weight:800;color:${st.fg};background:${st.bg};padding:2px 8px;border-radius:999px">${st.label}</span>
+          ${x.accumCanceled===true?`<span data-badge="accumExcluded" style="font-size:10px;font-weight:800;color:#7B6A9B;background:#EEEAF5;border:1px solid #DDD3EE;padding:1px 8px;border-radius:999px;white-space:nowrap">누적 제외</span>`:''}
           ${f.room?`<span style="font-size:10px;font-weight:800;color:#D9694F;background:#FFF0E6;padding:2px 8px;border-radius:999px">${escH(f.room)}</span>`:''}
           <span style="font-size:11px;color:var(--text3);margin-left:auto">${salesTimeLabel(x.createdAt)}</span>
         </div>
@@ -5316,8 +5320,14 @@ function salesCardHtml(x){
   }
 
   const finalized = isSalesFinalized(x);
+  const accExcluded = (x.accumCanceled === true);
   // 오른쪽 상단 '진행취소' — 아래 확인·주식 지급 버튼과 붙지 않게 헤더 쪽에 따로 둔다(실수 클릭 방지)
-  const cancelPill = finalized ? '' : `<button onclick="salesCancelSubmission('${key}')" style="padding:4px 9px;border-radius:999px;border:1px solid #E7DCD2;background:#FBF7F3;color:#8A7E75;font-size:10.5px;font-weight:800;line-height:1.5;cursor:pointer;flex-shrink:0">진행취소</button>`;
+  const cancelPill = finalized ? '' : `<button onclick="salesCancelSubmission('${key}')" style="padding:4px 9px;border-radius:999px;border:1px solid #E7DCD2;background:#FBF7F3;color:#8A7E75;font-size:10.5px;font-weight:800;line-height:1.5;cursor:pointer;flex-shrink:0;white-space:nowrap">진행취소</button>`;
+  // '누적취소 / 누적복구' — 진행·주식 지급 흐름은 그대로, 이번 달 건수·영업왕 순위·누적 카운팅에서만 뺀다(진행 취소된 건엔 없음)
+  const accumPill = (x.canceled === true) ? '' : (accExcluded
+    ? `<button onclick="salesToggleAccumCancel('${key}', false)" style="padding:4px 9px;border-radius:999px;border:1px solid #CBB8E6;background:#EEE3FA;color:#644A93;font-size:10.5px;font-weight:800;line-height:1.5;cursor:pointer;flex-shrink:0;white-space:nowrap">누적복구</button>`
+    : `<button onclick="salesToggleAccumCancel('${key}', true)" style="padding:4px 9px;border-radius:999px;border:1px solid #D9CFE8;background:#F6F2FB;color:#7B6A9B;font-size:10.5px;font-weight:800;line-height:1.5;cursor:pointer;flex-shrink:0;white-space:nowrap">누적취소</button>`);
+  const accumBadge = accExcluded ? `<span data-badge="accumExcluded" style="font-size:10px;font-weight:900;color:#7B6A9B;background:#EEEAF5;border:1px solid #DDD3EE;padding:1px 8px;border-radius:999px;line-height:1.5;white-space:nowrap">누적 제외</span>` : '';
 
   let foot = '';
   if(!finalized){
@@ -5347,8 +5357,11 @@ function salesCardHtml(x){
     <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
       <span style="font-size:14px;font-weight:900;color:#3A2620">– ${escH(sender)}</span>
       <span style="font-size:10.5px;font-weight:900;color:${st.fg};background:${st.bg};padding:2px 9px;border-radius:999px">${st.label}</span>
-      <span style="font-size:10.5px;color:#BFA397;margin-left:auto">${salesTimeLabel(x.createdAt)}</span>
-      ${cancelPill}
+      ${accumBadge}
+      <span data-role="headRight" style="margin-left:auto;display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0">
+        <span style="font-size:10.5px;color:#BFA397;white-space:nowrap">${salesTimeLabel(x.createdAt)}</span>
+        ${cancelPill}${accumPill}
+      </span>
     </div>
     ${table}
     ${foot}
@@ -5499,6 +5512,42 @@ async function salesCancelSubmission(key){
     _salesClearCache();
     showToast('진행 취소로 정리했어요 (주식 지급 없음)');
   }catch(e){ showToast('진행 취소 처리에 실패했어요'); }
+  _salesBusy = false;
+  await renderSalesAdminBody();
+  try{ updateSalesBadges(); }catch(e){}
+  if(_currentTab==='more'){ try{ loadMorePage(); }catch(e){} }
+}
+// 누적취소 / 누적복구 — 진행·주식 지급 흐름(read·paidStock·paidRoom·paidAt·canceled)은 건드리지 않고
+//   이번 달 영업왕 순위와 월 건수·누적 카운팅에서만 빼거나 다시 넣는다.
+async function salesToggleAccumCancel(key, exclude){
+  if(!CU || CU.role!=='admin'){ showToast('관리자 전용 메뉴입니다'); return; }
+  if(_salesBusy) return;
+  exclude = (exclude === true || exclude === 'true');
+  let list = [];
+  try{ _salesClearCache(); list = await dbGetSalesSubmissions(); }catch(e){}
+  const item = list.find(x=>String(x._key)===String(key));
+  if(!item){ showToast('영업건을 찾지 못했어요'); return; }
+  if(item.canceled === true){ showToast('진행 취소된 영업건은 처리할 수 없어요'); return; }
+  if(exclude && item.accumCanceled === true){ showToast('이미 누적 제외된 영업건이에요'); return; }
+  if(!exclude && item.accumCanceled !== true){ showToast('이미 누적 카운팅에 포함된 영업건이에요'); return; }
+  const f = salesFieldsOf(item);
+  const sender = item.sender || '';
+  const company = f.company || '(회사 미기재)';
+  if(exclude){
+    if(!confirm(`이 영업건을 '누적취소'할까요?\n\n보낸 사람: ${sender}\n회사 · 제품: ${company}\n\n진행과 주식 지급 흐름은 그대로 유지되고,\n이번 달 영업왕 순위와 월 건수·누적 카운팅에서만 제외돼요.\n('누적복구'로 되돌릴 수 있어요)`)) return;
+  } else {
+    if(!confirm(`이 영업건의 '누적복구'를 할까요?\n\n보낸 사람: ${sender}\n회사 · 제품: ${company}\n\n다시 이번 달 영업왕 순위와 월 건수·누적 카운팅에 포함돼요.`)) return;
+  }
+  _salesBusy = true;
+  try{
+    const patch = exclude
+      ? { accumCanceled:true, accumCanceledAt:Date.now(), accumCanceledBy:CU.name||'관리자' }
+      : { accumCanceled:false, accumCanceledAt:null, accumCanceledBy:null };
+    const ok = await dbUpdate(`salesSubmissions/${key}`, patch);
+    if(!ok) throw new Error('accum cancel fail');
+    _salesClearCache();
+    showToast(exclude ? '누적 제외로 바꿨어요 (진행·주식 지급 유지)' : '누적 카운팅에 다시 포함했어요');
+  }catch(e){ showToast(exclude ? '누적취소 처리에 실패했어요' : '누적복구 처리에 실패했어요'); }
   _salesBusy = false;
   await renderSalesAdminBody();
   try{ updateSalesBadges(); }catch(e){}
