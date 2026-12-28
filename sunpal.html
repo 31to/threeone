@@ -288,7 +288,7 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
 .rep-time{font-size:10px;font-weight:700;color:var(--text3);}
 .rep-foot{margin-top:9px;}
 
-/* ─────────── 맞팔 확인 (v2.2 · 인스타 파일 대조 + 서로 체크) ─────────── */
+/* ─────────── 맞팔 확인 (v2.3 · 인스타 파일 대조 + 내 우편함 교차 대조) ─────────── */
 .privacy-note{background:var(--green-bg);border:1px solid var(--green-line);border-radius:13px;padding:10px 12px;font-size:11.5px;font-weight:700;color:var(--green-d);line-height:1.55;word-break:keep-all;}
 .ig-guide{margin-top:9px;font-size:11px;font-weight:600;color:var(--text2);line-height:1.55;word-break:keep-all;}
 .ig-guide b{color:#B0603F;font-weight:800;}
@@ -707,14 +707,16 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
 'use strict';
 
 /* ══════════════════════════════════════════════
-   떠리원 31 · 맞팔방 선팔·맞팔 체크리스트 v2.2 (sunpal.html · 20261228 맞팔 확인 탭 추가)
+   떠리원 31 · 맞팔방 선팔·맞팔 체크리스트 v2.3 (sunpal.html · 20261229 맞팔 확인 우편함 방식)
    - 기존 index / game / follow / entry 와 완전히 분리된 독립 페이지
    - Firebase RTDB REST(sunpal31)만 사용 (SDK 없음)
-   - 간편 로그인(닉네임 + @아이디) → 진행 내역은 /sunpal31/progress/{아이디}
-   - 탭: 신입 선팔(기존 사원 + 이번 주 신입 · 주차 오래된 순) / 기존 사원 맞팔(이번 주 신입 · 전체 사원) / 🔁 맞팔 확인(인스타 파일 대조 + 서로 체크)
+   - 간편 로그인(닉네임 + @아이디) → 진행 내역은 /sunpal31/progress/{enc(아이디)}
+   - 우편함: 저장할 때 바뀐 대상만 /sunpal31/checkedBy/{enc(대상)}/{enc(나)} 로 diff PATCH (해제는 null)
+   - 🔁 맞팔 확인의 서로 체크 대조는 남의 진행 기록 전체(/progress.json)를 읽지 않고 내 우편함 /sunpal31/checkedBy/{enc(나)}.json 만 읽어요
+   - 탭: 신입 선팔(기존 사원 + 이번 주 신입 · 주차 오래된 순) / 기존 사원 맞팔(이번 주 신입 · 전체 사원) / 🔁 맞팔 확인(인스타 파일 대조 + 내 우편함 교차 대조)
    - 누락·언팔 신고 → /sunpal31/reports, 인사팀 관리(비번 admin1234): 제출 기록 · 누락 신고 · 이번 주 신입 · 기존 명단
    ══════════════════════════════════════════════ */
-const APP_VER = '20261228-v2.2';
+const APP_VER = '20261229-v2.3';
 
 const BASE = 'https://threeone-room2-default-rtdb.asia-southeast1.firebasedatabase.app/sunpal31';
 const ADMIN_PW = 'admin1234';
@@ -757,6 +759,9 @@ let saveState = 'saved';     // 'saved' | 'dirty' | 'saving' | 'error'
 let saveTimer = null;
 let pendingSave = false;
 let saveRev = 0;
+/* 우편함(v2.3): 서버 저장이 확인된 마지막 체크 집합 — 다음 저장 때 바뀐 것만 diff PATCH */
+let lastSavedChecks = new Set();
+let lastSavedFbChecks = new Set();
 
 /* 누락 신고 모달 */
 let reportTarget = null;
@@ -771,11 +776,11 @@ let adminRosterQ = '';
 let adminLoaded = false, adminLoading = false;
 let progressAll = null, progressLoading = false, progressError = false, progressShown = false;
 
-/* 맞팔 확인 (v2.2): ① 인스타 파일 대조 ② 서로 체크 교차 대조 */
+/* 맞팔 확인 (v2.3): ① 인스타 파일 대조 ② 내 우편함(checkedBy) 교차 대조 */
 let igState = { followers:new Set(), following:new Set(), log:[], msg:'', msgKind:'' };
 let igBucket = 'mutual';     // 'mutual' | 'onlyMe' | 'notMe'
 let igBusy = false;
-let crossProgress = null, crossLoading = false, crossError = false, crossAt = 0, crossSeq = 0;
+let mailbox = null, mailLoading = false, mailError = false, mailAt = 0, mailSeq = 0;
 
 /* ─────────── 공통 유틸 ─────────── */
 function readLS(key, fallback){
@@ -797,6 +802,10 @@ function normalizeHandle(v){
   return s.toLowerCase();
 }
 const hKey = h => String(h||'').toLowerCase();
+/* Instagram 아이디 → Firebase RTDB 키. RTDB 키에는 '.'을 못 써서 '.'만 '-'로 바꿔요(아이디에는 '-'가 없어 되돌릴 수 있음).
+   '.'이 없는 아이디는 그대로라 기존 progress 저장 경로·키와 100% 호환돼요. */
+const enc = h => hKey(h).replace(/\./g, '-');
+const decEnc = k => String(k==null?'':k).replace(/-/g, '.');
 const validHandle = h => /^[A-Za-z0-9._]{1,30}$/.test(h);
 function newId(){ return 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7); }
 function isSelf(h){ return !!(me.handle && hKey(h) === hKey(me.handle)); }
@@ -850,6 +859,7 @@ function persistLocalSets(){
 }
 function clearLocalProgress(){
   checks = new Set(); visited = new Set(); fbChecks = new Set(); submitted = null;
+  lastSavedChecks = new Set(); lastSavedFbChecks = new Set();
   removeLS(LS.checks); removeLS(LS.visited); removeLS(LS.fbChecks); removeLS(LS.startedAt); removeLS(LS.submitted);
 }
 /* 신입 선팔 대상 = 기존 사원 + 이번 주 신입 (소문자 아이디 기준 중복 제거 · 내 아이디 제외 · 오래된 주차 → 최신 주차) */
@@ -890,7 +900,7 @@ function pruneLocal(){
 function getStartedAt(){ const n = Number(readLS(LS.startedAt, 0)); return (isFinite(n) && n>0) ? n : 0; }
 function ensureStartedAt(){ if(!getStartedAt()) writeLS(LS.startedAt, Date.now()); }
 
-const setToObj = (set) => { const o = {}; set.forEach(k=>{ o[k] = true; }); return o; };
+const setToObj = (set) => { const o = {}; set.forEach(k=>{ o[enc(k)] = true; }); return o; };
 
 /* ─────────── 진행 저장 (/sunpal31/progress/{handle}) ─────────── */
 function renderSaveState(){
@@ -918,23 +928,53 @@ async function putProgress(keepalive){
   const rev = saveRev;
   pendingSave = false;
   saveState = 'saving'; renderSaveState();
+  const snapChecks = new Set(checks), snapFbChecks = new Set(fbChecks);
   const payload = {
     nick: me.nick,
     handle: me.handle,
-    checks: setToObj(checks),
+    checks: setToObj(snapChecks),
     visited: setToObj(visited),
-    fbChecks: setToObj(fbChecks),
+    fbChecks: setToObj(snapFbChecks),
     startedAt: getStartedAt() || null,
     updatedAt: Date.now()
   };
+  /* 우편함 diff: 마지막으로 저장 성공한 합집합(prev)과 지금 합집합(curr)을 비교해 바뀐 대상만 1번의 PATCH로 */
+  const prev = new Set(lastSavedChecks);
+  lastSavedFbChecks.forEach(function(h){ prev.add(h); });
+  const curr = new Set(snapChecks);
+  snapFbChecks.forEach(function(h){ curr.add(h); });
+  const added = [], removed = [];
+  curr.forEach(function(h){ if(!prev.has(h)) added.push(h); });
+  prev.forEach(function(h){ if(!curr.has(h)) removed.push(h); });
+  let patchBody = null;
+  if(added.length || removed.length){
+    patchBody = {};
+    const nowMs = payload.updatedAt;
+    const meK = enc(me.handle);
+    added.forEach(function(h){ patchBody[enc(h) + '/' + meK] = nowMs; });
+    removed.forEach(function(h){ patchBody[enc(h) + '/' + meK] = null; });
+  }
   try{
-    const res = await fetch(BASE + '/progress/' + encodeURIComponent(hKey(me.handle)) + '.json', {
+    const putReq = fetch(BASE + '/progress/' + encodeURIComponent(enc(me.handle)) + '.json', {
       method:'PUT',
       headers:{ 'Content-Type':'application/json' },
       body: JSON.stringify(payload),
       keepalive: !!keepalive
     });
+    const patchReq = patchBody ? fetch(BASE + '/checkedBy.json', {
+      method:'PATCH',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify(patchBody),
+      keepalive: !!keepalive
+    }) : null;
+    const res = await putReq;
     if(!res.ok) throw new Error('HTTP ' + res.status);
+    if(patchReq){
+      const pres = await patchReq;
+      if(!pres.ok) throw new Error('checkedBy HTTP ' + pres.status);
+    }
+    /* 두 저장이 모두 성공했을 때만 lastSaved를 옮겨요 — 실패하면 다음 저장이 다시 diff해서 보내요 */
+    lastSavedChecks = snapChecks; lastSavedFbChecks = snapFbChecks;
     if(saveRev === rev){
       saveState = 'saved'; pendingSave = false;
     }else{
@@ -1050,7 +1090,7 @@ async function loadMyProgress(){
   if(!me.handle) return false;
   const seq = ++myProgressSeq;
   try{
-    const res = await fetch(BASE + '/progress/' + encodeURIComponent(hKey(me.handle)) + '.json', { cache:'no-store' });
+    const res = await fetch(BASE + '/progress/' + encodeURIComponent(enc(me.handle)) + '.json', { cache:'no-store' });
     if(!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if(seq !== myProgressSeq) return true;
@@ -1061,11 +1101,19 @@ async function loadMyProgress(){
   }
 }
 function mergeRemoteProgress(data){
-  if(!data || typeof data !== 'object') return;
-  const keysOf = (o) => (o && typeof o === 'object') ? Object.keys(o).filter(k=>o[k]).map(hKey) : [];
+  if(!data || typeof data !== 'object'){
+    // 서버에 저장된 내 기록이 없음 → 이 기기에만 있는 체크는 다음 저장 때 우편함에도 넣어요
+    lastSavedChecks = new Set(); lastSavedFbChecks = new Set();
+    if(checks.size || fbChecks.size) scheduleSave(500);
+    return;
+  }
+  const keysOf = (o) => (o && typeof o === 'object') ? Object.keys(o).filter(k=>o[k]).map(k=>hKey(decEnc(k))) : [];
   const remoteC = new Set(keysOf(data.checks));
   const remoteV = new Set(keysOf(data.visited));
   const remoteF = new Set(keysOf(data.fbChecks));
+  /* 서버에 저장돼 있던(= 마지막 저장 성공) 집합이 우편함 diff의 기준이에요 */
+  lastSavedChecks = new Set(remoteC);
+  lastSavedFbChecks = new Set(remoteF);
   let localNew = false;
   checks.forEach(k=>{ if(!remoteC.has(k)) localNew = true; });
   visited.forEach(k=>{ if(!remoteV.has(k)) localNew = true; });
@@ -1520,10 +1568,10 @@ function renderFollowback(){
 }
 
 /* ══════════════════════════════════════════════
-   맞팔 확인 (v2.2)
+   맞팔 확인 (v2.3)
    ① 📂 인스타 ‘내 정보 다운로드’ 파일 대조 — 폰 안에서만 비교(서버 전송 0)
       관리자 명단(기존 + 이번 주 신입, 탈퇴자는 명단에서 빠져 있음)과 비교
-   ② 🔁 서로 체크 확인 — 앱 체크 내역(/sunpal31/progress) 교차 대조
+   ② 🔁 서로 체크 확인 — 내 우편함(/sunpal31/checkedBy/{enc(나)})만 읽어 교차 대조 (남의 progress 전체 읽기 없음)
    ══════════════════════════════════════════════ */
 function myCheckedUnion(){
   const u = new Set();
@@ -1868,26 +1916,36 @@ $('#igResult').addEventListener('click', function(e){
   }
 });
 
-/* ─────────── ② 서로 체크 확인 (교차 대조) ─────────── */
-function loadCrossProgress(force){
-  if(crossLoading) return Promise.resolve(false);
-  if(crossProgress && !force) return Promise.resolve(true);
-  crossLoading = true; crossError = false;
-  const seq = ++crossSeq;
+/* ─────────── ② 서로 체크 확인 (내 우편함 교차 대조 · v2.3) ─────────── */
+function loadMailbox(force){
+  if(!me.handle) return Promise.resolve(false);
+  if(mailLoading) return Promise.resolve(false);
+  if(mailbox && !force) return Promise.resolve(true);
+  mailLoading = true; mailError = false;
+  const seq = ++mailSeq;
   renderVerify();
-  return fetch(BASE + '/progress.json', { cache:'no-store' })
+  return fetch(BASE + '/checkedBy/' + encodeURIComponent(enc(me.handle)) + '.json', { cache:'no-store' })
     .then(function(res){ if(!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
     .then(function(data){
-      if(seq !== crossSeq) return false;
-      crossProgress = (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
-      crossAt = Date.now();
-      crossLoading = false; crossError = false;
+      if(seq !== mailSeq) return false;
+      const map = new Map();
+      if(data && typeof data === 'object' && !Array.isArray(data)){
+        Object.keys(data).forEach(function(k){
+          const hk = hKey(decEnc(k));
+          if(!hk || hk === hKey(me.handle)) return;
+          const ts = Number(data[k]) || 0;
+          if(!map.has(hk) || (map.get(hk) || 0) < ts) map.set(hk, ts);
+        });
+      }
+      mailbox = map;
+      mailAt = Date.now();
+      mailLoading = false; mailError = false;
       renderVerify();
       return true;
     })
     .catch(function(){
-      if(seq !== crossSeq) return false;
-      crossLoading = false; crossError = true;
+      if(seq !== mailSeq) return false;
+      mailLoading = false; mailError = true;
       renderVerify();
       return false;
     });
@@ -1908,21 +1966,8 @@ function crossResult(){
   let myAddedAt = 0;
   members.list.concat(newbies.list).forEach(function(x){ if(isSelf(x.handle)) myAddedAt = Number(x.addedAt) || 0; });
 
-  const prog = crossProgress || {};
-  const progByKey = new Map();
-  Object.keys(prog).forEach(function(k){
-    const v = prog[k];
-    if(!v || typeof v !== 'object') return;
-    const hk = hKey(v.handle || k) || hKey(k);
-    if(!hk || hk === myKey) return;
-    progByKey.set(hk, {
-      nick: String(v.nick || '').trim(),
-      handle: normalizeHandle(v.handle || k) || hk,
-      checks: (v.checks && typeof v.checks === 'object') ? v.checks : {},
-      fbChecks: (v.fbChecks && typeof v.fbChecks === 'object') ? v.fbChecks : {},
-      updatedAt: Number(v.updatedAt) || 0
-    });
-  });
+  /* 내 우편함: 나를 체크한 사람(아이디 → 시각) — 남의 진행 기록은 읽지 않아요 */
+  const mail = mailbox || new Map();
 
   const subMap = new Map();
   submissionList().forEach(function(s){
@@ -1946,15 +1991,14 @@ function crossResult(){
 
   const union = myCheckedUnion();
   function markedMe(hk){
-    const p = progByKey.get(hk);
-    const byProgress = !!(p && ((p.checks && p.checks[myKey]) || (p.fbChecks && p.fbChecks[myKey])));
+    const byMailbox = mail.has(hk);
     const bySub = subMap.has(hk);
-    return { byProgress: byProgress, bySub: bySub, any: byProgress || bySub, prog: p };
+    return { byMailbox: byMailbox, bySub: bySub, any: byMailbox || bySub, mailAt: byMailbox ? (mail.get(hk) || 0) : 0 };
   }
 
   /* ① 상대는 완료했는데 나는 미체크 */
   const cand = new Set();
-  progByKey.forEach(function(p, hk){ if(p.checks[myKey] || p.fbChecks[myKey]) cand.add(hk); });
+  mail.forEach(function(_, hk){ cand.add(hk); });
   subMap.forEach(function(_, hk){ cand.add(hk); });
   reportedMe.forEach(function(_, hk){ cand.add(hk); });
   const b1 = [];
@@ -1963,24 +2007,23 @@ function crossResult(){
     const info = rmap.get(hk);
     const m = markedMe(hk);
     const rep = reportedMe.get(hk) || null;
-    const p = progByKey.get(hk);
     b1.push({
       k: hk,
-      nick: info ? info.nick : (p ? p.nick : (rep ? rep.reporterNick : '')),
-      handle: info ? info.handle : (p ? p.handle : (rep ? rep.reporterHandle : hk)),
+      nick: info ? info.nick : (rep ? rep.reporterNick : ''),
+      handle: info ? info.handle : (rep ? rep.reporterHandle : hk),
       tag: info ? info.tag : '',
       kind: info ? info.kind : 'newbie',
       inRoster: !!info,
-      byProgress: m.byProgress,
+      byMailbox: m.byMailbox,
       bySub: m.bySub,
-      progAt: p ? p.updatedAt : 0,
+      mailAt: m.mailAt,
       report: rep
     });
   });
   b1.sort(function(a, b){
     const an = a.kind === 'newbie' ? 0 : 1, bn = b.kind === 'newbie' ? 0 : 1;
     if(an !== bn) return an - bn;
-    if((b.progAt || 0) !== (a.progAt || 0)) return (b.progAt || 0) - (a.progAt || 0);
+    if((b.mailAt || 0) !== (a.mailAt || 0)) return (b.mailAt || 0) - (a.mailAt || 0);
     return String(a.nick || a.handle).localeCompare(String(b.nick || b.handle), 'ko');
   });
 
@@ -1991,52 +2034,46 @@ function crossResult(){
     const m = markedMe(hk);
     if(m.any) return;
     const info = rmap.get(hk);
-    const p = progByKey.get(hk);
     const rep = iReported.get(hk) || null;
-    if(!info && !p && !rep) return;
+    if(!info && !rep) return;
     b2.push({
       k: hk,
-      nick: info ? info.nick : (p ? p.nick : (rep ? rep.targetNick : '')),
-      handle: info ? info.handle : (p ? p.handle : (rep ? rep.targetHandle : hk)),
+      nick: info ? info.nick : (rep ? rep.targetNick : ''),
+      handle: info ? info.handle : (rep ? rep.targetHandle : hk),
       tag: info ? info.tag : '',
       kind: info ? info.kind : 'existing',
       inRoster: !!info,
       inChecks: checks.has(hk),
       inFb: fbChecks.has(hk),
-      hasProg: !!p,
-      progAt: p ? p.updatedAt : 0,
       report: rep
     });
   });
   b2.sort(function(a, b){
     const an = a.kind === 'newbie' ? 0 : 1, bn = b.kind === 'newbie' ? 0 : 1;
     if(an !== bn) return an - bn;
-    if((b.progAt || 0) !== (a.progAt || 0)) return (b.progAt || 0) - (a.progAt || 0);
     return String(a.nick || a.handle).localeCompare(String(b.nick || b.handle), 'ko');
   });
 
-  return { b1: b1, b2: b2, progCount: progByKey.size, subCount: subMap.size,
+  return { b1: b1, b2: b2, mailCount: mail.size, subCount: subMap.size,
            reportedMeCount: reportedMe.size, iReportedCount: iReported.size };
 }
 function xcKindTag(kind){
   return '<span class="tag ' + (kind === 'newbie' ? 'newbie' : 'existing') + '">' + (kind === 'newbie' ? '신입' : '기존') + '</span>';
 }
 function xcB1RowHtml(x){
-  const doneBadge = (x.byProgress ? '<span class="done-lbl">' + (x.nick ? '· 상대가 나를 체크함' : '상대가 나를 체크함') + '</span>' : '')
-    + (x.bySub ? '<span class="done-lbl">' + ((x.byProgress || x.nick) ? '· 선팔 완료 제출' : '선팔 완료 제출') + '</span>' : '');
+  const doneBadge = (x.byMailbox ? '<span class="done-lbl">' + (x.nick ? '· 상대가 나를 체크함' : '상대가 나를 체크함') + '</span>' : '')
+    + (x.bySub ? '<span class="done-lbl">' + ((x.byMailbox || x.nick) ? '· 선팔 완료 제출' : '선팔 완료 제출') + '</span>' : '');
   const repBadge = x.report ? '<span class="badge red">나를 누락 신고' + (x.report.memo ? ' · ' + esc(x.report.memo) : '') + '</span>' : '';
   return '<div class="xc-item" data-xck="' + esc(x.k) + '">'
     + '<div class="xc-main">'
       + '<div class="row-t">' + (x.nick ? '<span class="nick">' + esc(x.nick) + '</span>' : '<span class="nick mono">@' + esc(x.handle) + '</span>') + xcKindTag(x.kind) + (x.tag ? '<span class="tag">' + esc(x.tag) + '</span>' : '') + (!x.inRoster ? '<span class="tag warn">명단 밖</span>' : '') + '</div>'
-      + '<div class="row-s">' + (x.nick ? '<span class="hd">@' + esc(x.handle) + '</span>' : '') + doneBadge + (x.progAt ? '<span class="vis-lbl">· ' + fmtKST(x.progAt, true) + '</span>' : '') + repBadge + '</div>'
+      + '<div class="row-s">' + (x.nick ? '<span class="hd">@' + esc(x.handle) + '</span>' : '') + doneBadge + (x.mailAt ? '<span class="vis-lbl">· ' + fmtKST(x.mailAt, true) + '</span>' : '') + repBadge + '</div>'
     + '</div>'
     + '<button type="button" class="xc-btn" data-xcact="check" data-k="' + esc(x.k) + '">✅ 맞팔 체크</button>'
   + '</div>';
 }
 function xcB2RowHtml(x){
-  const status = x.hasProg
-    ? '<span class="vis-lbl">· 상대 체크에 내 아이디 없음</span><span class="vis-lbl">· 상대 저장 ' + fmtKST(x.progAt, true) + '</span>'
-    : '<span class="vis-lbl">· 상대 진행 기록 없음</span>';
+  const status = '<span class="vis-lbl">· 상대 체크 기록에 내 아이디 없음</span>';
   const repBadge = x.report ? '<span class="badge red">내가 누락 신고' + (x.report.memo ? ' · ' + esc(x.report.memo) : '') + '</span>' : '';
   return '<div class="xc-item" data-xck="' + esc(x.k) + '">'
     + '<div class="xc-main">'
@@ -2060,23 +2097,23 @@ function renderVerifyXc(){
     body.innerHTML = '<div class="xc-empty">😢 명단을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</div>';
     return;
   }
-  if(crossLoading && !crossProgress){
-    meta.innerHTML = '<span>상대 체크 내역을 불러오는 중이에요…</span>';
+  if(mailLoading && !mailbox){
+    meta.innerHTML = '<span>내 우편함을 불러오는 중이에요…</span>';
     body.innerHTML = '';
     return;
   }
-  if((crossError || !crossProgress) && !crossProgress){
-    if(crossError){
-      meta.innerHTML = '<span>😢 상대 체크 내역을 불러오지 못했어요.</span><button type="button" class="link-btn" id="xcReloadBtn">↻ 다시 시도</button>';
+  if((mailError || !mailbox) && !mailbox){
+    if(mailError){
+      meta.innerHTML = '<span>😢 내 우편함을 불러오지 못했어요.</span><button type="button" class="link-btn" id="xcReloadBtn">↻ 다시 시도</button>';
       body.innerHTML = '';
       return;
     }
-    meta.innerHTML = '<span>상대 체크 내역을 불러오는 중이에요…</span>';
+    meta.innerHTML = '<span>내 우편함을 불러오는 중이에요…</span>';
     body.innerHTML = '';
     return;
   }
   const res = crossResult();
-  meta.innerHTML = '<span>상대 진행 기록 ' + res.progCount + '명 · 제출 기록 ' + res.subCount + '명 · 누락 신고(나를 ' + res.reportedMeCount + ' · 내가 ' + res.iReportedCount + ') · ' + fmtKST(crossAt, true) + ' 기준</span>'
+  meta.innerHTML = '<span>나를 체크한 사람 ' + res.mailCount + '명 · 제출 기록 ' + res.subCount + '명 · 누락 신고(나를 ' + res.reportedMeCount + ' · 내가 ' + res.iReportedCount + ') · ' + fmtKST(mailAt, true) + ' 기준</span>'
     + '<button type="button" class="link-btn" id="xcReloadBtn">↻ 새로고침</button>';
   let html = '';
   html += '<div class="xc-sec">'
@@ -2113,7 +2150,7 @@ $('#xcBody').addEventListener('click', function(e){
   xcNudgeCheck(b.dataset.k, b);
 });
 $('#xcMeta').addEventListener('click', function(e){
-  if(e.target.closest('#xcReloadBtn')) loadCrossProgress(true);
+  if(e.target.closest('#xcReloadBtn')) loadMailbox(true);
 });
 
 /* ─────────── 전체 렌더 ─────────── */
@@ -2161,6 +2198,7 @@ function enterApp(){
   renderAll();
   window.scrollTo(0, 0);
   if(!membersLoaded && !membersLoading) loadMembers(false);
+  if(mainTab === 'verify' && !mailbox && !mailLoading && !mailError) loadMailbox(false);
 }
 
 async function doLogin(){
@@ -2207,7 +2245,7 @@ async function switchAccount(){
   mainTab = 'newbie'; fbFilter = 'newbie'; filter = 'all'; query = ''; fbQuery = '';
   igState = { followers:new Set(), following:new Set(), log:[], msg:'', msgKind:'' };
   igBucket = 'mutual';
-  crossProgress = null; crossLoading = false; crossError = false; crossAt = 0; crossSeq++;
+  mailbox = null; mailLoading = false; mailError = false; mailAt = 0; mailSeq++;
   $('#searchInput').value = ''; $('#fbSearch').value = '';
   $('#loginNick').value = prevNick || '';
   $('#loginHandle').value = prevHandle ? '@' + prevHandle : '';
@@ -2401,7 +2439,7 @@ $('#mainTabs').addEventListener('click', function(e){
   if(t === 'followback' && !extrasLoaded && !extrasLoading) loadExtras(false);
   if(t === 'verify'){
     if(!extrasLoaded && !extrasLoading) loadExtras(false);
-    if(!crossProgress && !crossLoading && !crossError) loadCrossProgress(false);
+    if(!mailbox && !mailLoading && !mailError) loadMailbox(false);
   }
   window.scrollTo({ top: 0, behavior:'smooth' });
 });
@@ -2516,7 +2554,8 @@ $('#reloadBtn').addEventListener('click', async function(){
   btn.textContent = '불러오는 중…';
   if(pendingSave) await flushSave();
   const ok = await loadMembers(true);
-  if(extrasLoaded && mainTab === 'followback') await loadExtras(false);
+  if(extrasLoaded && (mainTab === 'followback' || mainTab === 'verify')) await loadExtras(false);
+  if(mainTab === 'verify' && !mailLoading && (mailbox || mailError)) await loadMailbox(true);
   btn.textContent = '↻ 새로고침';
   toast(ok ? '최신 명단을 불러왔어요' : '불러오지 못했어요. 잠시 후 다시 시도해 주세요');
 });
