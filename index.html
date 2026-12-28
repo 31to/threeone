@@ -1772,7 +1772,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261228-1954';
+const APP_VERSION = '20261228-2016';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -10727,16 +10727,23 @@ async function buildStatusWeeks(gid, votes, attendance, crewMembers, attManual, 
   }
 
   // 시크릿 그룹: 오락실에서 '시크릿'으로 시작하는 멤버 전원을 매주 표시 (참여 안 해도 명단 고정)
+  //   + '★' 부계가 등록된 본계 닉네임(subBaseSet)을 함께 기록 — 필참부족 판정에서 본+부계 합산 기준에 쓴다(추가 읽기 0)
   if(gName && gName.indexOf('시크릿')>=0){
+    const subBaseSet = new Set();
     try{
       const gm = await gameGet('members') || {};
       const roster = new Set();
       Object.values(gm).forEach(m=>{
         if(!m || !m.name) return;
-        const bare = String(m.name).replace(/[*★]/g,'');   // 별표 제거
+        const raw = String(m.name).replace(/^\*+/,'').trim();   // 인사팀 '*' 표시만 제거('★'는 유지)
+        const bare = raw.replace(/[*★]/g,'');   // 별표 제거
         if(bare.startsWith('시크릿')){
           const nick = bare.replace(/^시크릿/,'').trim();    // '시크릿' 접두어 제거 → 순수 닉
           if(nick) roster.add(nick);
+        }
+        if(raw.startsWith('시크릿') && raw.includes('★')){
+          const base = raw.replace(/^시크릿/,'').replace(/★/g,'').trim();   // '시크릿★또유맘' → '또유맘'
+          if(base) subBaseSet.add(base);
         }
       });
       if(roster.size){
@@ -10747,6 +10754,9 @@ async function buildStatusWeeks(gid, votes, attendance, crewMembers, attManual, 
         });
       }
     }catch(e){}
+    // 주차(weeks) 키를 더럽히지 않도록 별도 맵으로 보관 — Object.keys(weeks) 루프 안전
+    window._secretSubBases = window._secretSubBases || {};
+    window._secretSubBases[gid] = subBaseSet;
   }
 
   return weeks;
@@ -11091,10 +11101,10 @@ async function loadStatusGroup(gid) {
         </select>
       </td>`;
     });
-    // 풀참 필터 (마지막 칸) — 시크릿 방만 ⚠️(미필참: 일요일 입력 완료 + 0회·1회) 옵션 추가
-    html += `<td style="text-align:center;padding:2px;width:calc(100% / 9)"><select data-role="fullFilter" aria-label="풀참 필터" style="width:95%;font-size:8px;text-align:center;text-align-last:center" onchange="filterByFull(this, '${mondayStr}')">
+    // 풀참 필터 (마지막 칸) — 시크릿 방만 ⚠️필참부족(일요일 입력 완료 + 미달) 옵션 추가
+    html += `<td style="text-align:center;padding:2px;width:calc(100% / 9)"><select data-role="fullFilter" aria-label="풀참 필터" style="width:95%;max-width:100%;box-sizing:border-box;overflow:hidden;font-size:8px;text-align:center;text-align-last:center" onchange="filterByFull(this, '${mondayStr}')">
           <option value="">전체</option>
-          <option value="full">✅</option>${isSecretRoom ? '\n          <option value="minfail">⚠️</option>' : ''}
+          <option value="full">✅풀참</option>${isSecretRoom ? '\n          <option value="minfail">⚠️필참부족</option>' : ''}
         </select></td></tr>`;
 
     // 통계 행
@@ -11130,14 +11140,43 @@ async function loadStatusGroup(gid) {
     const sundayDate = dates[6];
     const hasSundayData = isSecretRoom && !!sundayDate && sortedMembers.some(([n,md]) => md && md[sundayDate] && md[sundayDate] !== '');
 
+    // 시크릿 방 필참부족(⚠️) 계산 — 추가 Firebase 읽기 0
+    //   · 인사팀(ADMIN_NAMES)과 인사팀의 ★부계(★멘탈갑 등)는 필참 대상 아님
+    //   · ★부계가 등록된 사원: 본+부계 합산 3회 이상 & 본계·부계 각 1회 이상 참여해야 통과
+    //   · 그 외(단일 계정): 2회 이상이면 통과(0회·1회만 ⚠️)
+    const _attOk = ['완료','당직','공게','투피드','노피드','프패','확인증'];
+    const _countOf = (md) => md ? dates.filter(d => _attOk.includes(md[d])).length : 0;
+    const subBaseSet = new Set((window._secretSubBases && window._secretSubBases[gid]) || []);
+    const baseCounts = {};   // 본계 닉네임별 참여 횟수
+    const subCounts = {};    // ★부계 닉네임별 참여 횟수
+    Object.entries(memberResults).forEach(([n, md]) => {
+      if(n === '관리자') return;
+      const nm = String(n).trim();
+      if(nm.startsWith('★')){
+        const b = nm.replace(/^★\s*/, '').trim();
+        if(b){ subCounts[b] = _countOf(md); subBaseSet.add(b); }   // 출석부에 ★행이 있으면 등록 여부와 무관하게 짝으로 인정
+      } else if(nm){
+        baseCounts[nm] = _countOf(md);
+      }
+    });
+
     sortedMembers.forEach(([mname, mdates]) => {
-      const fullCount = dates.filter(d => {
-        const r = mdates[d];
-        return ['완료','당직','공게','투피드','노피드','프패','확인증'].includes(r);
-      }).length;
+      const fullCount = _countOf(mdates);
       const isFull = fullCount >= 7;
-      const isMinFail = isSecretRoom && hasSundayData && fullCount <= 1;
+      const isSub = mname.startsWith('★');
+      const baseNick = mname.replace(/^★\s*/, '').trim();
       const isAdminM = ADMIN_NAMES.includes(mname);
+      const isAdminSub = isSub && ADMIN_NAMES.includes(baseNick);   // 인사팀의 ★부계(예: ★멘탈갑)
+      let isMinFail = false;
+      if(isSecretRoom && hasSundayData && !isAdminM && !isAdminSub){
+        if(subBaseSet.has(baseNick)){
+          const mainCnt = baseCounts[baseNick] || 0;
+          const subCnt = subCounts[baseNick] || 0;
+          isMinFail = !(mainCnt >= 1 && subCnt >= 1 && (mainCnt + subCnt) >= 3);
+        } else {
+          isMinFail = fullCount <= 1;
+        }
+      }
       html += `<tr id="statusRow_${mondayStr}_${mname.replace(/[^a-zA-Z0-9]/g,'_')}" data-full="${isFull?'1':'0'}" data-minfail="${isMinFail?'1':'0'}" style="border-top:1px solid var(--border);${isAdminM?'background:#fff8f5':''}">`;
       html += `<td style="padding:5px 3px;text-align:center;font-weight:${isAdminM?'800':'600'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${isAdminM?'var(--accent)':'inherit'};width:calc(100% / 9)">${escH(mname)}</td>`;
       dates.forEach(d => {
