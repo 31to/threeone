@@ -1772,7 +1772,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261228-2023';
+const APP_VERSION = '20261228-2037';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -11282,19 +11282,19 @@ async function loadStatusGroup(gid) {
     const _fmJson = encodeURIComponent(JSON.stringify(_fullMembers));
 
     html += `<div style="background:white;border-radius:16px;margin:8px 14px;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,0.06)">`;
-    html += `<div style="padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap">`;
-    html += `<div style="font-size:14px;font-weight:800">${wLabel}</div>`;
+    html += `<div style="padding:10px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;flex-wrap:nowrap">`;
+    html += `<div style="font-size:13px;font-weight:800;white-space:nowrap;flex-shrink:0">${wLabel}</div>`;
     // 가운데: 풀참 주식지급 버튼 (관리자 + 개근자 있을 때만)
-    html += `<div style="flex:1;display:flex;justify-content:center;min-width:140px">`;
-    if(CU?.role==='admin' && _fullMembers.length>0) html += `<button onclick="openFullAttPayout('${gid}','${mondayStr}','${escH(wLabel)}',decodeURIComponent('${_fmJson}'))" style="font-size:11px;padding:5px 10px;border-radius:8px;border:none;cursor:pointer;background:#FFE066;color:#7a5a00;font-weight:800;white-space:nowrap">🎰 풀참 주식 지급(${_fullMembers.length}명)</button>`;
+    html += `<div style="min-width:0;flex:1;display:flex;justify-content:center">`;
+    if(CU?.role==='admin' && _fullMembers.length>0) html += `<button onclick="openFullAttPayout('${gid}','${mondayStr}','${escH(wLabel)}',decodeURIComponent('${_fmJson}'))" style="font-size:10px;padding:5px 8px;border-radius:8px;border:none;cursor:pointer;background:#FFE066;color:#7a5a00;font-weight:800;white-space:nowrap">🎰 풀참 주식 지급(${_fullMembers.length}명)</button>`;
     html += `</div>`;
     // 오른쪽: 시크릿방 휴가(관리자) / 엑셀 / 수정
-    html += `<div style="display:flex;gap:6px;align-items:center">`;
+    html += `<div style="display:flex;gap:4px;align-items:center;flex-shrink:0">`;
     if(isSecretRoom && CU?.role==='admin'){
       const _vacN = _secretVacCount(mondayStr);
-      html += `<button data-role="secretVacBtn" onclick="openSecretVacModal('${gid}','${mondayStr}','${escH(wLabel)}')" style="font-size:11px;padding:5px 10px;border-radius:8px;border:none;cursor:pointer;background:#e0f2fe;color:#0369a1;font-weight:800;white-space:nowrap">🏖️ 휴가${_vacN>0?`(${_vacN}명)`:''}</button>`;
+      html += `<button data-role="secretVacBtn" onclick="openSecretVacModal('${gid}','${mondayStr}','${escH(wLabel)}')" style="font-size:10px;padding:5px 7px;border-radius:8px;border:none;cursor:pointer;background:#e0f2fe;color:#0369a1;font-weight:800;white-space:nowrap">🏖️ 휴가${_vacN>0?`(${_vacN}명)`:''}</button>`;
     }
-    html += `<button onclick="downloadWeekExcel('${gid}','${mondayStr}')" style="font-size:11px;padding:5px 10px;border-radius:8px;border:none;cursor:pointer;background:var(--green);color:white;font-weight:700">⬇️ 엑셀</button>`;
+    html += `<button onclick="downloadWeekExcel('${gid}','${mondayStr}')" style="font-size:10px;padding:5px 7px;border-radius:8px;border:none;cursor:pointer;background:var(--green);color:white;font-weight:700;white-space:nowrap">⬇️ 엑셀</button>`;
     html += `</div></div>`;
 
     html += `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:10px;table-layout:fixed">`;
