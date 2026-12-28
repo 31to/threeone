@@ -288,6 +288,47 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
 .rep-time{font-size:10px;font-weight:700;color:var(--text3);}
 .rep-foot{margin-top:9px;}
 
+/* ─────────── 맞팔 확인 (v2.2 · 인스타 파일 대조 + 서로 체크) ─────────── */
+.privacy-note{background:var(--green-bg);border:1px solid var(--green-line);border-radius:13px;padding:10px 12px;font-size:11.5px;font-weight:700;color:var(--green-d);line-height:1.55;word-break:keep-all;}
+.ig-guide{margin-top:9px;font-size:11px;font-weight:600;color:var(--text2);line-height:1.55;word-break:keep-all;}
+.ig-guide b{color:#B0603F;font-weight:800;}
+.ig-filebtn{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:11px;min-height:46px;border-radius:13px;border:1.5px dashed #F0C9B4;background:#FFF6EE;color:#B0603F;font-size:13px;font-weight:800;letter-spacing:-0.2px;text-align:center;padding:8px 10px;line-height:1.3;word-break:keep-all;cursor:pointer;}
+.ig-filebtn:active{background:#FFE9DC;}
+.ig-files{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+.ig-file-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;height:26px;padding:0 10px;border-radius:999px;background:#FFF1E4;border:1px solid #F6DCC8;font-size:10.5px;font-weight:800;color:#9A5A40;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ig-msg{margin-top:10px;font-size:11.5px;font-weight:700;line-height:1.55;color:var(--text2);word-break:keep-all;white-space:pre-line;}
+.ig-msg.err{color:var(--red-d);background:var(--red-bg);border:1px solid var(--red-line);border-radius:12px;padding:9px 11px;}
+.ig-msg.ok{color:var(--green-d);}
+.ig-sum{margin-top:11px;font-size:11.5px;font-weight:700;color:var(--text2);line-height:1.55;word-break:keep-all;}
+.ig-sum b{color:var(--accent-d);font-weight:900;}
+.ig-batch{margin-top:11px;}
+.ig-batch .btn-main{min-height:46px;}
+.ig-batch-hint{margin-top:6px;font-size:10.5px;font-weight:600;color:var(--text3);line-height:1.5;word-break:keep-all;}
+.ig-empty{margin-top:10px;font-size:12px;font-weight:600;color:var(--text2);line-height:1.6;padding:14px 10px;text-align:center;word-break:keep-all;background:#FFFCF9;border:1px dashed var(--border);border-radius:13px;}
+.tag.warn{background:#FFF4E4;border-color:#F5D9B8;color:#B46A31;}
+.tag.green{background:var(--green-bg);border-color:var(--green-line);color:var(--green-d);}
+.xc-note{background:#FFF6EE;border:1px dashed #F0C9B4;border-radius:13px;padding:9px 12px;font-size:11px;font-weight:700;color:#9A6A56;line-height:1.55;word-break:keep-all;}
+.xc-meta{margin-top:9px;font-size:10.5px;font-weight:700;color:var(--text3);display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.xc-sec{margin-top:14px;}
+.xc-sec-t{font-size:13px;font-weight:900;color:var(--text);letter-spacing:-0.3px;}
+.xc-sec-t .xc-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 7px;margin-left:4px;border-radius:999px;background:#FFE9E2;border:1px solid #F6C9BC;color:#C4573F;font-size:10.5px;font-weight:900;vertical-align:1px;}
+.xc-sec-s{margin-top:3px;font-size:10.5px;font-weight:600;color:var(--text3);line-height:1.45;word-break:keep-all;}
+.xc-item{display:flex;align-items:center;gap:8px;background:#FFFCF9;border:1px solid var(--border);border-radius:15px;box-shadow:var(--shadow);padding:10px 11px;margin-top:8px;}
+.xc-main{flex:1;min-width:0;}
+.xc-item .row-s{row-gap:3px;}
+.xc-item .vis-lbl,.xc-item .done-lbl{white-space:normal;overflow-wrap:anywhere;line-height:1.4;}
+.xc-item .badge{white-space:normal;height:auto;min-height:20px;padding:3px 8px;line-height:1.35;text-align:left;}
+.xc-btn{flex:0 0 auto;height:34px;padding:0 11px;border-radius:999px;border:none;background:linear-gradient(135deg,#F2846E,#E8705A);color:#fff;font-size:11px;font-weight:800;white-space:nowrap;letter-spacing:-0.2px;box-shadow:0 3px 10px rgba(232,112,90,.22);}
+.xc-btn:active{transform:scale(.97);}
+.xc-link{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 10px;border-radius:999px;background:#FFF6EE;border:1.5px solid #F4DAC6;color:#B0603F;font-size:11px;font-weight:800;text-decoration:none;white-space:nowrap;}
+.xc-empty{margin-top:8px;font-size:12px;font-weight:600;color:var(--text2);line-height:1.6;padding:12px 10px;text-align:center;word-break:keep-all;background:#FFFCF9;border:1px dashed var(--border);border-radius:13px;}
+.xc-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;}
+.xc-pill{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:999px;background:#FFF6EE;border:1px solid #F6E4D5;font-size:10px;font-weight:800;color:#9A6A56;white-space:nowrap;}
+.xc-pill.red{background:var(--red-bg);border-color:var(--red-line);color:var(--red-d);}
+
+@media (max-width:390px){
+  .main-seg .seg-btn{font-size:12px;padding:0 2px;}
+}
 @media (max-width:360px){
   .seg.four{display:grid;grid-template-columns:1fr 1fr;}
 }
@@ -298,7 +339,7 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
   .row{grid-template-columns:42px minmax(0,1fr) auto;gap:8px;padding-right:9px;}
   .follow{padding:0 9px;}
   .fb-btn{font-size:10.8px;padding:0 8px;}
-  .main-seg .seg-btn{font-size:12.5px;}
+  .main-seg .seg-btn{font-size:11px;}
 }
 </style>
 </head>
@@ -356,6 +397,7 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
     <div class="seg main-seg" id="mainTabs" hidden>
       <button type="button" class="seg-btn on" data-mtab="newbie">신입 선팔</button>
       <button type="button" class="seg-btn" data-mtab="followback">기존 사원 맞팔</button>
+      <button type="button" class="seg-btn" data-mtab="verify">🔁 맞팔 확인</button>
     </div>
 
     <!-- 탭 1: 신입 선팔 -->
@@ -420,6 +462,35 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
       </div>
       <div id="fbList" class="list"></div>
       <div id="fbState" class="card empty" hidden></div>
+    </section>
+
+    <!-- 탭 3: 맞팔 확인 (인스타 파일 대조 + 서로 체크) -->
+    <section id="tabVerify" hidden>
+      <!-- 1) 인스타 파일로 맞팔 확인 -->
+      <section class="card" id="igCard">
+        <div class="card-head">
+          <div class="ch-t">📂 인스타 파일로 맞팔 확인</div>
+          <div class="ch-s">폰 안에서만 비교</div>
+        </div>
+        <div class="privacy-note">🔒 <b>선팔체크앱에 관리자가 등록한 명단 아이디</b>와 <b>폰 안에서만</b> 비교해요. 파일은 서버에 올라가지 않아요.</div>
+        <div class="ig-guide">인스타 → 설정 → 내 활동 → <b>내 정보 다운로드</b> → ‘팔로워 및 팔로잉’을 JSON으로 받아, 받은 <b>.zip을 그대로</b> 올리거나 압축을 풀어 <b>followers_1.json · following.json</b>을 골라 주세요.</div>
+        <input type="file" id="igFile" accept=".json,.zip,application/json,application/zip" multiple hidden>
+        <label class="ig-filebtn" for="igFile">📂 파일 선택 (JSON 여러 개 · ZIP 통째로)</label>
+        <div class="ig-files" id="igFiles" hidden></div>
+        <div class="ig-msg" id="igMsg" hidden></div>
+        <div id="igResult" hidden></div>
+      </section>
+
+      <!-- 2) 서로 체크 확인 -->
+      <section class="card" id="xcCard">
+        <div class="card-head">
+          <div class="ch-t">🔁 서로 체크 확인</div>
+          <div class="ch-s">파일 없이 앱 체크끼리 대조</div>
+        </div>
+        <div class="xc-note">실제 인스타 상태와 다를 수 있어 보조 확인용이에요. 정확한 확인은 위 파일 대조를 이용해 주세요.</div>
+        <div class="xc-meta" id="xcMeta"></div>
+        <div id="xcBody"></div>
+      </section>
     </section>
 
     <div class="foot">
@@ -636,13 +707,14 @@ body.adm .toast{bottom:calc(24px + env(safe-area-inset-bottom, 0px));}
 'use strict';
 
 /* ══════════════════════════════════════════════
-   떠리원 31 · 맞팔방 선팔·맞팔 체크리스트 v2 (sunpal.html)
+   떠리원 31 · 맞팔방 선팔·맞팔 체크리스트 v2.2 (sunpal.html · 20261228 맞팔 확인 탭 추가)
    - 기존 index / game / follow / entry 와 완전히 분리된 독립 페이지
    - Firebase RTDB REST(sunpal31)만 사용 (SDK 없음)
    - 간편 로그인(닉네임 + @아이디) → 진행 내역은 /sunpal31/progress/{아이디}
-   - 탭: 신입 선팔(기존 사원 + 이번 주 신입 · 주차 오래된 순) / 기존 사원 맞팔(이번 주 신입 · 전체 사원)
+   - 탭: 신입 선팔(기존 사원 + 이번 주 신입 · 주차 오래된 순) / 기존 사원 맞팔(이번 주 신입 · 전체 사원) / 🔁 맞팔 확인(인스타 파일 대조 + 서로 체크)
    - 누락·언팔 신고 → /sunpal31/reports, 인사팀 관리(비번 admin1234): 제출 기록 · 누락 신고 · 이번 주 신입 · 기존 명단
    ══════════════════════════════════════════════ */
+const APP_VER = '20261228-v2.2';
 
 const BASE = 'https://threeone-room2-default-rtdb.asia-southeast1.firebasedatabase.app/sunpal31';
 const ADMIN_PW = 'admin1234';
@@ -672,7 +744,7 @@ let visited = new Set();
 let fbChecks = new Set();
 let submitted = null;
 
-let mainTab = 'newbie';      // 'newbie' | 'followback'
+let mainTab = 'newbie';      // 'newbie' | 'followback' | 'verify'
 let fbFilter = 'newbie';     // 'newbie' | 'all'
 let filter = 'all';          // 전체 / 안 한 사람 / 완료 (신입 선팔)
 let query = '';
@@ -698,6 +770,12 @@ let adminNbQ = '';
 let adminRosterQ = '';
 let adminLoaded = false, adminLoading = false;
 let progressAll = null, progressLoading = false, progressError = false, progressShown = false;
+
+/* 맞팔 확인 (v2.2): ① 인스타 파일 대조 ② 서로 체크 교차 대조 */
+let igState = { followers:new Set(), following:new Set(), log:[], msg:'', msgKind:'' };
+let igBucket = 'mutual';     // 'mutual' | 'onlyMe' | 'notMe'
+let igBusy = false;
+let crossProgress = null, crossLoading = false, crossError = false, crossAt = 0, crossSeq = 0;
 
 /* ─────────── 공통 유틸 ─────────── */
 function readLS(key, fallback){
@@ -1441,6 +1519,603 @@ function renderFollowback(){
   listEl.innerHTML = vis.map(fbRowHtml).join('');
 }
 
+/* ══════════════════════════════════════════════
+   맞팔 확인 (v2.2)
+   ① 📂 인스타 ‘내 정보 다운로드’ 파일 대조 — 폰 안에서만 비교(서버 전송 0)
+      관리자 명단(기존 + 이번 주 신입, 탈퇴자는 명단에서 빠져 있음)과 비교
+   ② 🔁 서로 체크 확인 — 앱 체크 내역(/sunpal31/progress) 교차 대조
+   ══════════════════════════════════════════════ */
+function myCheckedUnion(){
+  const u = new Set();
+  checks.forEach(function(k){ u.add(k); });
+  fbChecks.forEach(function(k){ u.add(k); });
+  return u;
+}
+/* 기존 사원 명단에 있으면 기존 사원(기존 사원 맞팔 체크) · 아니면 신입(신입 선팔 체크) */
+function isExistingUser(){
+  return members.list.some(function(m){ return hKey(m.handle) === hKey(me.handle); });
+}
+function myCheckSetFor(){ return isExistingUser() ? fbChecks : checks; }
+function myCheckSetName(){ return isExistingUser() ? '기존 사원 맞팔' : '신입 선팔'; }
+
+/* ─────────── ① 인스타 파일 대조 ─────────── */
+function igCleanHandle(v){
+  let s = String(v == null ? '' : v).trim();
+  if(/https?:\/\//i.test(s) || /instagram\.com\//i.test(s)){
+    s = s.split(/[?#]/)[0].replace(/\/+$/, '');
+    s = s.split('/').filter(Boolean).pop() || s;
+  }
+  s = s.replace(/^@+/, '').replace(/\s+/g, '');
+  s = s.replace(/\/.*$/, '').replace(/^@+/, '');
+  return s.toLowerCase();
+}
+function igKindFromName(name){
+  const n = String(name || '').toLowerCase();
+  if(n.indexOf('following') >= 0) return 'following';
+  if(n.indexOf('follower') >= 0) return 'followers';
+  return 'auto';
+}
+/* follow.html 의 extractEntries 와 같은 인스타 export 형식 + 몇 가지 변형을 더 읽어요 */
+function igExtractEntries(j, hint){
+  let arr = null, kind = hint || 'auto';
+  if(Array.isArray(j)){
+    arr = j;
+    if(kind === 'auto') kind = 'followers';
+  }else if(j && typeof j === 'object'){
+    if(Array.isArray(j.relationships_following)){ arr = j.relationships_following; kind = 'following'; }
+    else if(Array.isArray(j.relationships_followers)){ arr = j.relationships_followers; kind = 'followers'; }
+    else if(Array.isArray(j.following)){ arr = j.following; kind = 'following'; }
+    else if(Array.isArray(j.followers)){ arr = j.followers; kind = 'followers'; }
+  }
+  if(!arr) return null;
+  if(kind === 'auto') kind = 'followers';
+  const out = [], seen = new Set();
+  arr.forEach(function(e){
+    if(!e) return;
+    let v = '';
+    if(typeof e === 'string') v = e;
+    else{
+      const s = e.string_list_data;
+      if(Array.isArray(s) && s.length){
+        v = s[0].value || '';
+        if(!v && s[0].href){
+          const p = String(s[0].href).split('instagram.com/');
+          v = (p[1] || '').split(/[?#\/]/)[0];
+        }
+      }
+      if(!v && e.title) v = e.title;
+    }
+    let h = igCleanHandle(v);
+    if(h && h.charAt(0) === '@') h = h.slice(1);
+    if(h && validHandle(h) && !seen.has(h)){ seen.add(h); out.push(h); }
+  });
+  return { kind: kind, handles: out };
+}
+function igIsZipFile(file){
+  const n = String(file && file.name || '').toLowerCase();
+  const t = String(file && file.type || '').toLowerCase();
+  return /\.zip$/.test(n) || t === 'application/zip' || t === 'application/x-zip-compressed' || t === 'multipart/x-zip';
+}
+let jszipPromise = null;
+function igLoadJSZip(){
+  if(window.JSZip) return Promise.resolve(window.JSZip);
+  if(jszipPromise) return jszipPromise;
+  jszipPromise = new Promise(function(resolve, reject){
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+    s.async = true;
+    s.onload = function(){ if(window.JSZip) resolve(window.JSZip); else reject(new Error('ZIP_CDN')); };
+    s.onerror = function(){ reject(new Error('ZIP_CDN')); };
+    document.head.appendChild(s);
+  }).catch(function(e){ jszipPromise = null; throw e; });
+  return jszipPromise;
+}
+async function igReadOneFile(file){
+  const name = (file && file.name) || '파일';
+  const res = { name: name, entries: [], skipped: 0, zip: false };
+  if(igIsZipFile(file)){
+    res.zip = true;
+    if(file.size > 80 * 1024 * 1024) throw new Error('ZIP_TOO_BIG');
+    let JSZip;
+    try{ JSZip = await igLoadJSZip(); }catch(e){ throw new Error('ZIP_CDN'); }
+    let zip;
+    try{ zip = await JSZip.loadAsync(file); }catch(e){ throw new Error('ZIP_BAD'); }
+    const picked = [];
+    zip.forEach(function(path, entry){
+      if(!entry || entry.dir) return;
+      const p = String(path || '').toLowerCase();
+      const base = p.split('/').pop() || '';
+      if(!/\.json$/.test(base)) return;
+      let kind = '';
+      if(base.indexOf('following') >= 0) kind = 'following';
+      else if(base.indexOf('followers') >= 0 || base.indexOf('follower') >= 0) kind = 'followers';
+      if(kind) picked.push({ path: path, entry: entry, kind: kind });
+    });
+    if(!picked.length) throw new Error('ZIP_NO_FILES');
+    for(let i = 0; i < picked.length; i++){
+      let txt = '';
+      try{ txt = await picked[i].entry.async('string'); }catch(e){ res.skipped++; continue; }
+      let j; try{ j = JSON.parse(txt); }catch(e){ res.skipped++; continue; }
+      const ex = igExtractEntries(j, picked[i].kind);
+      if(ex && ex.handles.length) res.entries.push({ kind: ex.kind, handles: ex.handles, from: name + ' › ' + (String(picked[i].path).split('/').pop() || '') });
+      else res.skipped++;
+    }
+    return res;
+  }
+  if(file.size > 60 * 1024 * 1024) throw new Error('JSON_TOO_BIG');
+  let txt = '';
+  try{ txt = await file.text(); }catch(e){ throw new Error('READ_FAIL'); }
+  let j; try{ j = JSON.parse(txt); }catch(e){ throw new Error('BAD_JSON'); }
+  const ex = igExtractEntries(j, igKindFromName(name));
+  if(!ex || !ex.handles.length){ res.skipped = 1; return res; }
+  res.entries.push({ kind: ex.kind, handles: ex.handles, from: name });
+  return res;
+}
+const IG_ERRS = {
+  ZIP_TOO_BIG: 'ZIP 파일이 너무 커요(80MB 초과). 인스타에서 ‘팔로워 및 팔로잉’만 선택해 받거나 압축을 풀어 followers_1.json·following.json만 골라 주세요.',
+  ZIP_CDN: 'ZIP을 읽는 도구를 불러오지 못했어요. 잠시 후 다시 시도하거나 압축을 풀어 JSON 파일을 골라 주세요.',
+  ZIP_BAD: 'ZIP 파일을 열지 못했어요. 인스타 ‘내 정보 다운로드’에서 받은 .zip인지 확인해 주세요.',
+  ZIP_NO_FILES: 'ZIP 안에서 followers_1.json·following.json을 찾지 못했어요. ‘팔로워 및 팔로잉’을 포함해 받은 .zip인지 확인해 주세요.',
+  JSON_TOO_BIG: 'JSON 파일이 너무 커요. 인스타 ‘내 정보 다운로드’에서 받은 followers_1.json·following.json을 골라 주세요.',
+  READ_FAIL: '파일을 읽지 못했어요. 다시 선택해 주세요.',
+  BAD_JSON: 'JSON 파일을 읽지 못했어요. 압축을 풀지 않은 .zip이거나 손상된 파일일 수 있어요. followers_1.json·following.json(또는 .zip)을 골라 주세요.'
+};
+async function igHandleFiles(files){
+  if(igBusy) return;
+  igBusy = true;
+  const notes = [], errLines = [];
+  try{
+    for(let i = 0; i < files.length; i++){
+      const f = files[i];
+      try{
+        const r = await igReadOneFile(f);
+        let fCount = 0, gCount = 0;
+        r.entries.forEach(function(en){
+          const set = en.kind === 'following' ? igState.following : igState.followers;
+          en.handles.forEach(function(h){ set.add(h); });
+          if(en.kind === 'following') gCount += en.handles.length; else fCount += en.handles.length;
+        });
+        if(fCount || gCount){
+          const label = (fCount ? '팔로워 ' + fCount + '명' : '') + (fCount && gCount ? ' · ' : '') + (gCount ? '팔로잉 ' + gCount + '명' : '') + (r.zip ? ' · ZIP' : '');
+          igState.log.push({ name: r.name, label: label });
+        }else if(r.skipped){
+          notes.push('· ' + r.name + ' — 팔로워/팔로잉 목록이 없어 건너뜀');
+        }
+      }catch(err){
+        const code = (err && err.message) ? err.message : '';
+        errLines.push('⚠️ ' + ((f && f.name) || '파일') + ' — ' + (IG_ERRS[code] || '읽지 못했어요.'));
+      }
+    }
+  }finally{
+    igBusy = false;
+  }
+  const fN = igState.followers.size, gN = igState.following.size;
+  let msg = '', msgKind = '';
+  if(fN > 0 && gN > 0){
+    msg = '✅ 팔로워 ' + fN + '명 · 팔로잉 ' + gN + '명을 읽었어요. 관리자 명단과 폰 안에서 비교했어요.';
+    msgKind = 'ok';
+  }else if(fN > 0){
+    msg = '팔로워 ' + fN + '명은 읽었는데 ‘팔로잉’ 파일(following.json)이 아직 없어요. following.json도 같이 올려 주세요.';
+  }else if(gN > 0){
+    msg = '팔로잉 ' + gN + '명은 읽었는데 ‘팔로워’ 파일(followers_1.json …)이 아직 없어요. followers_1.json도 같이 올려 주세요.';
+  }else if(errLines.length){
+    msg = '파일을 읽지 못했어요.\n' + errLines.join('\n');
+    msgKind = 'err';
+    errLines.length = 0;
+  }else{
+    msg = '파일에서 팔로워/팔로잉 목록을 찾지 못했어요. 인스타 ‘내 정보 다운로드’에서 받은 followers_1.json · following.json(또는 그 .zip)을 골라 주세요.';
+    msgKind = 'err';
+  }
+  if(notes.length) msg += '\n' + notes.join('\n');
+  if(errLines.length) msg += '\n' + errLines.join('\n');
+  igState.msg = msg; igState.msgKind = msgKind;
+  if(igBucket !== 'mutual' && !(fN > 0 && gN > 0)) igBucket = 'mutual';
+  renderVerify();
+}
+function igClearFiles(){
+  igState = { followers:new Set(), following:new Set(), log:[], msg:'', msgKind:'' };
+  igBucket = 'mutual';
+  renderVerify();
+}
+function igClassify(){
+  const list = roster();
+  const res = { total: list.length, mutual: [], onlyMe: [], notMe: [], notMeFollowsOnly: 0, existing: 0, newbies: 0 };
+  list.forEach(function(m){
+    const k = hKey(m.handle);
+    const f = igState.followers.has(k), g = igState.following.has(k);
+    if(m.kind === 'newbie') res.newbies++; else res.existing++;
+    if(g && f) res.mutual.push(m);
+    else if(g && !f) res.onlyMe.push(m);
+    else{
+      res.notMe.push(Object.assign({}, m, { followsMe: f }));
+      if(f) res.notMeFollowsOnly++;
+    }
+  });
+  return res;
+}
+function igRowHtml(m, bucket, union){
+  const k = hKey(m.handle);
+  const done = union.has(k);
+  let tags = '<span class="tag ' + (m.kind === 'newbie' ? 'newbie' : 'existing') + '">' + (m.kind === 'newbie' ? '신입' : '기존') + '</span>';
+  if(m.tag) tags += '<span class="tag">' + esc(m.tag) + '</span>';
+  if(bucket === 'mutual') tags += '<span class="tag green">서로 팔로우</span>';
+  else if(bucket === 'onlyMe') tags += '<span class="tag warn">상대는 아직 안 팔로우</span>';
+  else if(m.followsMe) tags += '<span class="tag warn">상대만 나를 팔로우 중</span>';
+  const nameLine = m.nick ? '<span class="nick">' + esc(m.nick) + '</span>' : '<span class="nick mono">@' + esc(m.handle) + '</span>';
+  let subLine = '';
+  if(m.nick) subLine += '<span class="hd">@' + esc(m.handle) + '</span>';
+  if(done) subLine += '<span class="done-lbl">' + (m.nick ? '· 내 체크 완료' : '내 체크 완료') + '</span>';
+  return '<div class="row ' + (done ? 'done ' : '') + '" data-igk="' + esc(k) + '">'
+    + '<button type="button" class="chk ' + (done ? 'on' : '') + '" data-igact="toggle" aria-pressed="' + done + '" aria-label="' + esc(m.nick || m.handle) + ' 체크"><span class="box">' + (done ? '✓' : '') + '</span></button>'
+    + '<div class="row-main"><div class="row-t">' + nameLine + tags + '</div>' + (subLine ? '<div class="row-s">' + subLine + '</div>' : '') + '</div>'
+    + '<a class="follow" href="https://www.instagram.com/' + encodeURIComponent(m.handle) + '/" target="_blank" rel="noopener noreferrer">' + (bucket === 'notMe' ? '팔로우 →' : '프로필 →') + '</a>'
+  + '</div>';
+}
+function igBucketEmptyText(bucket){
+  if(bucket === 'mutual') return '명단 중 서로 팔로우 중인 사람이 없어요.';
+  if(bucket === 'onlyMe') return '명단 중 나만 선팔 중인 사람이 없어요.';
+  return '명단 중 내가 아직 팔로우 안 한 사람이 없어요! 🎉';
+}
+function renderVerifyIg(){
+  const filesEl = $('#igFiles'), msgEl = $('#igMsg'), resEl = $('#igResult');
+  if(!filesEl || !msgEl || !resEl) return;
+  if(igState.log.length || igState.msg){
+    filesEl.hidden = false;
+    filesEl.innerHTML = igState.log.map(function(x){
+      return '<span class="ig-file-chip">📄 ' + esc(x.name) + ' · ' + esc(x.label) + '</span>';
+    }).join('') + '<button type="button" class="link-btn" id="igClearBtn">🗑 비우기</button>';
+  }else{
+    filesEl.hidden = true; filesEl.innerHTML = '';
+  }
+  if(igState.msg){
+    msgEl.hidden = false;
+    msgEl.className = 'ig-msg' + (igState.msgKind ? ' ' + igState.msgKind : '');
+    msgEl.textContent = igState.msg;
+  }else{
+    msgEl.hidden = true; msgEl.textContent = '';
+  }
+  const hasBoth = igState.followers.size > 0 && igState.following.size > 0;
+  if(!hasBoth){ resEl.hidden = true; resEl.innerHTML = ''; return; }
+  if(!membersLoaded || (membersError && members.list.length === 0)){
+    resEl.hidden = false;
+    resEl.innerHTML = '<div class="ig-empty">관리자 명단을 불러오는 중이에요… 잠시 후 다시 비교해 주세요.</div>';
+    return;
+  }
+  const cls = igClassify();
+  const union = myCheckedUnion();
+  const todo = cls.mutual.filter(function(m){ return !union.has(hKey(m.handle)); });
+  const cur = igBucket === 'onlyMe' ? cls.onlyMe : (igBucket === 'notMe' ? cls.notMe : cls.mutual);
+  const setName = myCheckSetName();
+  const headTitle = igBucket === 'mutual' ? '서로 팔로우 중' : (igBucket === 'onlyMe' ? '내가 팔로우 중 · 상대는 아직 안 팔로우' : '내가 아직 팔로우 안 함');
+  let batchHtml = '';
+  if(cls.mutual.length){
+    batchHtml = '<div class="ig-batch" id="igBatch">'
+      + '<button type="button" class="btn-main" id="igBatchBtn"' + (todo.length ? '' : ' disabled') + '>'
+        + (todo.length ? '✅ 맞팔 완료 ' + todo.length + '명 일괄 체크' : '✅ 맞팔 완료 ' + cls.mutual.length + '명 이미 모두 체크됨')
+      + '</button>'
+      + '<div class="ig-batch-hint">' + (todo.length
+          ? '서로 팔로우 중인 ' + todo.length + '명을 ‘' + setName + '’ 체크에 한 번에 넣어요' + (cls.mutual.length - todo.length ? ' · 이미 체크된 ' + (cls.mutual.length - todo.length) + '명은 그대로' : '') + ' · 누르면 확인 후 저장해요'
+          : '맞팔 완료 ' + cls.mutual.length + '명이 모두 체크되어 있어요') + '</div>'
+      + '</div>';
+  }
+  resEl.hidden = false;
+  resEl.innerHTML = ''
+    + '<div class="pills" id="igPills">'
+      + '<button type="button" class="pill' + (igBucket === 'mutual' ? ' on' : '') + '" data-igb="mutual">✅ 맞팔 완료 <span>' + cls.mutual.length + '</span></button>'
+      + '<button type="button" class="pill' + (igBucket === 'onlyMe' ? ' on' : '') + '" data-igb="onlyMe">⏳ 나만 선팔 <span>' + cls.onlyMe.length + '</span></button>'
+      + '<button type="button" class="pill' + (igBucket === 'notMe' ? ' on' : '') + '" data-igb="notMe">🚨 내가 아직 안 함 <span>' + cls.notMe.length + '</span></button>'
+    + '</div>'
+    + '<div class="ig-sum" id="igSum">관리자 명단 <b>' + cls.total + '명</b>(기존 ' + cls.existing + ' · 신입 ' + cls.newbies + ') 중 · 맞팔 <b>' + cls.mutual.length + '</b> · 나만 선팔 <b>' + cls.onlyMe.length + '</b> · 내가 아직 안 함 <b>' + cls.notMe.length + '</b>'
+      + (cls.notMeFollowsOnly ? ' <span class="tag warn">상대만 나를 팔로우 중 ' + cls.notMeFollowsOnly + '명</span>' : '') + '</div>'
+    + batchHtml
+    + '<div class="ig-list-wrap">'
+      + '<div class="list-head" id="igHeadWrap"><div id="igHead">' + headTitle + ' · ' + cur.length + '명</div><div class="lh-s">체크 버튼으로 ‘' + setName + '’ 체크</div></div>'
+      + (cur.length ? '<div class="list" id="igList">' + cur.map(function(m){ return igRowHtml(m, igBucket, union); }).join('') + '</div>'
+                    : '<div class="ig-empty">' + igBucketEmptyText(igBucket) + '</div>')
+    + '</div>';
+}
+function igToggleCheck(k){
+  if(!k) return;
+  const union = myCheckedUnion();
+  if(union.has(k)){
+    checks.delete(k); fbChecks.delete(k);
+  }else{
+    myCheckSetFor().add(k); ensureStartedAt();
+  }
+  writeLS(LS.checks, Array.from(checks));
+  writeLS(LS.fbChecks, Array.from(fbChecks));
+  scheduleSave(2500);
+  renderAll();
+}
+async function igBatchCheck(){
+  if(igBusy) return;
+  const cls = igClassify();
+  const union = myCheckedUnion();
+  const todo = cls.mutual.filter(function(m){ return !union.has(hKey(m.handle)); });
+  if(!todo.length){ toast('맞팔 완료 인원이 이미 모두 체크되어 있어요'); return; }
+  const setName = myCheckSetName();
+  const already = cls.mutual.length - todo.length;
+  const msg = '맞팔 완료 ' + todo.length + '명을 ‘' + setName + '’ 체크에 반영할까요?\n· 내 계정 기록에만 저장돼요\n· 이미 체크된 ' + already + '명은 그대로 둬요';
+  if(!confirm(msg)) return;
+  const set = myCheckSetFor();
+  todo.forEach(function(m){ set.add(hKey(m.handle)); });
+  ensureStartedAt();
+  writeLS(LS.checks, Array.from(checks));
+  writeLS(LS.fbChecks, Array.from(fbChecks));
+  clearTimeout(saveTimer); saveTimer = null;
+  const ok = await putProgress(false);
+  renderAll();
+  if(ok) toast('✅ 맞팔 완료 ' + todo.length + '명을 ‘' + setName + '’ 체크에 반영했어요');
+  else toast('체크는 반영됐지만 서버 저장에 실패했어요 · 💾 중간 저장을 눌러 주세요');
+}
+$('#igFile').addEventListener('change', function(e){
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  if(!files.length) return;
+  igHandleFiles(files);
+});
+$('#igFiles').addEventListener('click', function(e){
+  if(e.target.closest('#igClearBtn')) igClearFiles();
+});
+$('#igResult').addEventListener('click', function(e){
+  const pill = e.target.closest('#igPills .pill');
+  if(pill){ igBucket = pill.dataset.igb; renderVerifyIg(); return; }
+  if(e.target.closest('#igBatchBtn')){ igBatchCheck(); return; }
+  const chk = e.target.closest('[data-igact="toggle"]');
+  if(chk){
+    const row = chk.closest('.row');
+    if(row) igToggleCheck(row.dataset.igk);
+  }
+});
+
+/* ─────────── ② 서로 체크 확인 (교차 대조) ─────────── */
+function loadCrossProgress(force){
+  if(crossLoading) return Promise.resolve(false);
+  if(crossProgress && !force) return Promise.resolve(true);
+  crossLoading = true; crossError = false;
+  const seq = ++crossSeq;
+  renderVerify();
+  return fetch(BASE + '/progress.json', { cache:'no-store' })
+    .then(function(res){ if(!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+    .then(function(data){
+      if(seq !== crossSeq) return false;
+      crossProgress = (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
+      crossAt = Date.now();
+      crossLoading = false; crossError = false;
+      renderVerify();
+      return true;
+    })
+    .catch(function(){
+      if(seq !== crossSeq) return false;
+      crossLoading = false; crossError = true;
+      renderVerify();
+      return false;
+    });
+}
+function crossResult(){
+  const myKey = hKey(me.handle);
+  const rmap = new Map();
+  members.list.forEach(function(m){
+    const k = hKey(m.handle);
+    if(!k || k === myKey || rmap.has(k)) return;
+    rmap.set(k, { nick: String(m.nick || '').trim(), handle: normalizeHandle(m.handle) || k, tag: String(m.tag || '').trim(), kind:'existing' });
+  });
+  newbies.list.forEach(function(n){
+    const k = hKey(n.handle);
+    if(!k || k === myKey || rmap.has(k)) return;
+    rmap.set(k, { nick: String(n.nick || '').trim(), handle: normalizeHandle(n.handle) || k, tag: String(n.tag || '').trim(), kind:'newbie' });
+  });
+  let myAddedAt = 0;
+  members.list.concat(newbies.list).forEach(function(x){ if(isSelf(x.handle)) myAddedAt = Number(x.addedAt) || 0; });
+
+  const prog = crossProgress || {};
+  const progByKey = new Map();
+  Object.keys(prog).forEach(function(k){
+    const v = prog[k];
+    if(!v || typeof v !== 'object') return;
+    const hk = hKey(v.handle || k) || hKey(k);
+    if(!hk || hk === myKey) return;
+    progByKey.set(hk, {
+      nick: String(v.nick || '').trim(),
+      handle: normalizeHandle(v.handle || k) || hk,
+      checks: (v.checks && typeof v.checks === 'object') ? v.checks : {},
+      fbChecks: (v.fbChecks && typeof v.fbChecks === 'object') ? v.fbChecks : {},
+      updatedAt: Number(v.updatedAt) || 0
+    });
+  });
+
+  const subMap = new Map();
+  submissionList().forEach(function(s){
+    const hk = hKey(s.handle);
+    if(!hk || hk === myKey) return;
+    if(myAddedAt && s.submittedAt && s.submittedAt < myAddedAt) return; // 내가 명단에 등록되기 전 제출은 나를 체크한 게 아니에요
+    subMap.set(hk, s);
+  });
+
+  const repArr = reportsArray();
+  const reportedMe = new Map(), iReported = new Map();
+  repArr.forEach(function(r){
+    const tk = hKey(r.targetHandle), rk = hKey(r.reporterHandle);
+    if(tk === myKey && rk && rk !== myKey){
+      if(!reportedMe.has(rk) || (reportedMe.get(rk).createdAt || 0) < r.createdAt) reportedMe.set(rk, r);
+    }
+    if(rk === myKey && tk && tk !== myKey){
+      if(!iReported.has(tk) || (iReported.get(tk).createdAt || 0) < r.createdAt) iReported.set(tk, r);
+    }
+  });
+
+  const union = myCheckedUnion();
+  function markedMe(hk){
+    const p = progByKey.get(hk);
+    const byProgress = !!(p && ((p.checks && p.checks[myKey]) || (p.fbChecks && p.fbChecks[myKey])));
+    const bySub = subMap.has(hk);
+    return { byProgress: byProgress, bySub: bySub, any: byProgress || bySub, prog: p };
+  }
+
+  /* ① 상대는 완료했는데 나는 미체크 */
+  const cand = new Set();
+  progByKey.forEach(function(p, hk){ if(p.checks[myKey] || p.fbChecks[myKey]) cand.add(hk); });
+  subMap.forEach(function(_, hk){ cand.add(hk); });
+  reportedMe.forEach(function(_, hk){ cand.add(hk); });
+  const b1 = [];
+  cand.forEach(function(hk){
+    if(!hk || hk === myKey || union.has(hk)) return;
+    const info = rmap.get(hk);
+    const m = markedMe(hk);
+    const rep = reportedMe.get(hk) || null;
+    const p = progByKey.get(hk);
+    b1.push({
+      k: hk,
+      nick: info ? info.nick : (p ? p.nick : (rep ? rep.reporterNick : '')),
+      handle: info ? info.handle : (p ? p.handle : (rep ? rep.reporterHandle : hk)),
+      tag: info ? info.tag : '',
+      kind: info ? info.kind : 'newbie',
+      inRoster: !!info,
+      byProgress: m.byProgress,
+      bySub: m.bySub,
+      progAt: p ? p.updatedAt : 0,
+      report: rep
+    });
+  });
+  b1.sort(function(a, b){
+    const an = a.kind === 'newbie' ? 0 : 1, bn = b.kind === 'newbie' ? 0 : 1;
+    if(an !== bn) return an - bn;
+    if((b.progAt || 0) !== (a.progAt || 0)) return (b.progAt || 0) - (a.progAt || 0);
+    return String(a.nick || a.handle).localeCompare(String(b.nick || b.handle), 'ko');
+  });
+
+  /* ② 나는 완료했는데 상대는 미체크 */
+  const b2 = [];
+  union.forEach(function(hk){
+    if(!hk || hk === myKey) return;
+    const m = markedMe(hk);
+    if(m.any) return;
+    const info = rmap.get(hk);
+    const p = progByKey.get(hk);
+    const rep = iReported.get(hk) || null;
+    if(!info && !p && !rep) return;
+    b2.push({
+      k: hk,
+      nick: info ? info.nick : (p ? p.nick : (rep ? rep.targetNick : '')),
+      handle: info ? info.handle : (p ? p.handle : (rep ? rep.targetHandle : hk)),
+      tag: info ? info.tag : '',
+      kind: info ? info.kind : 'existing',
+      inRoster: !!info,
+      inChecks: checks.has(hk),
+      inFb: fbChecks.has(hk),
+      hasProg: !!p,
+      progAt: p ? p.updatedAt : 0,
+      report: rep
+    });
+  });
+  b2.sort(function(a, b){
+    const an = a.kind === 'newbie' ? 0 : 1, bn = b.kind === 'newbie' ? 0 : 1;
+    if(an !== bn) return an - bn;
+    if((b.progAt || 0) !== (a.progAt || 0)) return (b.progAt || 0) - (a.progAt || 0);
+    return String(a.nick || a.handle).localeCompare(String(b.nick || b.handle), 'ko');
+  });
+
+  return { b1: b1, b2: b2, progCount: progByKey.size, subCount: subMap.size,
+           reportedMeCount: reportedMe.size, iReportedCount: iReported.size };
+}
+function xcKindTag(kind){
+  return '<span class="tag ' + (kind === 'newbie' ? 'newbie' : 'existing') + '">' + (kind === 'newbie' ? '신입' : '기존') + '</span>';
+}
+function xcB1RowHtml(x){
+  const doneBadge = (x.byProgress ? '<span class="done-lbl">' + (x.nick ? '· 상대가 나를 체크함' : '상대가 나를 체크함') + '</span>' : '')
+    + (x.bySub ? '<span class="done-lbl">' + ((x.byProgress || x.nick) ? '· 선팔 완료 제출' : '선팔 완료 제출') + '</span>' : '');
+  const repBadge = x.report ? '<span class="badge red">나를 누락 신고' + (x.report.memo ? ' · ' + esc(x.report.memo) : '') + '</span>' : '';
+  return '<div class="xc-item" data-xck="' + esc(x.k) + '">'
+    + '<div class="xc-main">'
+      + '<div class="row-t">' + (x.nick ? '<span class="nick">' + esc(x.nick) + '</span>' : '<span class="nick mono">@' + esc(x.handle) + '</span>') + xcKindTag(x.kind) + (x.tag ? '<span class="tag">' + esc(x.tag) + '</span>' : '') + (!x.inRoster ? '<span class="tag warn">명단 밖</span>' : '') + '</div>'
+      + '<div class="row-s">' + (x.nick ? '<span class="hd">@' + esc(x.handle) + '</span>' : '') + doneBadge + (x.progAt ? '<span class="vis-lbl">· ' + fmtKST(x.progAt, true) + '</span>' : '') + repBadge + '</div>'
+    + '</div>'
+    + '<button type="button" class="xc-btn" data-xcact="check" data-k="' + esc(x.k) + '">✅ 맞팔 체크</button>'
+  + '</div>';
+}
+function xcB2RowHtml(x){
+  const status = x.hasProg
+    ? '<span class="vis-lbl">· 상대 체크에 내 아이디 없음</span><span class="vis-lbl">· 상대 저장 ' + fmtKST(x.progAt, true) + '</span>'
+    : '<span class="vis-lbl">· 상대 진행 기록 없음</span>';
+  const repBadge = x.report ? '<span class="badge red">내가 누락 신고' + (x.report.memo ? ' · ' + esc(x.report.memo) : '') + '</span>' : '';
+  return '<div class="xc-item" data-xck="' + esc(x.k) + '">'
+    + '<div class="xc-main">'
+      + '<div class="row-t">' + (x.nick ? '<span class="nick">' + esc(x.nick) + '</span>' : '<span class="nick mono">@' + esc(x.handle) + '</span>') + xcKindTag(x.kind) + (x.tag ? '<span class="tag">' + esc(x.tag) + '</span>' : '') + '</div>'
+      + '<div class="row-s">' + (x.nick ? '<span class="hd">@' + esc(x.handle) + '</span>' : '') + status + repBadge + '</div>'
+    + '</div>'
+    + '<a class="xc-link" href="https://www.instagram.com/' + encodeURIComponent(x.handle) + '/" target="_blank" rel="noopener noreferrer">프로필 →</a>'
+  + '</div>';
+}
+function renderVerifyXc(){
+  const meta = $('#xcMeta'), body = $('#xcBody');
+  if(!meta || !body) return;
+  if(!loggedIn){ meta.innerHTML = ''; body.innerHTML = ''; return; }
+  if(!membersLoaded){
+    meta.innerHTML = '';
+    body.innerHTML = '<div class="xc-empty">명단을 불러오는 중이에요…</div>';
+    return;
+  }
+  if(membersError && members.list.length === 0){
+    meta.innerHTML = '';
+    body.innerHTML = '<div class="xc-empty">😢 명단을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</div>';
+    return;
+  }
+  if(crossLoading && !crossProgress){
+    meta.innerHTML = '<span>상대 체크 내역을 불러오는 중이에요…</span>';
+    body.innerHTML = '';
+    return;
+  }
+  if((crossError || !crossProgress) && !crossProgress){
+    if(crossError){
+      meta.innerHTML = '<span>😢 상대 체크 내역을 불러오지 못했어요.</span><button type="button" class="link-btn" id="xcReloadBtn">↻ 다시 시도</button>';
+      body.innerHTML = '';
+      return;
+    }
+    meta.innerHTML = '<span>상대 체크 내역을 불러오는 중이에요…</span>';
+    body.innerHTML = '';
+    return;
+  }
+  const res = crossResult();
+  meta.innerHTML = '<span>상대 진행 기록 ' + res.progCount + '명 · 제출 기록 ' + res.subCount + '명 · 누락 신고(나를 ' + res.reportedMeCount + ' · 내가 ' + res.iReportedCount + ') · ' + fmtKST(crossAt, true) + ' 기준</span>'
+    + '<button type="button" class="link-btn" id="xcReloadBtn">↻ 새로고침</button>';
+  let html = '';
+  html += '<div class="xc-sec">'
+    + '<div class="xc-sec-t">🙋 상대는 완료했는데 나는 미체크 <span class="xc-cnt">' + res.b1.length + '</span></div>'
+    + '<div class="xc-sec-s">상대가 나를 체크(맞팔·선팔 완료·제출)했는데 내가 아직 체크 안 했어요 · 눌러서 바로 체크</div>'
+    + (res.b1.length ? '<div class="xc-list">' + res.b1.map(xcB1RowHtml).join('') + '</div>'
+                     : '<div class="xc-empty">상대는 완료했는데 내가 미체크인 사람이 없어요 👍</div>')
+    + '</div>';
+  html += '<div class="xc-sec">'
+    + '<div class="xc-sec-t">🙇 나는 완료했는데 상대는 미체크 <span class="xc-cnt">' + res.b2.length + '</span></div>'
+    + '<div class="xc-sec-s">내가 체크한 사람 중 상대가 아직 나를 체크 안 했어요 · 보조 확인용</div>'
+    + (res.b2.length ? '<div class="xc-list">' + res.b2.map(xcB2RowHtml).join('') + '</div>'
+                     : '<div class="xc-empty">내가 체크한 사람은 모두 나를 체크했어요 🎉</div>')
+    + '</div>';
+  body.innerHTML = html;
+}
+function renderVerify(){
+  renderVerifyIg();
+  renderVerifyXc();
+}
+function xcNudgeCheck(k, btn){
+  if(!k || myCheckedUnion().has(k)) return;
+  const set = myCheckSetFor();
+  set.add(k); ensureStartedAt();
+  writeLS(LS.checks, Array.from(checks));
+  writeLS(LS.fbChecks, Array.from(fbChecks));
+  scheduleSave(2500);
+  renderAll();
+  toast('✅ 체크했어요 · ‘' + myCheckSetName() + '’에 반영했어요');
+}
+$('#xcBody').addEventListener('click', function(e){
+  const b = e.target.closest('[data-xcact="check"]');
+  if(!b) return;
+  xcNudgeCheck(b.dataset.k, b);
+});
+$('#xcMeta').addEventListener('click', function(e){
+  if(e.target.closest('#xcReloadBtn')) loadCrossProgress(true);
+});
+
 /* ─────────── 전체 렌더 ─────────── */
 function renderAll(){
   $('#loginCard').hidden = loggedIn;
@@ -1450,6 +2125,7 @@ function renderAll(){
   if(!loggedIn){
     $('#tabNewbie').hidden = true;
     $('#tabFollowback').hidden = true;
+    $('#tabVerify').hidden = true;
     $('#bottomBar').hidden = true;
     $('#doneCard').hidden = true;
     renderLoginCard();
@@ -1460,6 +2136,7 @@ function renderAll(){
   $$('#mainTabs .seg-btn').forEach(b=>b.classList.toggle('on', b.dataset.mtab === mainTab));
   $('#tabNewbie').hidden = mainTab !== 'newbie';
   $('#tabFollowback').hidden = mainTab !== 'followback';
+  $('#tabVerify').hidden = mainTab !== 'verify';
 
   if(mainTab === 'newbie'){
     const s = stats();
@@ -1469,9 +2146,12 @@ function renderAll(){
     renderDone();
     renderNewbieList();
     renderBottom();
-  }else{
+  }else if(mainTab === 'followback'){
     $('#bottomBar').hidden = true;
     renderFollowback();
+  }else{
+    $('#bottomBar').hidden = true;
+    renderVerify();
   }
 }
 
@@ -1525,6 +2205,9 @@ async function switchAccount(){
   me = { nick:'', handle:'' };
   loggedIn = false;
   mainTab = 'newbie'; fbFilter = 'newbie'; filter = 'all'; query = ''; fbQuery = '';
+  igState = { followers:new Set(), following:new Set(), log:[], msg:'', msgKind:'' };
+  igBucket = 'mutual';
+  crossProgress = null; crossLoading = false; crossError = false; crossAt = 0; crossSeq++;
   $('#searchInput').value = ''; $('#fbSearch').value = '';
   $('#loginNick').value = prevNick || '';
   $('#loginHandle').value = prevHandle ? '@' + prevHandle : '';
@@ -1716,6 +2399,10 @@ $('#mainTabs').addEventListener('click', function(e){
   mainTab = t;
   renderAll();
   if(t === 'followback' && !extrasLoaded && !extrasLoading) loadExtras(false);
+  if(t === 'verify'){
+    if(!extrasLoaded && !extrasLoading) loadExtras(false);
+    if(!crossProgress && !crossLoading && !crossError) loadCrossProgress(false);
+  }
   window.scrollTo({ top: 0, behavior:'smooth' });
 });
 
