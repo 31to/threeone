@@ -1772,7 +1772,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261228-2305';
+const APP_VERSION = '20261228-2338';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -11279,15 +11279,24 @@ async function loadStatusGroup(gid) {
   const gName = groups[gid]?.name || gid;
   const weeks = await buildStatusWeeks(gid, votes, attendance, crewMembers, attManual, gName);
 
+  // 🏆 월풀참(관리자): 현황이 방금 받아 둔 최근 주차(메모리)를 그대로 보관 → 추가 Firebase 다운로드 0
+  //   (다른 화면의 buildStatusWeeks 호출이 _statusWeeksCache를 덮어써도 이 사본은 영향 없음)
+  if(CU?.role === 'admin'){
+    window._statusCtx = window._statusCtx || {};
+    window._statusCtx[gid] = { gName, crewMembers, weeks, loadedWeeks: new Set(_statusWeeks), at: Date.now() };
+  }
+
   // (관리자) 오늘 열정페이 안내 대상 — 이 방 기준으로 지정/면제 관리
   const _isAdminView = (CU?.role === 'admin');
   if(_isAdminView){
     try{ await _passionBuildCtx(gid, gName, weeks, crewMembers); }catch(e){ console.warn('passion ctx', e); }
   }
   const _passionSlot = _isAdminView ? `<div id="passionPanel_${gid}" style="margin-top:8px"></div>` : '';
+  // 🏆 월풀참 명단 버튼(관리자) — 이 달 개근 인원은 현황 메모리만으로 즉시 계산(추가 다운로드 0)
+  const _monthSlot = _isAdminView ? `<div id="monthFaSlot_${gid}" style="margin:8px 14px 0">${_monthFaBtnHtml(gid, weeks)}</div>` : '';
 
   if(Object.keys(weeks).length === 0) {
-    el.innerHTML = _passionSlot + `<div class="empty"><div class="empty-icon">📋</div>${gName} 데이터 없음</div>`;
+    el.innerHTML = _passionSlot + _monthSlot + `<div class="empty"><div class="empty-icon">📋</div>${gName} 데이터 없음</div>`;
     if(_isAdminView) _passionRender(gid);
     return;
   }
@@ -11297,7 +11306,7 @@ async function loadStatusGroup(gid) {
   const isSecretRoom = (gid === 'g3') || String(gName||'').includes('시크릿');
   // 시크릿방 주간 휴가: 현황을 열 때 한 번만 읽어 둔다(추가/해제 때만 갱신) — 다른 방은 읽지 않음
   if(isSecretRoom && CU?.role==='admin'){ try{ await _secretVacLoad(); }catch(e){} }
-  let html = _passionSlot;
+  let html = _passionSlot + _monthSlot;
 
   // 최근 4주만 표시(원본 데이터는 그대로 — 화면 노출만 4주로 제한)
   for(const [mondayStr, wdata] of Object.entries(weeks).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,4)) {
@@ -11574,9 +11583,16 @@ function filterByFull(select, mondayStr) {
 
 
 let _payoutData = null; // {gid, mondayStr, label, members[]}
+// members 인자는 JSON 문자열 또는 encodeURIComponent(JSON) 둘 다 허용(지급 후 모달 다시 그리기가 인코딩된 값을 넘김)
+function _parseMembersJsonArg(s){
+  if(Array.isArray(s)) return s;
+  try{ const a = JSON.parse(s); if(Array.isArray(a)) return a; }catch(e){}
+  try{ const a = JSON.parse(decodeURIComponent(String(s==null?'':s))); if(Array.isArray(a)) return a; }catch(e){}
+  return [];
+}
 async function openFullAttPayout(gid, mondayStr, label, membersJson){
   if(CU?.role!=='admin'){ showToast('관리자 전용'); return; }
-  let members=[]; try{ members=JSON.parse(membersJson)||[]; }catch(e){}
+  let members = _parseMembersJsonArg(membersJson);
   _payoutData = { gid, mondayStr, label, members };
   // 이미 지급된 사람 확인 — 안전한 게임키(gKey) 기준 + 옛 닉네임키 호환
   const [paidRec, gameMembers] = await Promise.all([
@@ -11658,14 +11674,18 @@ function copyPayoutList(){
 async function runStockPayout(){
   if(!_payoutData){ return; }
   if(CU?.role!=='admin'){ showToast('관리자 전용'); return; }
-  const { gid, mondayStr, members, label } = _payoutData;
+  const pdata = _payoutData;
+  const { gid, mondayStr, members, label } = pdata;
+  // 주간 풀참은 stockPayout/{gid}/{월요일}, 월풀참은 payPath(monthlyStockPayout/{gid}/{YYYY-MM})로 기록을 분리
+  const payPath = pdata.payPath || `stockPayout/${gid}/${mondayStr}`;
   const resEl=document.getElementById('payoutResult');
   if(resEl) resEl.innerHTML='<div style="text-align:center;color:var(--text3);font-size:12px">지급 중...</div>';
   try{
     const gameMembers = await gameGet('members');
     if(!gameMembers){ showToast('오락실 멤버를 불러올 수 없어요'); return; }
-    const paidRec = await dbGet(`stockPayout/${gid}/${mondayStr}`) || {};
+    const paidRec = await dbGet(payPath) || {};
     let done=0, fail=[];
+    const doneNames=[];
     const gName = groups[gid]?.name || '';
     const entries = Object.entries(gameMembers);
     const stockUpdates = {};   // "게임키/stock" -> 새 값
@@ -11676,7 +11696,7 @@ async function runStockPayout(){
     // ★ 풀참 보상도 게임 화면의 "풀참" 사유와 동일하게 7일 후 자동소멸 기한을 걸어줌 (이전엔 여기서만 무기한이었음)
     const expireDate = new Date(kd); expireDate.setDate(expireDate.getDate()+7);
     const expiry = expireDate.toISOString().slice(0,10);
-    const memo = `${label}차 풀참 보상`;   // 예: "6월 3주차 풀참 보상"
+    const memo = pdata.memo || `${label}차 풀참 보상`;   // 주간 예: "6월 3주차 풀참 보상" · 월풀참 예: "12월 월풀참 보상"
     let idx=0;
     for(const nm of members){
       // 연차/투피드와 동일한 검증된 매칭: 그룹명+닉네임 우선, 안 되면 닉네임만
@@ -11690,7 +11710,7 @@ async function runStockPayout(){
       stockUpdates[`${gKey}/stock`] = {'.sv':{'increment':1}};
       logUpdates[`${gKey}/payout_${nowT}_${idx}`] = { type:'give', amount:1, date:kstDate, time:nowT, memo, expiry, remaining:1 };
       payoutUpdates[gKey] = { nick:nm, at:nowT, by:CU.name, memo }; // 안전한 게임키로 기록(닉네임 특수문자 무관)
-      done++; idx++;
+      done++; idx++; doneNames.push(nm);
     }
     if(done>0){
       // 1) 오락실 주식 적립 + 내역(stockLog) 먼저 — 성공해야 함
@@ -11702,19 +11722,311 @@ async function runStockPayout(){
         return;
       }
       // 2) 적립 성공한 경우에만 크루 지급기록(중복방지) 저장
-      await dbUpdate(`stockPayout/${gid}/${mondayStr}`, payoutUpdates);
+      await dbUpdate(payPath, payoutUpdates);
       if(!okLog) showToast('주식은 지급됐는데 내역 기록은 실패했을 수 있어요');
+      if(pdata.kind==='month'){ try{ _monthFaMarkPaid(gid, pdata.monthKey, doneNames); }catch(e){} }
     }
     let rh=`<div style="background:#E8F8EE;border-radius:10px;padding:12px;text-align:center"><div style="font-size:14px;font-weight:800;color:var(--green)">✅ ${done}명에게 주식 1주씩 지급 완료</div>`;
     if(fail.length>0) rh+=`<div style="font-size:11px;color:#E8927C;margin-top:6px">⚠️ 매칭 실패(오락실에 없음): ${fail.map(escH).join(', ')}</div>`;
     rh+=`</div>`;
     if(resEl) resEl.innerHTML=rh;
     showToast(`✅ ${done}명 지급 완료`);
-    // 버튼 갱신 위해 모달 다시 그림
-    setTimeout(()=>openFullAttPayout(gid, mondayStr, _payoutData.label, encodeURIComponent(JSON.stringify(members))),1500);
+    // 버튼 갱신 위해 모달 다시 그림 (월풀참은 월풀참 지급 모달을 다시 그림)
+    setTimeout(()=>{
+      if(pdata.kind==='month') openMonthFullAttPayout(gid, pdata.monthKey, label, encodeURIComponent(JSON.stringify(members)));
+      else openFullAttPayout(gid, mondayStr, label, encodeURIComponent(JSON.stringify(members)));
+    },1500);
   }catch(e){
     if(resEl) resEl.innerHTML='<div style="color:#E8927C;text-align:center">지급 실패: '+escH(e.message)+'</div>';
   }
+}
+
+// ══════════════════════════════════════════════
+// ── 🏆 월풀참 (관리자 · 현황) — 매월 1일~말일 매일 출석 ──
+//  · 출석 인정 = 주풀참(_attOk)과 100% 같은 기준: 완료·당직·공게·투피드·노피드·프패·확인증 (봉사·지각·참여··미완료·빈칸 제외)
+//  · 현재 달: 현황 탭이 이미 받아 둔 최근 5주 메모리(window._statusCtx)만으로 계산 → 추가 Firebase 다운로드 0
+//  · 지난 달: 그 달에 '빠진 주차'만 그때 한 번 추가 조회(attendance·attendanceManual·votes 범위) 후 세션 캐시 → 다시 오갈 때 0
+//  · 지급 기록: crew31/monthlyStockPayout/{gid}/{YYYY-MM} (주간 stockPayout/{gid}/{월요일}과 분리된 중복방지 기록)
+// ══════════════════════════════════════════════
+const MONTH_FULL_OK = ['완료','당직','공게','투피드','노피드','프패','확인증'];   // 현황 주풀참 _attOk와 동일
+let _monthFa = null;                    // 지금 열려 있는 월풀참 모달 상태 {gid, monthKey, loading, err, weeks, result}
+const _monthFaPaidMem = {};             // 'gid|YYYY-MM' → Set(지급된 닉네임) — 세션 메모리(모달 여는 데 추가 읽기 0)
+window._monthFaFetched = window._monthFaFetched || {};   // 'gid|YYYY-MM' → { t, weeks:{wk:weekObj} } — 한 번 불러온 지난 달 캐시
+function _monthFaKey(gid, monthKey){ return gid + '|' + monthKey; }
+function _monthFaShiftKey(monthKey, delta){
+  const m = String(monthKey||'').match(/^(\d{4})-(\d{2})$/); if(!m) return monthKey;
+  const d = new Date(+m[1], +m[2]-1+delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+}
+function _ymdLocalShift(dateStr, delta){
+  const m = String(dateStr||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return dateStr;
+  const d = new Date(+m[1], +m[2]-1, +m[3]+delta);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+// 'YYYY-MM' → 이 달의 기준 기간(1일 ~ 오늘이면 오늘까지, 끝난 달이면 말일까지)
+function _monthFaMeta(monthKey){
+  const m = String(monthKey||'').match(/^(\d{4})-(\d{2})$/); if(!m) return null;
+  const y = +m[1], mo = +m[2]; if(mo < 1 || mo > 12) return null;
+  const lastDay = new Date(y, mo, 0).getDate();
+  const last = `${monthKey}-${String(lastDay).padStart(2,'0')}`;
+  const today = _todayLocalStr();
+  const curMK = today.slice(0,7);
+  if(monthKey > curMK) return null;
+  const isCur = monthKey === curMK;
+  const ongoing = isCur && (today < last);
+  const end = isCur ? today : last;
+  return { monthKey, y, mo, lastDay, last, end, endDay: +end.slice(8,10), ongoing, isCur, curMK };
+}
+// 이 달 개근자 계산 — weeks[mondayStr].members[이름][날짜] = 현황 표시 상태값
+function _computeMonthFullAtt(weeks, monthKey){
+  const meta = _monthFaMeta(monthKey); if(!meta) return null;
+  const days = [];
+  for(let d=1; d<=meta.endDay; d++) days.push(`${monthKey}-${String(d).padStart(2,'0')}`);
+  const total = days.length;
+  const weekOf = {}; const needWeeks = [];
+  days.forEach(d=>{ const wk = getWeekKey(d); weekOf[d] = wk; if(needWeeks.indexOf(wk) < 0) needWeeks.push(wk); });
+  const names = new Set();
+  needWeeks.forEach(wk=>{
+    const w = weeks && weeks[wk]; if(!w || !w.members) return;
+    Object.keys(w.members).forEach(n=>{ if(n && n !== '관리자') names.add(n); });   // '관리자' 계정만 제외(인사팀 닉네임은 주풀참처럼 포함)
+  });
+  const full = [], near = [];
+  names.forEach(n=>{
+    let cnt = 0; const missing = [];
+    for(const d of days){
+      const wk = weekOf[d];
+      const wm = weeks && weeks[wk] && weeks[wk].members && weeks[wk].members[n];
+      const st = (wm && wm[d]) || '';
+      if(MONTH_FULL_OK.includes(st)) cnt++; else missing.push(d);
+    }
+    if(cnt >= total) full.push({ name:n, count:cnt, total, missing:[] });
+    else if(missing.length <= 2) near.push({ name:n, count:cnt, total, missing });
+  });
+  const cmp = (a,b)=>String(a.name).localeCompare(String(b.name),'ko');
+  full.sort(cmp);
+  near.sort((a,b)=>(a.missing.length - b.missing.length) || cmp(a,b));
+  return { meta, days, total, full, near };
+}
+// 현황 탭 맨 위 🏆 버튼(관리자) — 이 달 개근 인원은 메모리만으로 즉시 계산(추가 다운로드 0)
+function _monthFaBtnHtml(gid, weeks){
+  try{
+    const mk = _todayLocalStr().slice(0,7);
+    const r = _computeMonthFullAtt(weeks, mk);
+    const mo = r ? r.meta.mo : parseInt(mk.slice(5,7), 10);
+    const n = r ? r.full.length : 0;
+    return `<button id="monthFaBtn_${gid}" data-role="monthFaBtn" onclick="openMonthFullAttModal('${gid}')" style="width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px;border-radius:12px;border:1px solid #F1D37A;background:linear-gradient(180deg,#FFFCEB 0%,#FFF3C4 100%);color:#7a5a00;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.04)"><span>🏆</span><span>${mo}월 월풀참 (${n}명)</span></button>`;
+  }catch(e){ console.warn('monthFaBtn', e); return ''; }
+}
+// 이 달 계산에 필요한 주차 데이터 얻기 (메모리 우선 → 빠진 주차만 1회 추가 조회 → 세션 캐시)
+async function _monthFaWeeksFor(gid, monthKey){
+  const meta = _monthFaMeta(monthKey); if(!meta) return {};
+  const days = []; for(let d=1; d<=meta.endDay; d++) days.push(`${monthKey}-${String(d).padStart(2,'0')}`);
+  const needWeeks = []; days.forEach(d=>{ const wk = getWeekKey(d); if(needWeeks.indexOf(wk) < 0) needWeeks.push(wk); });
+  const ctx = (window._statusCtx && window._statusCtx[gid]) || null;
+  const live = (ctx && ctx.weeks) || null;
+  const loaded = new Set((ctx && ctx.loadedWeeks) ? ctx.loadedWeeks : []);
+  const ck = _monthFaKey(gid, monthKey);
+  const fc = window._monthFaFetched[ck] || null;
+  // 1) 현황 탭이 이미 받아 둔 최근 주차로 이 달이 전부 덮이면 → 추가 다운로드 0 (예: 12/28에 12월 확인)
+  const out = {};
+  needWeeks.forEach(w=>{ if(loaded.has(w)) out[w] = (live && live[w]) ? live[w] : { dates:new Set(), members:{} }; });
+  const missing = needWeeks.filter(w => out[w] === undefined && !(fc && fc.weeks && fc.weeks[w]));
+  if(!missing.length){
+    needWeeks.forEach(w=>{ if(out[w] === undefined && fc && fc.weeks && fc.weeks[w]) out[w] = fc.weeks[w]; });
+    return out;
+  }
+  // 2) 빠진 주차만 그때 한 번 조회 (그 달을 처음 열었을 때만)
+  const gName = groups[gid] ? (groups[gid].name || '') : '';
+  const pCrew = (ctx && ctx.crewMembers) ? Promise.resolve(ctx.crewMembers) : dbGet('members');
+  const ms = missing.slice().sort();
+  const rangeStart = ms[0];                         // 빠진 첫 주의 월요일
+  const rangeEnd = _ymdLocalShift(ms[ms.length-1], 6);   // 빠진 마지막 주의 일요일
+  const [crewMembers, attMissing, manMissing, votesMissing] = await Promise.all([
+    pCrew,
+    dbGetAttWeeksFull(gid, missing),
+    dbGetManualWeeks(gid, missing),
+    dbGetVotesForRange(rangeStart, rangeEnd)        // 오래된 주면 votesArchive까지 알아서(기준일 이전/이후 분할)
+  ]);
+  const built = await buildStatusWeeks(gid, votesMissing, attMissing, crewMembers, manMissing, gName, { noCache:true });
+  const fobj = fc || (window._monthFaFetched[ck] = { t:0, weeks:{} });
+  fobj.t = Date.now();
+  missing.forEach(w=>{ if(!fobj.weeks[w]) fobj.weeks[w] = built[w] || { dates:new Set(), members:{} }; });
+  needWeeks.forEach(w=>{
+    if(out[w] === undefined) out[w] = (fobj.weeks && fobj.weeks[w]) || built[w] || { dates:new Set(), members:{} };
+  });
+  return out;
+}
+function _monthFaMarkPaid(gid, monthKey, names){
+  const k = _monthFaKey(gid, monthKey);
+  const s = _monthFaPaidMem[k] || (_monthFaPaidMem[k] = new Set());
+  (names||[]).forEach(n=>s.add(n));
+  if(_monthFa && _monthFa.gid===gid && _monthFa.monthKey===monthKey) _renderMonthFaModal();
+}
+async function openMonthFullAttModal(gid, monthKey){
+  if(CU?.role !== 'admin'){ showToast('관리자 전용'); return; }
+  const curMK = _todayLocalStr().slice(0,7);
+  let mk = /^\d{4}-\d{2}$/.test(String(monthKey||'')) ? monthKey : curMK;
+  if(mk > curMK) mk = curMK;                       // 미래 달은 막음
+  _monthFa = { gid, monthKey: mk, loading: true, err: '', weeks: null, result: null };
+  _renderMonthFaModal();
+  let weeks = null, err = '';
+  try{ weeks = await _monthFaWeeksFor(gid, mk); }
+  catch(e){ console.warn('monthFa load', e); err = '데이터를 불러오지 못했어요. 잠시 후 다시 시도해 주세요'; }
+  if(!_monthFa || _monthFa.gid !== gid || _monthFa.monthKey !== mk) return;   // 그 사이 다른 달로 옮기거나 닫음
+  _monthFa.loading = false; _monthFa.err = err; _monthFa.weeks = weeks;
+  if(!err) _monthFa.result = _computeMonthFullAtt(weeks, mk);
+  _renderMonthFaModal();
+}
+function closeMonthFaModal(){
+  const m = document.getElementById('monthFaModal'); if(m) m.style.display = 'none';
+  _monthFa = null;
+}
+async function monthFaShift(delta){
+  if(!_monthFa) return;
+  const curMK = _todayLocalStr().slice(0,7);
+  const nk = _monthFaShiftKey(_monthFa.monthKey, delta);
+  if(nk > curMK) return;
+  await openMonthFullAttModal(_monthFa.gid, nk);
+}
+function monthFaPayoutClick(){
+  if(!_monthFa || !_monthFa.result) return;
+  const r = _monthFa.result;
+  const names = r.full.map(x=>x.name);
+  if(!names.length) return;
+  const label = (r.meta.y !== new Date().getFullYear()) ? `${r.meta.y}년 ${r.meta.mo}월 월풀참` : `${r.meta.mo}월 월풀참`;
+  openMonthFullAttPayout(_monthFa.gid, _monthFa.monthKey, label, encodeURIComponent(JSON.stringify(names)));
+}
+function _renderMonthFaModal(){
+  const st = _monthFa; if(!st) return;
+  const meta = _monthFaMeta(st.monthKey); if(!meta) return;
+  let m = document.getElementById('monthFaModal');
+  if(!m){
+    m = document.createElement('div');
+    m.id = 'monthFaModal';
+    m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:10001;display:flex;align-items:center;justify-content:center;padding:12px';
+    document.body.appendChild(m);
+    m.addEventListener('click', (e)=>{ if(e.target === m) closeMonthFaModal(); });
+  }
+  const navBtn = (dis)=>`background:${dis?'#f1f1f1':'#FFF1E4'};color:${dis?'#bbb':'#B0764F'};border:1px solid ${dis?'#eee':'#F3DFCE'};border-radius:10px;width:34px;height:32px;font-size:13px;font-weight:900;cursor:${dis?'not-allowed':'pointer'};flex-shrink:0;line-height:1`;
+  const escTxt = (s)=>String(s||'');
+  let h = `<div data-role="mfaPanel" style="background:var(--surface,#fff);border-radius:18px;max-width:420px;width:100%;margin:auto;max-height:88vh;overflow-y:auto;padding:14px 14px 18px;box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,0.18)">`;
+  // 헤더: ◀ 2026년 12월 월풀참 ▶ + 닫기
+  h += `<div style="display:flex;align-items:center;gap:6px">`;
+  h += `<button data-role="mfaPrev" onclick="monthFaShift(-1)" aria-label="이전 달" style="${navBtn(false)}">◀</button>`;
+  h += `<div data-role="mfaTitle" style="flex:1;min-width:0;text-align:center;font-size:14.5px;font-weight:900;color:#3A2620;white-space:nowrap;letter-spacing:-0.2px;overflow:hidden;text-overflow:ellipsis">${meta.y}년 ${meta.mo}월 월풀참</div>`;
+  h += `<button data-role="mfaNext" onclick="monthFaShift(1)" aria-label="다음 달" ${meta.isCur?'disabled':''} style="${navBtn(meta.isCur)}">▶</button>`;
+  h += `<button data-role="mfaClose" onclick="closeMonthFaModal()" aria-label="닫기" style="background:none;border:none;font-size:20px;line-height:1;cursor:pointer;color:var(--text3);padding:2px 4px;flex-shrink:0">✕</button>`;
+  h += `</div>`;
+  // 상태 배지 + 인정 기준 안내
+  const pillBg = meta.ongoing ? '#FFF1E4' : '#E8F8EE';
+  const pillFg = meta.ongoing ? '#B0764F' : '#2F8F5B';
+  const pillBd = meta.ongoing ? '#F3DFCE' : '#BFE6CF';
+  const pill = meta.ongoing ? `진행 중 · ${meta.mo}/1~${meta.mo}/${meta.endDay} 기준` : `최종 확정 · ${meta.mo}/1~${meta.mo}/${meta.lastDay} 전체`;
+  h += `<div style="display:flex;justify-content:center;margin-top:8px"><span data-role="mfaStatus" style="font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 10px;background:${pillBg};color:${pillFg};border:1px solid ${pillBd};white-space:nowrap">${pill}</span></div>`;
+  h += `<div style="font-size:10.5px;color:#8C6759;text-align:center;margin-top:5px;line-height:1.45">봉사 제외 모든 출석 인정 (주풀참 동일)</div>`;
+
+  if(st.loading){
+    h += `<div style="padding:34px 10px;text-align:center;color:#B0764F;font-size:12px">불러오는 중...</div>`;
+  } else if(st.err){
+    h += `<div style="padding:26px 10px;text-align:center;color:#E8927C;font-size:12px">${escH(st.err)}</div>`;
+  } else if(st.result){
+    const r = st.result; const fullN = r.full.length, nearN = r.near.length;
+    const paidSet = _monthFaPaidMem[_monthFaKey(st.gid, st.monthKey)] || null;
+    const allPaid = !!(paidSet && fullN > 0 && r.full.every(x=>paidSet.has(x.name)));
+    // 요약: 개근 N명 + 월풀참 주식 지급 버튼 (#FFE066 주간 풀참 버튼과 같은 노란 알약)
+    h += `<div style="margin-top:12px;border:1px solid #F4D67A;border-radius:14px;background:linear-gradient(180deg,#FFFDF3 0%,#FFF6D6 100%);padding:12px 12px 11px">`;
+    h += `<div style="display:flex;align-items:baseline;justify-content:center;gap:6px"><span style="font-size:12px;font-weight:800;color:#8C6759">개근</span><span data-role="mfaCount" style="font-size:22px;font-weight:900;color:#3A2620">${fullN}명</span><span style="font-size:10.5px;color:#8C6759;font-weight:700">/ ${r.total}일 기준</span></div>`;
+    const payDis = (fullN === 0 || allPaid);
+    const payTxt = allPaid ? `✅ 월풀참 주식 지급 완료` : `🎰 월풀참 주식 지급 (${fullN}명)`;
+    h += `<button data-role="mfaPayBtn" onclick="monthFaPayoutClick()" ${payDis?'disabled':''} style="width:100%;box-sizing:border-box;margin-top:9px;padding:10px 8px;border-radius:10px;border:none;background:${payDis?'#e5e0cf':'#FFE066'};color:${payDis?'#9a927e':'#7a5a00'};font-size:12.5px;font-weight:800;cursor:${payDis?'not-allowed':'pointer'};white-space:nowrap">${payTxt}</button>`;
+    h += `</div>`;
+    // 개근 명단
+    h += `<div style="margin-top:13px;display:flex;align-items:center;gap:5px"><span style="font-size:12px;font-weight:900;color:#2F8F5B">✅ 월풀참 개근</span><span style="font-size:11px;font-weight:800;color:#2F8F5B">${fullN}명</span></div>`;
+    if(!fullN){
+      h += `<div style="margin-top:6px;padding:14px 10px;border-radius:12px;background:#FAF7F3;text-align:center;font-size:11.5px;color:#8C6759;line-height:1.5">${meta.ongoing ? `${meta.mo}/1~${meta.mo}/${meta.endDay} 매일 출석을 채운 사원이 아직 없어요.` : '이 달 매일 출석을 채운 사원이 없어요.'}</div>`;
+    } else {
+      h += `<div data-role="mfaFullList" style="margin-top:6px">`;
+      r.full.forEach(x=>{
+        h += `<div data-role="mfaFullRow" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:#F4FBF6;border:1px solid #DDF1E4;border-radius:10px;margin-top:5px">`
+          + `<span style="font-size:12.5px;font-weight:800;color:#3A2620;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escH(x.name)}</span>`
+          + `<span style="font-size:11.5px;font-weight:900;color:#2F8F5B;white-space:nowrap;flex-shrink:0">${x.count}/${x.total} ✅</span></div>`;
+      });
+      h += `</div>`;
+    }
+    // 아쉬운 1~2일 누락자 (접었다 펼침 · 이미 계산한 값 그대로라 추가 읽기 0)
+    h += `<details id="monthFaNear" style="margin-top:13px">`;
+    h += `<summary data-role="mfaNearSummary" style="cursor:pointer;font-size:12px;font-weight:900;color:#B0764F;list-style:none;display:flex;align-items:center;gap:5px;padding:4px 0;white-space:nowrap"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">🟡 아쉬운 1~2일 누락자 ${nearN}명</span><span style="margin-left:auto;font-size:10px;font-weight:700;flex-shrink:0">눌러서 보기 ▾</span></summary>`;
+    if(!nearN){
+      h += `<div style="margin-top:4px;font-size:11px;color:#8C6759;padding:4px 2px">1~2일만 빠진 사원이 없어요.</div>`;
+    } else {
+      h += `<div data-role="mfaNearList" style="margin-top:5px">`;
+      r.near.forEach(x=>{
+        const md = x.missing.map(d=>`${parseInt(d.slice(5,7),10)}/${parseInt(d.slice(8,10),10)}`).join(', ');
+        h += `<div data-role="mfaNearRow" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:#FFFBF5;border:1px solid #F6E3CE;border-radius:10px;margin-top:4px">`
+          + `<div style="min-width:0"><div style="font-size:12px;font-weight:800;color:#3A2620;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escH(x.name)}</div><div style="font-size:9.5px;color:#B0764F;margin-top:1px;white-space:nowrap">빠진 날 ${escH(md)}</div></div>`
+          + `<span style="font-size:11.5px;font-weight:900;color:#C4674A;white-space:nowrap;flex-shrink:0">${x.count}/${x.total}</span></div>`;
+      });
+      h += `</div>`;
+    }
+    h += `</details>`;
+  }
+  h += `</div>`;
+  m.innerHTML = h;
+  m.style.display = 'flex';
+}
+// 월풀참 주식 지급 모달 — 주간 openFullAttPayout 구조 그대로(공지문·대상 확인·1주 지급·+7일 만료·중복 건너뜀),
+//   지급 기록만 이 달 전용 경로 monthlyStockPayout/{gid}/{YYYY-MM}에 남긴다
+async function openMonthFullAttPayout(gid, monthKey, label, membersJson){
+  if(CU?.role !== 'admin'){ showToast('관리자 전용'); return; }
+  let members = _parseMembersJsonArg(membersJson);
+  const payPath = `monthlyStockPayout/${gid}/${monthKey}`;
+  // 이미 지급된 사람 확인 — 주간과 같은 방식(게임키 + 옛 닉네임키 호환)
+  const [paidRec, gameMembers] = await Promise.all([
+    dbGet(payPath),
+    gameGet('members')
+  ]);
+  const paid = paidRec || {};
+  const gMembers = gameMembers || {};
+  const gName = groups[gid]?.name || '';
+  const entries = Object.entries(gMembers);
+  const keyOf = (nm)=>{
+    let hit = entries.find(([k,m])=>((m.name||'').replace(/^\*/,'')) === (gName + nm));
+    if(!hit) hit = entries.find(([k,m])=>((m.name||'').replace(/^\*/,'')) === nm);
+    return hit ? hit[0] : null;
+  };
+  const isPaid = (nm)=>{ const gk = keyOf(nm); return !!((gk && paid[gk]) || paid[nm]); };
+  const memoSet = _monthFaPaidMem[_monthFaKey(gid, monthKey)] || (_monthFaPaidMem[_monthFaKey(gid, monthKey)] = new Set());
+  members.forEach(nm=>{ if(isPaid(nm)) memoSet.add(nm); });
+  _payoutData = { gid, mondayStr: monthKey, monthKey, kind:'month', label, members, payPath, memo: `${label} 보상` };
+  _payoutData._keyOf = keyOf;
+  const unpaidCount = members.filter(nm=>!isPaid(nm)).length;
+  const noticeText = `${label} 개근주식 안내\n\n` + members.map(n=>'@'+n).join('\n') + `\n\n10분 내 주식 지급 예정`;
+  _payoutData.noticeText = noticeText;
+  let m = document.getElementById('payoutModal');
+  if(!m){ m = document.createElement('div'); m.id='payoutModal'; m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:10002;display:flex;align-items:center;justify-content:center;padding:20px'; document.body.appendChild(m); }
+  let h = `<div style="background:var(--surface,#fff);border-radius:18px;max-width:380px;width:100%;padding:20px;margin:auto;max-height:88vh;overflow-y:auto">`;
+  h += `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div style="font-size:16px;font-weight:900">🎰 ${escH(label)} 개근자 (${members.length}명)</div><button onclick="closePayoutModal()" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text3)">✕</button></div>`;
+  h += `<div style="font-size:11px;color:var(--text3);margin-bottom:2px">주식 1주 · 지급일 +7일 만료 · 월풀참 지급 기록으로 중복 지급 방지</div>`;
+  // 카톡 공지문 (직접 수정 가능 · 복붙 가능)
+  h += `<div style="font-size:12px;font-weight:800;color:var(--text2);margin:10px 0 6px">📢 카톡 공지문 <span style="font-weight:600;color:var(--text3)">(직접 수정 가능)</span></div>`;
+  h += `<textarea id="payoutNotice" style="width:100%;box-sizing:border-box;height:170px;padding:12px;border:1.5px solid var(--border);border-radius:10px;font-size:13px;line-height:1.7;color:var(--text);background:var(--surface2);resize:vertical;outline:none">${escH(noticeText)}</textarea>`;
+  h += `<button onclick="copyPayoutNotice()" style="width:100%;padding:11px;border:none;border-radius:10px;background:#FAE100;color:#3C1E00;font-size:13px;font-weight:800;cursor:pointer;margin:8px 0 4px">📋 공지문 복사하기</button>`;
+  // 지급 대상 닉네임 + 자동 지급
+  h += `<div style="border-top:1px solid var(--border);margin:14px 0 0;padding-top:12px"></div>`;
+  h += `<div style="font-size:12px;font-weight:800;color:var(--text2);margin-bottom:6px">💰 지급 대상</div>`;
+  h += `<div style="background:var(--surface2,#f5f5f7);border-radius:10px;padding:12px;margin-bottom:10px;max-height:150px;overflow-y:auto">`;
+  members.forEach(nm=>{
+    const paidNm = isPaid(nm);
+    h += `<div data-role="mfaPayRow" style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:13px;font-weight:600">${escH(nm)} ${paidNm?'<span data-role="mfaPayPaid" style="font-size:11px;color:var(--green);font-weight:700">✓ 지급됨</span>':''}</div>`;
+  });
+  h += `</div>`;
+  h += `<div style="font-size:11px;color:#FF9F43;margin-bottom:8px">⚠️ 누르면 오락실에서 아직 안 받은 ${unpaidCount}명에게 주식 1주씩 지급됩니다. (이미 받은 사람은 건너뜀)</div>`;
+  const btnTxt = unpaidCount > 0 ? `✅ 주식 1주씩 지급하기 (${unpaidCount}명)` : (members.length > 0 ? `✅ 지급 완료 (${members.length}명)` : '지급 대상 없음');
+  h += `<button data-role="mfaRunPay" onclick="runStockPayout()" ${unpaidCount>0?'':'disabled'} style="width:100%;padding:13px;border:none;border-radius:12px;background:${unpaidCount>0?'linear-gradient(135deg,#FFD86E,#FF9F43)':'#ccc'};color:#5a3a00;font-size:15px;font-weight:900;cursor:${unpaidCount>0?'pointer':'not-allowed'}">${btnTxt}</button>`;
+  h += `<div id="payoutResult" style="margin-top:12px"></div>`;
+  h += `</div>`;
+  m.innerHTML = h;
+  m.style.display = 'flex';
 }
 
 // ── 출석 자동 기록 (castVote 후 호출) ──
@@ -12101,6 +12413,22 @@ async function selectAttResult(gid, mondayStr, memberName, date, sel){
   }
   sel.dataset.prev = val;
   _attSelectPaint(sel, val);
+  // 🏆 월풀참(관리자): 현황 메모리 사본에도 바로 반영 → 추가 조회 없이 버튼 인원·월풀참 명단이 즉시 최신
+  try{
+    const _ctx = window._statusCtx && window._statusCtx[gid];
+    const _wk = _ctx && _ctx.weeks && _ctx.weeks[mondayStr];
+    if(_wk){
+      if(!_wk.members) _wk.members = {};
+      if(!_wk.members[memberName]) _wk.members[memberName] = {};
+      if(val) _wk.members[memberName][date] = val; else delete _wk.members[memberName][date];
+      const _btn = document.getElementById(`monthFaBtn_${gid}`);
+      if(_btn) _btn.outerHTML = _monthFaBtnHtml(gid, _ctx.weeks);
+      const _cache = window._statusWeeksCache && window._statusWeeksCache[gid];
+      if(_cache && _cache[mondayStr] && _cache[mondayStr].members && _cache[mondayStr].members[memberName]){
+        if(val) _cache[mondayStr].members[memberName][date] = val; else delete _cache[mondayStr].members[memberName][date];
+      }
+    }
+  }catch(e){}
   const _mmdd = String(date||'').slice(5).replace('-', '/');
   if(val === '확인증') showToast(`${memberName} ${_mmdd} 출근 확인증 차감 완료`);
   else if(prev === '확인증' && val !== '확인증' && restored) showToast(`${memberName} ${_mmdd} 출근 확인증 복구 완료`);
