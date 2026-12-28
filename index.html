@@ -1772,7 +1772,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261228-2338';
+const APP_VERSION = '20261229-0400';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -7151,6 +7151,8 @@ async function renderVoteCard(vid,v){
     let startVoters = [];
     let leaveSet = new Set();
     let bonusSet = new Set();
+    let nopidSet = new Set();
+    let tupideSet = new Set();
     let totalCount = 0;
     try{
       const allVotes = await _votesForRender();
@@ -7174,12 +7176,12 @@ async function renderVoteCard(vid,v){
             else if(opt.includes('봉사')||opt.includes('열정페이')) bonusSet.add(nick);
           });
           // 노피드(재능기부) 세트 — 피드 없음 → 분모 제외
-          const nopidSet = new Set(startVoters.filter(nick=>{
+          nopidSet = new Set(startVoters.filter(nick=>{
             const opt=(svOpts[svResp[nick]]||'').toLowerCase();
             return opt.includes('노피드')||opt.includes('재능기부');
           }));
           // 총 인증 수 = 봉사·노피드 제외(연차는 분모 포함), 투피드는 2장
-          const tupideSet = new Set(startVoters.filter(nick=>{
+          tupideSet = new Set(startVoters.filter(nick=>{
             const opt=(svOpts[svResp[nick]]||'').toLowerCase();
             return opt.includes('투피드')||opt.includes('두배');
           }));
@@ -7190,24 +7192,33 @@ async function renderVoteCard(vid,v){
       }
     }catch(e){}
 
-    if(startVoters.length===0 && Object.keys(allImages).length===0){
-      // 시작 투표도 없고 이미지도 없으면 본인 업로드 버튼만 표시
-      if(!isClosed){
-        html+=`<div style="border:2px dashed var(--border);border-radius:14px;padding:20px;text-align:center;margin-bottom:10px">`;
-        html+=`<div style="font-size:24px;margin-bottom:6px">📸</div>`;
-        html+=`<input type="file" id="imgInput_${vid}" accept="image/*,.heic,.heif" multiple style="display:none" onchange="uploadImages('${vid}',this)">`;
-        html+=`<button onclick="document.getElementById('imgInput_${vid}').click()" style="background:#F2846E;color:white;border:none;border-radius:12px;padding:10px 20px;font-size:13px;font-weight:700;cursor:pointer">📎 이미지 선택</button>`;
-        html+=`</div>`;
-      }
-    } else {
-      if(startVoters.length===0) startVoters = Object.keys(allImages);
-    }
+    // [2026-12-29] 시크릿 완료투표: 사진 업로드 UI 제거 — 관리자가 닉네임을 눌러 바로 완료 처리(원탭)
+    //   · 시작 투표가 없으면(옛 데이터) 업로드 사진이 있는 사람만 명단으로 보여준다
+    if(startVoters.length===0 && Object.keys(allImages).length>0) startVoters = Object.keys(allImages);
     if(totalCount===0) totalCount = startVoters.length;
 
+    // [2026-12-29] 원탭 완료용 메타 캐시 — 이미 받아 둔 투표 데이터만 사용(추가 Firebase 읽기 0)
+    //   nickByKey: 정규화 키 → 실제 닉네임(출석 키) · baseByKey: 시작투표 기준값(해제 시 복원용)
+    window._secretVoteMeta = window._secretVoteMeta || {};
+    {
+      const _meta = { gid: v.group, date: getTitleDate(v) || v.date || '', nickByKey: {}, baseByKey: {} };
+      startVoters.forEach(nick=>{
+        const sid = nick.replace(/[\.#$\/\[\]\s]/g, '_');
+        _meta.nickByKey[sid] = nick;
+        _meta.baseByKey[sid] = leaveSet.has(nick) ? '프패' : bonusSet.has(nick) ? '봉사' : tupideSet.has(nick) ? '투피드' : nopidSet.has(nick) ? '노피드' : '참여';
+      });
+      window._secretVoteMeta[vid] = _meta;
+    }
+
     window._voteGal = window._voteGal || {};
-    window._voteGal[vid] = [];  // 이 투표의 전체 사진(모든 참여자, 순번대로) — 전체화면 연속 슬라이드용
+    window._voteGal[vid] = [];  // 이 투표의 전체 사진(모든 참여자, 순번대로) — 전체화면 연속 슬라이드용(옛 업로드 사진 호환)
     if(isAdmin){
       html+=`<div style="padding:0 0 8px;display:flex;justify-content:flex-end"><button onclick="refreshVoteCard('${vid}')" style="background:var(--surface2);color:var(--text2);border:1.5px solid var(--border);border-radius:20px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">🔄 전체 새로고침</button></div>`;
+    }
+    const _pillBaseCss = `width:100%;padding:8px 4px;border-radius:20px;font-size:11px;font-weight:700;line-height:1.5;text-align:center;box-sizing:border-box;`;
+    const _pillDoneCss = `background:#5DB88A;color:white;border:1.5px solid #5DB88A;`;
+    if(startVoters.length===0){
+      html+=`<div style="text-align:center;color:var(--text3);font-size:12px;padding:14px 0">출근 투표 참여자가 아직 없어요</div>`;
     }
     html+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 0">`;
     startVoters.forEach((nick, idx)=>{
@@ -7222,14 +7233,13 @@ async function renderVoteCard(vid,v){
       // B안: 넘치게 인식된 건 분모(totalCount)로 캡해서 100% 처리, 부족한 것만 그대로 표시
       const _capShown = totalCount>0 ? Math.min(cnt, totalCount) : cnt;
       const _capDone = totalCount>0 && cnt>=totalCount;
-      const collapseId = `imgCollapse_${vid}_${idx}`;
       const isBonus = bonusSet.has(nick);
-      let fillPct, label, btnStyle, canUpload;
+      const confirmed = !!(v.adminConfirm && v.adminConfirm[sanitizedNick]);
+      let fillPct, label, btnStyle;
       if(isLeave){
         fillPct = 100;
         label = '(연차)';
         btnStyle = `background:#FFB347;color:white;border:1.5px solid #FFB347;`;
-        canUpload = false;
       } else if(isBonus){
         fillPct = totalCount>0 ? Math.min(100, Math.round(cnt/totalCount*100)) : 0;
         label = `열정페이 ${_capDone?`✓ ${_capShown}/${totalCount}`:`(${_capShown}/${totalCount})`}`;
@@ -7238,7 +7248,6 @@ async function renderVoteCard(vid,v){
           : fillPct===0
             ? `background:transparent;color:#94a3b8;border:1.5px solid #94a3b8;`
             : `background:linear-gradient(to right,#94a3b8 ${fillPct}%,transparent ${fillPct}%);color:${fillPct>50?'white':'#94a3b8'};border:1.5px solid #94a3b8;`;
-        canUpload = true;
       } else {
         fillPct = totalCount>0 ? Math.min(100, Math.round(cnt/totalCount*100)) : 0;
         label = _scReview ? `(🔎확인 ${uploadCount}장)` : (_capDone ? `✓ ${_capShown}/${totalCount}` : `(${_capShown}/${totalCount})`);
@@ -7247,26 +7256,21 @@ async function renderVoteCard(vid,v){
           : fillPct===0
             ? `background:transparent;color:#F2846E;border:1.5px solid #F2846E;`
             : `background:linear-gradient(to right,#F2846E ${fillPct}%,transparent ${fillPct}%);color:${fillPct>50?'white':'#F2846E'};border:1.5px solid #F2846E;`;
-        canUpload = true;
       }
-
+      // 완료(초록) 표시: 연차는 제외 — 열정페이는 라벨을 그대로 살려 표시
+      const done = confirmed && !isLeave;
+      const doneLabel = isBonus ? '열정페이 · ✅ 완료' : '✅ 완료';
+      const pillStyle = _pillBaseCss + (done ? _pillDoneCss : btnStyle);
+      const inner = `${escH(nick)}<br><span style="font-size:9px">${done ? doneLabel : label}</span>`;
       html+=`<div>`;
-      html+=`<button onclick="toggleNickBtn('${vid}','${collapseId}','${nick.replace(/'/g,'\\\'')}')" style="width:100%;padding:8px 4px;border-radius:20px;${btnStyle}font-size:11px;font-weight:700;cursor:pointer;line-height:1.5;text-align:center">`;
-      html+=`${escH(nick)}<br><span style="font-size:9px">${label}</span>`;
-      html+=`</button>`;
-      // 관리자 확인 버튼
-      if(isAdmin){
-        const confirmed = !!(v.adminConfirm && v.adminConfirm[sanitizedNick]);
-        html+=`<button id="confirmBtn_${vid}_${sanitizedNick}" onclick="toggleAdminConfirm('${vid}','${sanitizedNick}')" style="width:100%;padding:7px 4px;border-radius:10px;border:none;font-size:11px;font-weight:700;cursor:pointer;margin-top:4px;${confirmed?'background:#5DB88A;color:white':'background:#f1f5f9;color:#94a3b8'}">${confirmed?'✅ 확인완료':'☑ 확인'}</button>`;
+      if(isAdmin && !isLeave){
+        // 관리자 전용 원탭 완료 토글 — 닉네임만 누르면 그 버튼만 즉시 초록/원래색 변경(카드 재렌더 없음)
+        html+=`<button type="button" id="nickBtn_${vid}_${sanitizedNick}" onclick="toggleAdminConfirm('${vid}','${sanitizedNick}')" data-nick="${escH(nick)}" data-bonus="${isBonus?'1':'0'}" data-label="${escH(label)}" data-btnstyle="${escH(btnStyle)}" style="${pillStyle}cursor:pointer;">${inner}</button>`;
       } else {
-        // 사원: 관리자가 확인완료한 항목은 상태만 표시(누를 수 없음)
-        const confirmed = !!(v.adminConfirm && v.adminConfirm[sanitizedNick]);
-        if(confirmed){
-          html+=`<div style="width:100%;padding:7px 4px;border-radius:10px;font-size:11px;font-weight:700;margin-top:4px;text-align:center;background:#5DB88A;color:white;box-sizing:border-box">✅ 확인완료</div>`;
-        }
+        // 사원(읽기 전용)·(연차): 누를 수 없는 알약 — 완료된 사람은 초록 '✅ 완료'만 표시
+        html+=`<span id="nickPill_${vid}_${sanitizedNick}" style="${pillStyle}display:block;cursor:default;">${inner}</span>`;
       }
-      html+=`<div id="${collapseId}" style="display:none;margin-top:6px"></div>`;
-      // 이 참여자 사진을 투표 통합 갤러리에 순번대로 추가 (전체화면에서 다음 사람으로 계속 슬라이드)
+      // 옛 업로드 사진을 투표 통합 갤러리에 순번대로 추가 (전체화면 호환 — 업로드 UI는 없음)
       const _galSorted = [...imgs].sort((a,b)=>(a.uploadedAt||0)-(b.uploadedAt||0));
       _galSorted.forEach(x=>{
         const _big = x.url.includes('/upload/') ? x.url.replace('/upload/','/upload/q_auto,f_auto,w_800/') : x.url;
@@ -8847,16 +8851,81 @@ async function adminCancelMemberVote(vid, memberName){
 
 async function toggleAdminConfirm(vid, nickKey){
   if(CU?.role!=='admin'){ showToast('관리자 전용'); return; }
-  const current = await dbGet(`votes/${vid}/adminConfirm/${nickKey}`);
-  const next = !current;
-  await dbSet(`votes/${vid}/adminConfirm/${nickKey}`, next);
-  // ★ 핵심 수정: 카드 전체를 다시 그리면 펼쳐놓은 다른 사람들 사진 패널이 다 접혀서
-  //   한 명씩 확인할 때마다 매번 다시 펼쳐야 했음. 이제 이 버튼만 즉시 바꾸고 끝냄.
-  const btn = document.getElementById(`confirmBtn_${vid}_${nickKey}`);
-  if(btn){
-    btn.textContent = next ? '✅ 확인완료' : '☑ 확인';
-    btn.style.background = next ? '#5DB88A' : '#f1f5f9';
-    btn.style.color = next ? 'white' : '#94a3b8';
+  // ★ [2026-12-29] 시크릿 완료투표 — 닉네임 알약 원탭 완료/해제
+  //   · (연차) 는 완료 토글 대상이 아님(연차 기록 보호)
+  //   · 버튼 하나만 즉시 바꾸고 카드 전체는 다시 그리지 않는다(다른 상태 접힘 없음)
+  //   · 완료/해제 시 같은 날 현황(attendance)도 함께 '완료'↔시작투표 기준값으로 연동 (2026-12-28 이후만)
+  const _meta = (window._secretVoteMeta && window._secretVoteMeta[vid]) || null;
+  if(_meta && _meta.baseByKey && _meta.baseByKey[nickKey] === '프패') return;
+  window._acBusy = window._acBusy || {};
+  const _lockKey = vid + '|' + nickKey;
+  if(window._acBusy[_lockKey]) return;
+  window._acBusy[_lockKey] = true;
+  try{
+    const current = await dbGet(`votes/${vid}/adminConfirm/${nickKey}`);
+    const next = !current;
+    const ok = await dbSet(`votes/${vid}/adminConfirm/${nickKey}`, next);
+    if(!ok){ showToast('저장에 실패했어요. 다시 시도해 주세요'); return; }
+    const btn = document.getElementById(`nickBtn_${vid}_${nickKey}`);
+    if(btn){
+      const baseCss = 'width:100%;padding:8px 4px;border-radius:20px;font-size:11px;font-weight:700;line-height:1.5;text-align:center;box-sizing:border-box;';
+      const nick = btn.dataset.nick || nickKey;
+      const isBonus = btn.dataset.bonus === '1';
+      if(next){
+        btn.setAttribute('style', baseCss + 'background:#5DB88A;color:white;border:1.5px solid #5DB88A;cursor:pointer;');
+        btn.innerHTML = `${escH(nick)}<br><span style="font-size:9px">${isBonus?'열정페이 · ✅ 완료':'✅ 완료'}</span>`;
+      } else {
+        btn.setAttribute('style', baseCss + (btn.dataset.btnstyle||'') + 'cursor:pointer;');
+        btn.innerHTML = `${escH(nick)}<br><span style="font-size:9px">${escH(btn.dataset.label||'')}</span>`;
+      }
+    }
+    // 현황(출석) 연동 — 실패해도 adminConfirm 토글 자체는 유지
+    try{ await syncSecretCompletionAttendance(vid, nickKey, next, _meta); }catch(e){ console.warn('secretSync', e); }
+  } finally {
+    delete window._acBusy[_lockKey];
+  }
+}
+
+// ── [2026-12-29] 시크릿 완료투표 원탭 완료 → 현황(attendance) 연동 ──
+//  · 2026-12-28(월) 이후 날짜만 — 그 이전 주차의 완료/수동 기록은 소급 변경하지 않는다
+//  · 완료(next=true): 현재 출석값이 비었음·'참여'·'지각'·'미완료' 일 때만 '완료'로 기록
+//    ('봉사'·'프패'·'확인증'·'투피드'·'노피드'·'당직'·'공게' 등은 그대로 보존)
+//  · 해제(next=false): 현재 값이 '완료'일 때만 시작투표 기준값('참여' 등)으로 되돌림 — 수동 '프패'·'확인증' 등은 건드리지 않음
+//  · 읽기: 출석 셀 1개(아주 작음)만 조회 — 전체 조회 없음
+async function syncSecretCompletionAttendance(vid, nickKey, next, meta){
+  if(CU?.role!=='admin') return;
+  let m = meta || (window._secretVoteMeta && window._secretVoteMeta[vid]) || null;
+  if(!m){
+    try{
+      const v = await dbGet(`votes/${vid}`);
+      if(!v) return;
+      m = { gid: v.group, date: getTitleDate(v) || v.date || '', nickByKey: {}, baseByKey: {} };
+    }catch(e){ return; }
+  }
+  const gid = m.gid;
+  const date = m.date || '';
+  if(!gid || !date) return;
+  if(date < '2026-12-28') return;   // [2026-12-29] 월요일 이전 주차는 기존 현황 그대로
+  if(!(gid === 'g3' || String(groups[gid]?.name||'').includes('시크릿'))) return;
+  const nick = (m.nickByKey && m.nickByKey[nickKey]) || nickKey;
+  const weekKey = getWeekKey(date);
+  if(!weekKey) return;
+  const attPath = `attendance/${gid}/${weekKey}/${nick}/${date}`;
+  const cur = await dbGet(attPath);
+  const curS = (cur===null || cur===undefined) ? '' : String(cur);
+  const rev = (m.baseByKey && m.baseByKey[nickKey]) || null;
+  if(next){
+    if(curS === '완료') return;                       // 이미 완료
+    if(curS && !['참여','지각','시작','미완료'].includes(curS) && !curS.endsWith('·미완료')) return;  // 특수값 보존
+    const saved = await dbSet(attPath, '완료');
+    if(!saved) showToast('⚠️ 완료는 저장됐지만 현황 반영에 실패했어요');
+  } else {
+    if(curS !== '완료') return;                       // 우리가 쓴 '완료'가 아니면 건드리지 않음
+    if(rev){
+      await dbSet(attPath, rev);                      // 시작투표 기준값으로 복원 (보통 '참여')
+    } else {
+      await dbDelete(attPath);                        // 시작투표 기록이 없으면 빈칸으로
+    }
   }
 }
 // 관리자: 이 투표 카드 전체를 수동으로 한 번에 새로고침 (참여율·개수 등 최신화)
@@ -10676,6 +10745,9 @@ async function buildStatusWeeks(gid, votes, attendance, crewMembers, attManual, 
     const startExistsByDate = {}; // 그 날짜에 시작투표가 존재하는지
     const endExistsByDate = {};   // 그 날짜에 완료투표가 존재하는지
     const endOpenByDate = {};     // 그 날짜에 아직 진행 중(마감 전)인 완료투표가 있는지 → 있으면 지각 판정 보류
+    // [2026-12-29] 시크릿 완료투표 원탭 확인(adminConfirm) → 현황 '완료' 연동용. 2026-12-28(월) 이후 날짜만!
+    //   · 그 이전 주차의 완료/수동 기록은 소급 변경하지 않는다 (추가 Firebase 읽기 0 — 이미 받아 둔 votes 사용)
+    const adminConfirmDay = {};   // 'YYYY-MM-DD__닉네임' → true
     if(votes){
       Object.values(votes).forEach(v=>{
         if(!v || v.deleted || v.group!==gid || !v.date) return;
@@ -10690,6 +10762,9 @@ async function buildStatusWeeks(gid, votes, attendance, crewMembers, attManual, 
           const _dl = (v.date&&v.time) ? new Date(v.date+'T'+v.time).getTime() : 0;
           const _closed = v.closed || (_dl && Date.now() > _dl);
           if(!_closed) endOpenByDate[dd]=true;
+        }
+        if(v.imageUpload && v.adminConfirm && dd >= '2026-12-28'){
+          Object.entries(v.adminConfirm).forEach(([ack,on])=>{ if(on) adminConfirmDay[`${dd}__${ack}`]=true; });
         }
         Object.keys(v.responses||{}).forEach(mkey=>{
           const nm=keyToName[mkey]||mkey;
@@ -10750,6 +10825,11 @@ async function buildStatusWeeks(gid, votes, attendance, crewMembers, attManual, 
           }
           if((val==='참여'||val==='시작'||val==='지각')){
             if(!hasResp[k]){ delete dmap[date]; return; } // 취소 유령 → 빈칸
+            // [2026-12-29] 시크릿 완료투표에서 관리자가 닉네임을 눌러 확인(adminConfirm)한 날 → 현황 '완료' (2026-12-28 이후만)
+            //   · 시작 투표만 한 '참여'는 확인 전까지 '참여' 그대로 — 예전처럼 자동으로 '완료'가 되지 않는다
+            if(isSecret && date >= '2026-12-28' && (adminConfirmDay[k] || adminConfirmDay[`${date}__${String(mname).replace(/[\.#$\/\[\]\s]/g,'_')}`])){
+              dmap[date]='완료'; return;
+            }
             // 시작투표 없는 날(옛 방식) 완료투표 응답자 → 완료
             if(!startExistsByDate[date] && didEndV[k]) dmap[date]='완료';
             // 시작+완료 둘 다 응답 → 완료 승격
@@ -10768,6 +10848,23 @@ async function buildStatusWeeks(gid, votes, attendance, crewMembers, attManual, 
         });
       });
     });
+    // [2026-12-29] 관리자 확인(adminConfirm)이 있는데 출석 칸이 비어 있는 경우도 '완료'로 표시 (시크릿 · 2026-12-28 이후만)
+    if(isSecret && Object.keys(adminConfirmDay).length){
+      Object.keys(adminConfirmDay).forEach(key=>{
+        const sep = key.indexOf('__');
+        if(sep < 0) return;
+        const date = key.slice(0, sep), nm = key.slice(sep+2);
+        if(date < '2026-12-28') return;
+        const wkKey = getWeekKey(date);
+        const wk = weeks[wkKey];
+        if(!wk || !wk.members) return;
+        const dm = wk.members[nm] || wk.members[String(nm).replace(/[\.#$\/\[\]\s]/g,'_')];
+        if(!dm) return;
+        if(attManual?.[wkKey]?.[nm]?.[date]) return;
+        const cur = dm[date];
+        if(!cur || cur==='참여' || cur==='시작' || cur==='지각') dm[date]='완료';
+      });
+    }
   }
 
   if(!(opts && opts.noCache)){
