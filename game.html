@@ -673,7 +673,7 @@ button.a:disabled{filter:saturate(.3) brightness(.72);cursor:default;transform:n
 <div id="loginPage" class="login-wrap" style="background-color:#14101f;position:relative;z-index:1;">
   <div class="login-logo">🎡</div>
   <div class="login-title">(주) 떠리원</div>
-  <div class="login-sub"><span class="login-sub-txt">사내 오락실</span><span class="ver">v.아케이드1220</span></div>
+  <div class="login-sub"><span class="login-sub-txt">사내 오락실</span><span class="ver">v.아케이드1231</span></div>
   <a href="https://31to.github.io/threeone/" target="_blank" class="login-link">📋 인트라넷 바로가기</a>
   <div class="login-card">
     <div class="login-tabs">
@@ -978,7 +978,7 @@ button.a:disabled{filter:saturate(.3) brightness(.72);cursor:default;transform:n
       </div>
       <div style="display:flex;align-items:center;gap:6px;margin-top:6px">
         <label style="font-size:11px;color:rgba(255,255,255,0.5);white-space:nowrap">📋 지급 사유</label>
-        <select id="giveStockReason" onchange="updateGiveStockExpiryPreview()" style="flex:1;padding:8px 10px;background:rgba(255,255,255,0.08);border:1px solid var(--border);border-radius:10px;color:white;font-size:12px;outline:none">
+        <select id="giveStockReason" onchange="onGiveStockReasonChange(this.value)" style="flex:1;padding:8px 10px;background:rgba(255,255,255,0.08);border:1px solid var(--border);border-radius:10px;color:white;font-size:12px;outline:none">
           <option value="풀참">🎰 풀참</option>
           <option value="초대">🤝 초대</option>
           <option value="영업건">💼 영업건</option>
@@ -3603,6 +3603,7 @@ const _DEFAULT_REASONS = [
   {emoji:'🤝', label:'초대', days:0},
   {emoji:'💼', label:'영업건', days:30},
   {emoji:'🌅', label:'출근이벤트', days:30},
+  {emoji:'🎁', label:'인사팀 선물', days:7},
 ];
 function _reasonEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 async function loadStockReasons(){
@@ -3650,6 +3651,17 @@ function updateGiveStockExpiryPreview(){
   if(prev) prev.textContent = exp ? `📅 기본 만료 ${exp} (아래에서 수정 가능)` : '♾️ 기본 무제한 (자동 소멸 없음)';
   const inp=document.getElementById('giveStockExpiryInput');
   if(inp) inp.value = exp || '';
+}
+// 지급 사유를 '인사팀 선물'로 고르면 댓글방 인사팀(*댓글 계정)만 자동 선택 (이후 칩 ×·방 필터로 자유롭게 조정 가능)
+function onGiveStockReasonChange(reason){
+  if(reason === '인사팀 선물'){
+    bulkSelected.giveStock.clear();
+    Object.entries(allMembers || {}).forEach(([k,m])=>{
+      if((((m && m.name) || '').trim()).startsWith('*댓글')) bulkSelected.giveStock.add(k);
+    });
+    renderBulkList('giveStock');
+  }
+  updateGiveStockExpiryPreview();
 }
 let _editingReasonIdx = null;
 function renderReasonManager(){
@@ -3759,8 +3771,10 @@ function setStockGroup(group) {
     const btn = document.getElementById('stockGrp' + g);
     if(btn) btn.classList.toggle('is-off', g !== group);
   });
-  // 선택 초기화 후 목록 재렌더
-  bulkSelected.giveStock.clear();
+  // 방 필터는 목록만 좁혀 보여준다 — '인사팀 선물' 자동 선택 중에는 지급 대상 선택을 유지해 다른 방 멤버를 더하거나 뺄 수 있게
+  // (그 외 사유에서는 기존대로 방을 바꿀 때 지급 대상 선택을 초기화)
+  const _keepGiveSel = (document.getElementById('giveStockReason')?.value === '인사팀 선물');
+  if(!_keepGiveSel) bulkSelected.giveStock.clear();
   bulkSelected.deductStock.clear();
   renderBulkList('giveStock');
   renderBulkList('deductStock');
