@@ -673,7 +673,7 @@ button.a:disabled{filter:saturate(.3) brightness(.72);cursor:default;transform:n
 <div id="loginPage" class="login-wrap" style="background-color:#14101f;position:relative;z-index:1;">
   <div class="login-logo">🎡</div>
   <div class="login-title">(주) 떠리원</div>
-  <div class="login-sub"><span class="login-sub-txt">사내 오락실</span><span class="ver">v.아케이드1231</span></div>
+  <div class="login-sub"><span class="login-sub-txt">사내 오락실</span><span class="ver">v.아케이드1231-2</span></div>
   <a href="https://31to.github.io/threeone/" target="_blank" class="login-link">📋 인트라넷 바로가기</a>
   <div class="login-card">
     <div class="login-tabs">
@@ -3652,12 +3652,13 @@ function updateGiveStockExpiryPreview(){
   const inp=document.getElementById('giveStockExpiryInput');
   if(inp) inp.value = exp || '';
 }
-// 지급 사유를 '인사팀 선물'로 고르면 댓글방 인사팀(*댓글 계정)만 자동 선택 (이후 칩 ×·방 필터로 자유롭게 조정 가능)
+// 지급 사유를 '인사팀 선물'로 고르면 댓글방 인사팀(*댓글 계정)만 자동 선택 — A언니 '*댓글불주먹'은 제외 (이후 칩 ×·방 필터로 자유롭게 조정 가능)
 function onGiveStockReasonChange(reason){
   if(reason === '인사팀 선물'){
     bulkSelected.giveStock.clear();
     Object.entries(allMembers || {}).forEach(([k,m])=>{
-      if((((m && m.name) || '').trim()).startsWith('*댓글')) bulkSelected.giveStock.add(k);
+      const nm=(((m && m.name) || '').trim());
+      if(nm.startsWith('*댓글') && nm !== '*댓글불주먹') bulkSelected.giveStock.add(k);
     });
     renderBulkList('giveStock');
   }
