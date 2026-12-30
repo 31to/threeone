@@ -1772,7 +1772,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261230-1828';
+const APP_VERSION = '20261230-2326';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -2653,7 +2653,7 @@ async function checkAutoVote(){
       if(voteExists(title, gid)) continue;                  // 이미 생성됨
       if(!(await claimGuard(guardKey))) continue;           // 서버 선점 실패 → 다른 기기가 생성
       const gData = groups[gid]||{};
-      let opts = ['오늘 출근할게요 (참여)','오늘 연차 쓸게요 (프패)','오늘 당직이에요 (당직)','열정페이 (봉사)','재능기부 (노피드)','오늘 일당 두배닷✨ (투피드)'];
+      let opts = ['오늘 출근할게요 (참여)','오늘 연차 쓸게요 (프패)','열정페이 (봉사)','재능기부 (노피드)','오늘 일당 두배닷✨ (투피드)','오늘 당직이에요 (당직)'];
       if(groups[gid]?.name==='시크릿') opts = opts.filter(o=>!o.includes('당직')); // 시크릿 그룹은 당직 선택지 제외
       const startData = {title,group:gid,date:todayStr2,time:sch.startCloseTime||'22:00',options:opts,createdAt:Date.now()};
       if(sch.startMode==='image') startData.imageUpload=true;
@@ -7034,6 +7034,8 @@ async function renderVoteCard(vid,v){
   if(!v || typeof v!=='object'){
     return `<div style="padding:14px;color:#c0392b;font-size:13px;line-height:1.5">⚠️ 이 투표를 불러오지 못했어요.<br>상단 <b>🔄 새로고침</b>을 한 번 눌러주세요.</div>`;
   }
+  // 📋 마감공지 복사: 추가 Firebase 읽기 0 — 화면에 이미 로드된 이 v를 그대로 보관해 두고 모달에서 쓴다.
+  try{ (window._closingNoticeData=window._closingNoticeData||{})[vid]=v; }catch(e){}
   const isAdmin=CU?.role==='admin';
   const opts=v.options||[];
   const responses=v.responses||{};
@@ -7601,6 +7603,10 @@ async function renderVoteCard(vid,v){
   if(sortedLinks.length>0){
     html+=`<button onclick="copyAllLinks('${vid}')" style="width:100%;margin-top:6px;padding:8px;background:var(--surface2);border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;color:var(--text2)">📋 링크 전체 복사</button>`;
     html+=`<button onclick="copyPartialLinks('${vid}')" style="width:100%;margin-top:6px;padding:8px;background:var(--surface2);border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;color:var(--text2)">✂️ 부분 복사 (번호 범위)</button>`;
+  }
+  // 📋 마감공지 복사 (관리자 전용 · 출근 투표) — 링크가 0개여도 보인다
+  if(isAdmin){
+    html+=`<button onclick="openClosingNoticeModal('${vid}')" style="width:100%;margin-top:6px;padding:8px;background:var(--surface2);border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;color:var(--text2)">📋 마감공지 복사</button>`;
   }
   if(isAdmin){
     html+=`<button onclick="adminClearCanceledFlag('${vid}')" style="width:100%;margin-top:6px;padding:8px;background:rgba(93,184,138,0.12);border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;color:#3a9e72">🔓 닉네임으로 취소제한 해제 (노피드만 가능 → 전체 선택지 가능)</button>`;
@@ -8578,6 +8584,164 @@ async function _doPartialCopy(){
   else showToast('복사 실패 — Safari/Chrome 브라우저에서 열어주세요');
 }
 
+
+// ── 📋 마감공지 복사 (관리자 · 출근 투표 카드) ─────────────────────────────
+//   추가 Firebase 읽기 0: renderVoteCard가 이미 불러둔 v를 window._closingNoticeData[vid]에 보관해 두고 그대로 쓴다.
+//   인원수는 선택지 순서(인덱스)가 아니라 '텍스트 매칭'으로 센다 → 순서가 바뀐 신규 투표·기존 순서 투표 모두 정상.
+function _closingNoticeCounts(v){
+  const opts=(v&&v.options)||[]; const resp=(v&&v.responses)||{};
+  const c={참여:0, 연차:0, 열정페이:0, 재능기부:0, 투피드:0, 당직:0, 기타:0, total:0};
+  Object.values(resp).forEach(idx=>{
+    const o=String((opts[idx]===undefined||opts[idx]===null)?'':opts[idx]).toLowerCase();
+    c.total++;
+    let hit=false;
+    if(o.includes('출근')||o.includes('참여')){ c.참여++; hit=true; }
+    if(o.includes('연차')||o.includes('프패')){ c.연차++; hit=true; }
+    if(o.includes('열정페이')||o.includes('봉사')){ c.열정페이++; hit=true; }
+    if(o.includes('재능기부')||o.includes('노피드')){ c.재능기부++; hit=true; }
+    if(o.includes('투피드')||o.includes('일당 두배')){ c.투피드++; hit=true; }
+    if(o.includes('당직')){ c.당직++; hit=true; }
+    if(!hit) c.기타++;
+  });
+  return c;
+}
+
+// 제목의 'M월 D일' → 'YYYY년 M월 D일 X요일' (제목에 없으면 v.date, 둘 다 없으면 KST 오늘)
+function _closingNoticeDateLabel(v){
+  const wd=['일','월','화','수','목','금','토'];
+  const KST=9*60*60*1000;
+  const nk=new Date(Date.now()+KST);
+  let y=nk.getUTCFullYear(), m=nk.getUTCMonth()+1, d=nk.getUTCDate();
+  const tm=String((v&&v.title)||'').match(/(\d{1,2})월\s*(\d{1,2})일/);
+  if(tm){
+    m=parseInt(tm[1],10); d=parseInt(tm[2],10);
+    const cand=Date.UTC(y,m-1,d), todayU=Date.UTC(nk.getUTCFullYear(),nk.getUTCMonth(),nk.getUTCDate());
+    if(cand-todayU > 3*24*60*60*1000) y-=1;   // 연말연시 보정: 제목 날짜가 오늘보다 한 달 이상 미래면 전년도 투표
+  } else if(v && /^\d{4}-\d{2}-\d{2}/.test(String(v.date||''))){
+    y=parseInt(v.date.slice(0,4),10); m=parseInt(v.date.slice(5,7),10); d=parseInt(v.date.slice(8,10),10);
+  }
+  const dow=new Date(Date.UTC(y,m-1,d)).getUTCDay();
+  return `${y}년 ${m}월 ${d}일 ${wd[dow]}요일`;
+}
+
+// 방(좋아요·댓글·시크릿)별 마감공지 텍스트 + 요약 계산
+function _closingNoticeBuild(v){
+  const gName = (v && v.group==='all') ? '전체' : ((groups[v.group]&&groups[v.group].name) || (v&&v.group) || '전체');
+  const room = gName.includes('댓글') ? 'comment' : gName.includes('시크릿') ? 'secret' : 'like';
+  const c=_closingNoticeCounts(v);
+  const linkCount=Object.keys((v&&v.links)||{}).length;
+  const dateLabel=_closingNoticeDateLabel(v);
+  let feed=0, commentCnt=0, text='';
+  if(room==='comment'){
+    feed=linkCount;                                                                                  // 댓글방: 등록 링크 수
+    commentCnt=Math.max(0, c.total - c.당직 - c.연차 - 1);                                            // (전체 - 당직 - 연차 - 본인 1명)
+    text=`${dateLabel}
+☆퇴근 투표
+❥••22:10 ~ 익일 13:00
+
+금일 출근자 : ${c.참여}명
+금일 연차 : ${c.연차}명
+금일 열정페이 : ${c.열정페이}명
+금일 재능기부 : ${c.재능기부}명
+금일 투피드 : ${c.투피드}명
+인사팀 당직자 : ${c.당직}명
+(당직자는 품을 패스합니다)
+: 총 ${feed}개 피드
+받을 댓글 수 : 본인 제외 ${commentCnt}개
+☆떠리원 댓글방 계정
+https://www.instagram.com/31__comment`;
+  } else if(room==='secret'){
+    feed = linkCount>0 ? linkCount : (c.참여 + c.연차 + c.열정페이 + c.투피드*2);                       // 링크 있으면 링크 수, 없으면 인원수 식
+    text=`${dateLabel}
+☆퇴근 투표
+❥•• 22:10 ~ 익일 13:00
+
+금일 출근자 : ${c.참여}명
+금일 연차 : ${c.연차}명
+금일 열정페이 : ${c.열정페이}명
+금일 재능기부 : ${c.재능기부}명
+금일 투피드 : ${c.투피드}명
+: 총 ${feed}개 피드
+☆시크릿 디엠방
+https://ig.me/j/AbYv3HOy57RMdPYN/`;
+  } else {
+    feed=linkCount;                                                                                  // 좋아요방: 등록 링크 수
+    text=`${dateLabel}
+♡ 퇴근 투표
+╰┈➤ 22:10 ~ 익일 12:00
+
+금일 출근자 : ${c.참여}명
+금일 연차 : ${c.연차}명
+금일 열정페이 : ${c.열정페이}명
+금일 재능기부 : ${c.재능기부}명
+금일 투피드 : ${c.투피드}명
+인사팀 당직자 : ${c.당직}명
+(당직자는 품을 패스합니다)
+총 ${feed}개 피드
+☆ ݁₊ ⊹ 떠리원 계정
+https://www.instagram.com/comeback__31`;
+  }
+  let summary=`전체 응답 ${c.total}명 · 등록 링크 ${linkCount}개 기준`;
+  if(room==='secret' && linkCount===0) summary+=' · 링크 없어 인원수로 계산';
+  return { text, summary, room, feed, commentCnt, counts:c, linkCount, dateLabel, gName };
+}
+
+// 모달이 쓸 투표 데이터 — 추가 다운로드 없이 메모리에 이미 있는 것만 (카드 렌더 때 저장해 둔 v 우선)
+function _closingNoticeVote(vid){
+  try{
+    const store=window._closingNoticeData||{};
+    if(store[vid]) return store[vid];
+    if(typeof _votesListCache!=='undefined' && _votesListCache && _votesListCache.data && _votesListCache.data[vid]) return _votesListCache.data[vid];
+    if(typeof _rvCache!=='undefined' && _rvCache && _rvCache.data && _rvCache.data[vid]) return _rvCache.data[vid];
+  }catch(e){}
+  return null;
+}
+
+function openClosingNoticeModal(vid){
+  const v=_closingNoticeVote(vid);
+  if(!v){ showToast('투표 정보를 찾지 못했어요 — 카드를 새로고침해 주세요'); return; }
+  const info=_closingNoticeBuild(v);
+  try{ (window._closingNoticeData=window._closingNoticeData||{})[vid]=v; }catch(e){}
+  const old=document.getElementById('closingNoticeModal'); if(old) old.remove();
+  const m=document.createElement('div');
+  m.id='closingNoticeModal';
+  m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:10002;display:flex;align-items:center;justify-content:center;padding:20px;';
+  m.innerHTML=`<div style="background:var(--surface,#fff);border-radius:18px;max-width:380px;width:100%;padding:20px;margin:auto;max-height:88vh;overflow-y:auto;box-sizing:border-box">`
+    +`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div style="font-size:16px;font-weight:900">📋 마감공지 복사</div><button onclick="closeClosingNoticeModal()" aria-label="닫기" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text3);line-height:1">✕</button></div>`
+    +`<div style="font-size:12px;font-weight:800;color:var(--text2);margin:10px 0 4px">📢 카톡 마감공지 <span style="font-weight:600;color:var(--text3)">(직접 수정 가능)</span></div>`
+    +`<div id="closingNoticeSummary" style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:6px;line-height:1.5">${escH(info.summary)}</div>`
+    +`<textarea id="closingNoticeText" style="width:100%;box-sizing:border-box;height:320px;padding:12px;border:1.5px solid var(--border);border-radius:10px;font-size:13px;line-height:1.7;color:var(--text);background:var(--surface2);resize:vertical;outline:none"></textarea>`
+    +`<div style="display:flex;gap:8px;margin-top:10px">`
+    +`<button onclick="closeClosingNoticeModal()" style="flex:1;padding:11px;border:none;border-radius:10px;background:#f0f0f0;color:#666;font-weight:700;font-size:13px;cursor:pointer">닫기</button>`
+    +`<button onclick="copyClosingNotice()" style="flex:2;padding:11px;border:none;border-radius:10px;background:#FAE100;color:#3C1E00;font-weight:800;font-size:13px;cursor:pointer">📋 복사하기</button>`
+    +`</div>`
+    +`</div>`;
+  m.onclick=(e)=>{ if(e.target===m) m.remove(); };
+  document.body.appendChild(m);
+  const ta=document.getElementById('closingNoticeText');
+  if(ta){ ta.value=info.text; const _ln=String(info.text||'').split('\n').length; ta.style.height=Math.min(440, Math.max(220, Math.round(_ln*22.5+30)))+'px'; }
+}
+
+function closeClosingNoticeModal(){ const m=document.getElementById('closingNoticeModal'); if(m) m.remove(); }
+
+function copyClosingNotice(){
+  const ta=document.getElementById('closingNoticeText');
+  if(!ta){ showToast('복사할 내용이 없어요'); return; }
+  const txt=ta.value||'';
+  const fallbackCopy=()=>{
+    try{
+      ta.focus(); ta.select(); try{ ta.setSelectionRange(0, txt.length); }catch(e){}
+      const ok=document.execCommand('copy');
+      showToast(ok?'📋 마감공지 복사됨':'복사 실패 — 칸을 길게 눌러 복사하세요');
+    }catch(e){ showToast('칸을 길게 눌러 복사하세요'); }
+  };
+  // navigator.clipboard가 없는 브라우저/웹뷰(Safari·카톡 인앱)에서는 바로 오류 → try/catch로 감싸 대체 복사로 넘어간다.
+  try{
+    if(navigator.clipboard && typeof navigator.clipboard.writeText==='function'){
+      navigator.clipboard.writeText(txt).then(()=>showToast('📋 마감공지 복사됨')).catch(fallbackCopy);
+    } else { fallbackCopy(); }
+  }catch(e){ fallbackCopy(); }
+}
 async function saveAdminComment(vid){
   const val=document.getElementById(`adminComment_${vid}`)?.value.trim()||'';
   await dbSet(`votes/${vid}/adminComment`,val);
@@ -10495,7 +10659,7 @@ async function openVoteModal(vid, defaultGroup, voteType){
     if(voteType==='start'){
       document.getElementById('voteTitle').value=`${dateLabel} 출근 투표`;
       document.getElementById('voteTime').value=defaultStartTime;
-      _editOptList=['오늘 출근할게요 (참여)','오늘 연차 쓸게요 (프패)','오늘 당직이에요 (당직)','열정페이 (봉사)','재능기부 (노피드)','오늘 일당 두배닷✨ (투피드)'];
+      _editOptList=['오늘 출근할게요 (참여)','오늘 연차 쓸게요 (프패)','열정페이 (봉사)','재능기부 (노피드)','오늘 일당 두배닷✨ (투피드)','오늘 당직이에요 (당직)'];
       if(gName==='시크릿') _editOptList=_editOptList.filter(o=>!o.includes('당직'));
     } else if(voteType==='end'){
       document.getElementById('voteTitle').value=`${dateLabel} 퇴근 투표`;
