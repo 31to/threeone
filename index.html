@@ -1772,7 +1772,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261230-2326';
+const APP_VERSION = '20261230-2339';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -8636,8 +8636,9 @@ function _closingNoticeBuild(v){
     feed=linkCount;                                                                                  // 댓글방: 등록 링크 수
     commentCnt=Math.max(0, c.total - c.당직 - c.연차 - 1);                                            // (전체 - 당직 - 연차 - 본인 1명)
     text=`${dateLabel}
-☆퇴근 투표
-❥••22:10 ~ 익일 13:00
+
+♡̤̮ 퇴근 투표
+    ╰┈➤ 22:10 ꕀ 익일 13:00
 
 금일 출근자 : ${c.참여}명
 금일 연차 : ${c.연차}명
@@ -8646,29 +8647,35 @@ function _closingNoticeBuild(v){
 금일 투피드 : ${c.투피드}명
 인사팀 당직자 : ${c.당직}명
 (당직자는 품을 패스합니다)
-: 총 ${feed}개 피드
+
+총 ${feed}개 피드
 받을 댓글 수 : 본인 제외 ${commentCnt}개
-☆떠리원 댓글방 계정
+
+⛧*̩̩͙⸝⋆ 떠리원 댓글방 계정
 https://www.instagram.com/31__comment`;
   } else if(room==='secret'){
     feed = linkCount>0 ? linkCount : (c.참여 + c.연차 + c.열정페이 + c.투피드*2);                       // 링크 있으면 링크 수, 없으면 인원수 식
     text=`${dateLabel}
-☆퇴근 투표
-❥•• 22:10 ~ 익일 13:00
+
+♡̤̮ 퇴근 투표
+    ╰┈➤ 22:10 ꕀ 익일 13:00
 
 금일 출근자 : ${c.참여}명
 금일 연차 : ${c.연차}명
 금일 열정페이 : ${c.열정페이}명
 금일 재능기부 : ${c.재능기부}명
 금일 투피드 : ${c.투피드}명
-: 총 ${feed}개 피드
-☆시크릿 디엠방
+
+총 ${feed}개 피드
+
+⛧*̩̩͙⸝⋆ 시크릿 디엠방
 https://ig.me/j/AbYv3HOy57RMdPYN/`;
   } else {
     feed=linkCount;                                                                                  // 좋아요방: 등록 링크 수
     text=`${dateLabel}
-♡ 퇴근 투표
-╰┈➤ 22:10 ~ 익일 12:00
+
+♡̤̮ 퇴근 투표
+    ╰┈➤ 22:10 ꕀ 익일 12:00
 
 금일 출근자 : ${c.참여}명
 금일 연차 : ${c.연차}명
@@ -8677,8 +8684,10 @@ https://ig.me/j/AbYv3HOy57RMdPYN/`;
 금일 투피드 : ${c.투피드}명
 인사팀 당직자 : ${c.당직}명
 (당직자는 품을 패스합니다)
+
 총 ${feed}개 피드
-☆ ݁₊ ⊹ 떠리원 계정
+
+⛧*̩̩͙⸝⋆ 떠리원 계정
 https://www.instagram.com/comeback__31`;
   }
   let summary=`전체 응답 ${c.total}명 · 등록 링크 ${linkCount}개 기준`;
