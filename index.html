@@ -1772,7 +1772,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20261230-2339';
+const APP_VERSION = '20270101-1321';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -9580,9 +9580,7 @@ function _voteAttKey(v, myKey){
     const isStart = (v.title||'').includes('시작')||(v.title||'').includes('출근');
     const isEnd = !isStart && ((v.title||'').includes('완료')||(v.title||'').includes('퇴근')||(v.title||'').includes('마감')||v.imageUpload);
     if(!isStart && !isEnd) return null;
-    let date = v.date;
-    const m = (v.title||'').match(/(\d+)월\s*(\d+)일/);
-    if(m) date = `${new Date().getFullYear()}-${String(m[1]).padStart(2,'0')}-${String(m[2]).padStart(2,'0')}`;
+    const date = getTitleDate(v) || v.date;   // 제목 날짜 해석은 getTitleDate 한 곳으로 통일
     return `attendance/${gid}/${getWeekKey(date)}/${myKey}/${date}`;
   }catch(e){ return null; }
 }
@@ -10809,11 +10807,32 @@ function excelSerialToDate(serial) {
   return `${d.getMonth()+1}월 ${d.getDate()}일`;
 }
 
+// KST 날짜 문자열(YYYY-MM-DD)
+function _kstYmd(ms){ try{ return new Date(Number(ms)+9*3600000).toISOString().slice(0,10); }catch(e){ return ''; } }
 // 주차 계산 (월요일 기준)
+// 투표 제목의 'M월 D일'은 기기 현재 연도가 아니라 그 투표의 기준일이 속한 해로 해석한다.
+//   기준일 = v.date(퇴근 투표는 다음 날=마감일) → 없으면 createdAt(KST) → 둘 다 없으면 오늘(KST)
+//   만든 날짜가 기준일과 180일 넘게 벌어지면 ±1년 보정(예: 1월 1일에 본 '12월 31일' 투표 → 전년 12월 31일)
 function getTitleDate(v){
+  if(!v) return '';
   const m=(v.title||'').match(/(\d+)월\s*(\d+)일/);
-  if(m){const yr=new Date().getFullYear();return `${yr}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;}
-  return v.date||'';
+  if(!m) return v.date||'';
+  const mo=Number(m[1]), dy=Number(m[2]);
+  let base='';
+  if(typeof v.date==='string' && /^\d{4}-\d{2}-\d{2}/.test(v.date)) base=v.date.slice(0,10);
+  else if(v.createdAt) base=_kstYmd(v.createdAt);
+  if(!base) base=_kstYmd(Date.now());
+  const by=Number(base.slice(0,4));
+  const mk=(y)=>{ if(!(mo>=1&&mo<=12&&dy>=1&&dy<=31)) return ''; const d=new Date(Date.UTC(y,mo-1,dy)); if(d.getUTCMonth()!==mo-1||d.getUTCDate()!==dy) return ''; return `${y}-${String(mo).padStart(2,'0')}-${String(dy).padStart(2,'0')}`; };
+  let out=mk(by);
+  if(!out) return `${by}-${String(mo).padStart(2,'0')}-${String(dy).padStart(2,'0')}`;
+  const bm=Number(base.slice(5,7)), bd=Number(base.slice(8,10));
+  if(bm>=1&&bm<=12&&bd>=1&&bd<=31){
+    const diff=Math.round((Date.UTC(by,mo-1,dy)-Date.UTC(by,bm-1,bd))/86400000);
+    if(diff>180){ const p=mk(by-1); if(p) out=p; }
+    else if(diff<-180){ const n=mk(by+1); if(n) out=n; }
+  }
+  return out;
 }
 
 function getWeekKey(dateStr) {
@@ -12323,15 +12342,8 @@ async function recordAttendance(vid, optIdx, voterKey, opts) {
     const isEndVote2 = (v.title||'').includes('완료')||(v.title||'').includes('퇴근')||v.imageUpload;
     if(!isStartVote && !isEndVote2) return;
 
-    // 제목에서 날짜 추출 (예: 5월 27일 → 해당년도 기준)
-    const titleMatch = (v.title||'').match(/(\d+)월\s*(\d+)일/);
-    let date = v.date;
-    if(titleMatch){
-      const now = new Date();
-      const mon = titleMatch[1].padStart(2,'0');
-      const day = titleMatch[2].padStart(2,'0');
-      date = `${now.getFullYear()}-${mon}-${day}`;
-    }
+    // 제목에서 날짜 추출 (예: 5월 27일 → 그 투표의 기준일이 속한 해) — getTitleDate 한 곳으로 통일
+    const date = getTitleDate(v) || v.date;
     const mondayStr = getWeekKey(date);
     const myKey = voterKey || CU?.name || CU?.key || 'guest';
 
@@ -12340,9 +12352,7 @@ async function recordAttendance(vid, optIdx, voterKey, opts) {
     let startResult=null, endResult=null, endVoteExists=false, startVoteExists=false;
     for(const sv of Object.values(allVotes)){
       if(!sv || sv.deleted || sv.group!==gid) continue;
-      const sm = (sv.title||'').match(/(\d+)월\s*(\d+)일/);
-      let sdate = sv.date;
-      if(sm){ const n=new Date(); sdate=`${n.getFullYear()}-${sm[1].padStart(2,'0')}-${sm[2].padStart(2,'0')}`; }
+      const sdate = getTitleDate(sv) || sv.date;
       if(sdate!==date) continue;
       const idx = sv.responses?.[myKey];
       const sImgs = sv.images?.[myKey] || [];
