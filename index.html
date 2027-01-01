@@ -1772,7 +1772,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20270101-1321';
+const APP_VERSION = '20270101-1750';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -3096,6 +3096,18 @@ function _vIsLive(v){
   if(!v || v.deleted || v.closed) return false;
   if(v.date && v.time){ const dl=new Date(v.date+'T'+v.time).getTime(); if(!isNaN(dl) && Date.now()>dl) return false; }
   return true;
+}
+// 마감 시각(날짜+시간)까지 지났거나 closed면 저장 불가 — renderVoteCard·_vIsLive와 같은 파싱 기준
+//  (화면을 마감 전에 열어 둔 탭에서도 pick/submit/cast가 저장을 막도록 서버 저장 직전에 검사)
+function _isVoteClosedNow(v){
+  if(!v) return true;
+  if(v.closed) return true;
+  if(v.date && v.time){ const dl = new Date(v.date+'T'+v.time).getTime(); if(!isNaN(dl) && Date.now() > dl) return true; }
+  return false;
+}
+// 마감된 투표를 눌렀을 때: 열려 있던 카드를 마감 UI(버튼 숨김·흐리게)로 즉시 다시 그린다
+async function _refreshVoteCardClosed(vid, v){
+  try{ const el=document.getElementById(`voteDetail_${vid}`); if(el && v) el.innerHTML = await renderVoteCard(vid, v); }catch(e){}
 }
 let _voteDaySel = null;   // 'YYYY-MM-DD' — 이번 주 참여 동그라미에서 고른 요일 (null이면 전체)
 function _voteDayLabel(ds){
@@ -8851,7 +8863,7 @@ async function uploadImages(vid, input, targetNick){
   if(!files.length) return;
   // 마감 체크
   const vCheck = await dbGet(`votes/${vid}`);
-  if(vCheck?.closed){ showToast('마감된 투표입니다'); input.value=''; return; }
+  if(vCheck && _isVoteClosedNow(vCheck)){ showToast('마감된 투표입니다'); input.value=''; return; }
   if(!(await canJoinVote(vCheck))){ input.value=''; return; }   // 연계방 멤버만 참여
 
   // ★ targetNick이 있으면 그 사람 몫으로 업로드 (관리자가 다른 사원 대신 첨부할 때 사용).
@@ -9718,6 +9730,7 @@ async function pickVoteOption(vid, optIdx){
   try{
   const v = await dbGet(`votes/${vid}`);
   if(!v){ showToast('투표를 찾을 수 없습니다'); return; }
+  if(_isVoteClosedNow(v)){ showToast('마감된 투표입니다'); await _refreshVoteCardClosed(vid, v); return; }   // 마감 시각 지나면 저장 차단
   if(!(await canJoinVote(v))) return;   // 연계방 멤버만 참여
   const optText = (v.options?.[optIdx]||'').toLowerCase();
   const isBonusOnly = _voteOptIsBonusText(optText);
@@ -9779,6 +9792,7 @@ async function _submitVoteInner(vid){
   const pending = window._pendingVote ? window._pendingVote[vid] : undefined;
   const v = await dbGet(`votes/${vid}`);
   if(!v){ showToast('투표를 찾을 수 없습니다'); return; }
+  if(_isVoteClosedNow(v)){ try{ if(window._pendingVote) delete window._pendingVote[vid]; }catch(e){} showToast('마감된 투표입니다'); await _refreshVoteCardClosed(vid, v); return; }   // 마감 시각 지나면 저장 차단
   if(!(await canJoinVote(v))) return;   // 연계방 멤버만 제출
   // 📢 관리자 개인 알림 잠금 — 미리보기 팝업을 띄우기 전에 먼저 확인한다
   if(CU?.role!=='admin' && (await _mnBlockIfLocked())) return;
@@ -9860,6 +9874,7 @@ async function _submitVoteInner(vid){
 
 // 미리보기에서 [네, 제출할게요]를 누른 뒤의 실제 DB 저장 (⏳ 등록중 → 완료 팝업)
 async function _submitVoteDoSave(vid, v, myKey, optIdx, pending, preData){
+  if(_isVoteClosedNow(v)){ try{ if(window._pendingVote) delete window._pendingVote[vid]; }catch(e){} showToast('마감된 투표입니다'); await _refreshVoteCardClosed(vid, v); return; }   // 미리보기 창을 열어 둔 사이 마감된 경우도 차단
   showVoteLoading();
   try{
     // 1) 선택지 저장 (임시선택이 있을 때만)
@@ -10286,7 +10301,7 @@ async function castVote(vid,optIdx,skipRerender,opts){
   const _voteStartUser=CU?.key||CU?.name||'admin'; // 시작 시점 사용자 고정 (안 바뀌는 key 우선)
   const v=opts.voteObj || await dbGet(`votes/${vid}`);
   if(!v){showToast('투표를 찾을 수없습니다');window._castVoting=false;return;}
-  if(v.closed){showToast('마감된 투표입니다');window._castVoting=false;return;}
+  if(_isVoteClosedNow(v)){showToast('마감된 투표입니다');window._castVoteOK=false;window._castVoting=false;_refreshVoteCardClosed(vid,v);return;}
   if(!opts.skipJoinCheck && !(await canJoinVote(v))){ window._castVoteOK=false; window._castVoting=false; return; }   // 연계방 멤버만 참여
 
   // 선택지 타입 판별
