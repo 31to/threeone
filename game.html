@@ -673,7 +673,7 @@ button.a:disabled{filter:saturate(.3) brightness(.72);cursor:default;transform:n
 <div id="loginPage" class="login-wrap" style="background-color:#14101f;position:relative;z-index:1;">
   <div class="login-logo">🎡</div>
   <div class="login-title">(주) 떠리원</div>
-  <div class="login-sub"><span class="login-sub-txt">사내 오락실</span><span class="ver">v.아케이드1231-2</span></div>
+  <div class="login-sub"><span class="login-sub-txt">사내 오락실</span><span class="ver">v.아케이드0102</span></div>
   <a href="https://31to.github.io/threeone/" target="_blank" class="login-link">📋 인트라넷 바로가기</a>
   <div class="login-card">
     <div class="login-tabs">
@@ -2818,7 +2818,60 @@ async function createSubAccount(){
     showToast('❌ 실패: '+(e.message||''));
   }
 }
-async function deleteMember(key){const m=allMembers[key];if(!m)return;if(!confirm(`'${m.name}' 멤버를 삭제하시겠습니까?`))return;await fbDelete(`members/${key}`);showToast('🗑️ 삭제됨');loadMembers();}
+// (2027-01-02 · v.아케이드0102) 마지막 방 삭제 시 인트라넷 로그인 명단(crew31/members) 연동
+// 오락실 멤버 이름('*좋아요★에이스' · '*댓글태리니')에서 앞의 '*'와 방 접두사만 떼어 인트라넷 닉네임을 뽑는다. ★는 닉네임 일부라 그대로 둔다.
+async function _arcadeGroupNames(){
+  const set=new Set(['좋아요','댓글','시크릿']);
+  try{ const g=await fbGet('groups'); Object.values(g||{}).forEach(v=>{ const n=(v&&v.name)?String(v.name).trim():''; if(n) set.add(n); }); }catch(e){}
+  if(set.size<=3){ try{ const g2=await fbGet('crew31/groups'); Object.values(g2||{}).forEach(v=>{ const n=(v&&v.name)?String(v.name).trim():''; if(n) set.add(n); }); }catch(e){} }
+  return [...set].filter(Boolean).sort((a,b)=>b.length-a.length);
+}
+function _arcadeNickOf(name, gnames){
+  const s=String(name||'').normalize('NFC').replace(/^[\s*]+/,'').trim();
+  const hit=(gnames||[]).find(g=>s.startsWith(g));
+  if(!hit) return '';                         // 방 접두사가 불분명하면 인트라넷은 건드리지 않음
+  const nick=s.slice(hit.length).trim();
+  if(!nick || nick.includes('*')) return '';  // 닉네임이 비었거나 '*'가 남으면 중단
+  return nick.normalize('NFC');
+}
+async function deleteMember(key){
+  const m=allMembers[key];
+  if(!m)return;
+  const _norm=s=>String(s||'').replace(/\s+/g,'').normalize('NFC');
+  // 1) 삭제 대상의 인트라넷 닉네임 추출 + 같은 닉네임의 다른 방이 남는지 확인(메모리에 로드된 allMembers 기준)
+  let gnames=[], nick='', remain=0;
+  try{ gnames=await _arcadeGroupNames(); nick=_arcadeNickOf(m.name, gnames); }catch(e){ nick=''; }
+  const nk=_norm(nick);
+  if(nk){
+    remain=Object.keys(allMembers).filter(k=>k!==key && allMembers[k] && _norm(_arcadeNickOf(allMembers[k].name, gnames))===nk).length;
+  }
+  // 2) 첫 확인: 오락실에서 삭제
+  const ask=`'${m.name}' 멤버를 삭제하시겠습니까?`+(nk && remain>0 ? `\n\n같은 닉네임의 다른 방이 ${remain}개 남아 있어 인트라넷 로그인은 유지됩니다.` : '');
+  if(!confirm(ask))return;
+  await fbDelete(`members/${key}`);
+  showToast('🗑️ 삭제됨');
+  loadMembers();
+  // 3) 다른 방이 남아 있거나 닉네임 추출이 불분명하면 오락실 삭제만
+  if(!nk || remain>0) return;
+  // 4) 마지막 한 방 → 인트라넷 로그인 명단(crew31/members)에서도 삭제할지 추가 확인
+  if(!confirm(`${nick}님은 다른 방이 없어요. 인트라넷 로그인 명단에서도 같이 삭제할까요?`)) return;
+  try{
+    const res=await fetch(`${DB_URL}/crew31/members.json`);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const imems=(await res.json())||{};
+    const dels=Object.keys(imems).filter(k=>imems[k] && _norm(imems[k].name)===nk);
+    if(!dels.length){ showToast(`ℹ️ 인트라넷 명단에 '${nick}' 닉네임이 없어요 (오락실만 삭제됨)`); return; }
+    let done=0;
+    for(const dk of dels){
+      const dr=await fetch(`${DB_URL}/crew31/members/${dk}.json`,{method:'DELETE'});
+      if(!dr.ok) throw new Error('HTTP '+dr.status);
+      done++;
+    }
+    showToast(`🗑️ 오락실 + 인트라넷 로그인 명단에서 '${nick}' 삭제 완료${done>1?` (${done}건)`:''}`);
+  }catch(e){
+    showToast('⚠️ 오락실은 삭제됐지만 인트라넷 명단 삭제에 실패했어요 — 직접 확인해 주세요');
+  }
+}
 async function editMemberName(key,currentName){
   // currentName 예: "*좋아요알잘딱". 그룹 접두사 분리.
   const cleanCur=(currentName||'').replace(/^\*/,'');
