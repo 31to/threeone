@@ -1772,7 +1772,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20270101-1750';
+const APP_VERSION = '20270102-1127';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -12009,6 +12009,7 @@ async function runStockPayout(){
     const expireDate = new Date(kd); expireDate.setDate(expireDate.getDate()+7);
     const expiry = expireDate.toISOString().slice(0,10);
     const memo = pdata.memo || `${label}차 풀참 보상`;   // 주간 예: "6월 3주차 풀참 보상" · 월풀참 예: "12월 월풀참 보상"
+    const qty = Math.max(1, Number(pdata.amount) || 1);   // 월풀참은 2주(pdata.amount=2), 주간 풀참은 1주
     let idx=0;
     for(const nm of members){
       // 연차/투피드와 동일한 검증된 매칭: 그룹명+닉네임 우선, 안 되면 닉네임만
@@ -12019,8 +12020,8 @@ async function runStockPayout(){
       if(paidRec[gKey] || paidRec[nm]) continue; // 이미 지급(게임키 또는 옛 닉네임 기준)
       // ★ 원자적 증가로 변경 — 이전엔 "현재 값 읽고 +1 해서 저장" 방식이라 오락실 쪽에서
       //   동시에 지급/차감이 일어나면 서로 덮어써서 숫자가 씹히는 문제가 있었음
-      stockUpdates[`${gKey}/stock`] = {'.sv':{'increment':1}};
-      logUpdates[`${gKey}/payout_${nowT}_${idx}`] = { type:'give', amount:1, date:kstDate, time:nowT, memo, expiry, remaining:1 };
+      stockUpdates[`${gKey}/stock`] = {'.sv':{'increment': qty}};
+      logUpdates[`${gKey}/payout_${nowT}_${idx}`] = { type:'give', amount: qty, date:kstDate, time:nowT, memo, expiry, remaining: qty };
       payoutUpdates[gKey] = { nick:nm, at:nowT, by:CU.name, memo }; // 안전한 게임키로 기록(닉네임 특수문자 무관)
       done++; idx++; doneNames.push(nm);
     }
@@ -12038,7 +12039,7 @@ async function runStockPayout(){
       if(!okLog) showToast('주식은 지급됐는데 내역 기록은 실패했을 수 있어요');
       if(pdata.kind==='month'){ try{ _monthFaMarkPaid(gid, pdata.monthKey, doneNames); }catch(e){} }
     }
-    let rh=`<div style="background:#E8F8EE;border-radius:10px;padding:12px;text-align:center"><div style="font-size:14px;font-weight:800;color:var(--green)">✅ ${done}명에게 주식 1주씩 지급 완료</div>`;
+    let rh=`<div style="background:#E8F8EE;border-radius:10px;padding:12px;text-align:center"><div style="font-size:14px;font-weight:800;color:var(--green)">✅ ${done}명에게 주식 ${qty}주씩 지급 완료</div>`;
     if(fail.length>0) rh+=`<div style="font-size:11px;color:#E8927C;margin-top:6px">⚠️ 매칭 실패(오락실에 없음): ${fail.map(escH).join(', ')}</div>`;
     rh+=`</div>`;
     if(resEl) resEl.innerHTML=rh;
@@ -12286,7 +12287,7 @@ function _renderMonthFaModal(){
   m.innerHTML = h;
   m.style.display = 'flex';
 }
-// 월풀참 주식 지급 모달 — 주간 openFullAttPayout 구조 그대로(공지문·대상 확인·1주 지급·+7일 만료·중복 건너뜀),
+// 월풀참 주식 지급 모달 — 주간 openFullAttPayout 구조 그대로(공지문·대상 확인·2주 지급·+7일 만료·중복 건너뜀),
 //   지급 기록만 이 달 전용 경로 monthlyStockPayout/{gid}/{YYYY-MM}에 남긴다
 async function openMonthFullAttPayout(gid, monthKey, label, membersJson){
   if(CU?.role !== 'admin'){ showToast('관리자 전용'); return; }
@@ -12309,7 +12310,7 @@ async function openMonthFullAttPayout(gid, monthKey, label, membersJson){
   const isPaid = (nm)=>{ const gk = keyOf(nm); return !!((gk && paid[gk]) || paid[nm]); };
   const memoSet = _monthFaPaidMem[_monthFaKey(gid, monthKey)] || (_monthFaPaidMem[_monthFaKey(gid, monthKey)] = new Set());
   members.forEach(nm=>{ if(isPaid(nm)) memoSet.add(nm); });
-  _payoutData = { gid, mondayStr: monthKey, monthKey, kind:'month', label, members, payPath, memo: `${label} 보상` };
+  _payoutData = { gid, mondayStr: monthKey, monthKey, kind:'month', label, members, payPath, memo: `${label} 보상`, amount: 2 };
   _payoutData._keyOf = keyOf;
   const unpaidCount = members.filter(nm=>!isPaid(nm)).length;
   const noticeText = `${label} 개근주식 안내\n\n` + members.map(n=>'@'+n).join('\n') + `\n\n10분 내 주식 지급 예정`;
@@ -12318,7 +12319,7 @@ async function openMonthFullAttPayout(gid, monthKey, label, membersJson){
   if(!m){ m = document.createElement('div'); m.id='payoutModal'; m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:10002;display:flex;align-items:center;justify-content:center;padding:20px'; document.body.appendChild(m); }
   let h = `<div style="background:var(--surface,#fff);border-radius:18px;max-width:380px;width:100%;padding:20px;margin:auto;max-height:88vh;overflow-y:auto">`;
   h += `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div style="font-size:16px;font-weight:900">🎰 ${escH(label)} 개근자 (${members.length}명)</div><button onclick="closePayoutModal()" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text3)">✕</button></div>`;
-  h += `<div style="font-size:11px;color:var(--text3);margin-bottom:2px">주식 1주 · 지급일 +7일 만료 · 월풀참 지급 기록으로 중복 지급 방지</div>`;
+  h += `<div style="font-size:11px;color:var(--text3);margin-bottom:2px">주식 2주 · 지급일 +7일 만료 · 월풀참 지급 기록으로 중복 지급 방지</div>`;
   // 카톡 공지문 (직접 수정 가능 · 복붙 가능)
   h += `<div style="font-size:12px;font-weight:800;color:var(--text2);margin:10px 0 6px">📢 카톡 공지문 <span style="font-weight:600;color:var(--text3)">(직접 수정 가능)</span></div>`;
   h += `<textarea id="payoutNotice" style="width:100%;box-sizing:border-box;height:170px;padding:12px;border:1.5px solid var(--border);border-radius:10px;font-size:13px;line-height:1.7;color:var(--text);background:var(--surface2);resize:vertical;outline:none">${escH(noticeText)}</textarea>`;
@@ -12332,8 +12333,8 @@ async function openMonthFullAttPayout(gid, monthKey, label, membersJson){
     h += `<div data-role="mfaPayRow" style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:13px;font-weight:600">${escH(nm)} ${paidNm?'<span data-role="mfaPayPaid" style="font-size:11px;color:var(--green);font-weight:700">✓ 지급됨</span>':''}</div>`;
   });
   h += `</div>`;
-  h += `<div style="font-size:11px;color:#FF9F43;margin-bottom:8px">⚠️ 누르면 오락실에서 아직 안 받은 ${unpaidCount}명에게 주식 1주씩 지급됩니다. (이미 받은 사람은 건너뜀)</div>`;
-  const btnTxt = unpaidCount > 0 ? `✅ 주식 1주씩 지급하기 (${unpaidCount}명)` : (members.length > 0 ? `✅ 지급 완료 (${members.length}명)` : '지급 대상 없음');
+  h += `<div style="font-size:11px;color:#FF9F43;margin-bottom:8px">⚠️ 누르면 오락실에서 아직 안 받은 ${unpaidCount}명에게 주식 2주씩 지급됩니다. (이미 받은 사람은 건너뜀)</div>`;
+  const btnTxt = unpaidCount > 0 ? `✅ 주식 2주씩 지급하기 (${unpaidCount}명)` : (members.length > 0 ? `✅ 지급 완료 (${members.length}명)` : '지급 대상 없음');
   h += `<button data-role="mfaRunPay" onclick="runStockPayout()" ${unpaidCount>0?'':'disabled'} style="width:100%;padding:13px;border:none;border-radius:12px;background:${unpaidCount>0?'linear-gradient(135deg,#FFD86E,#FF9F43)':'#ccc'};color:#5a3a00;font-size:15px;font-weight:900;cursor:${unpaidCount>0?'pointer':'not-allowed'}">${btnTxt}</button>`;
   h += `<div id="payoutResult" style="margin-top:12px"></div>`;
   h += `</div>`;
