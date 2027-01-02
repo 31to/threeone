@@ -1772,7 +1772,7 @@ async function checkUpdateBanner(){
 // ▶ 배포할 때마다 version.json 의 version 과 아래 APP_VERSION 을 '같은 값'으로 올린다.
 //    (둘이 다르면 = 폰에 깔린 화면이 구버전 → 업데이트 팝업을 띄운다)
 // ══════════════════════════════════════════════
-const APP_VERSION = '20270102-1127';
+const APP_VERSION = '20270102-1158';
 let _verCheckedAt = 0;   // 마지막 확인 시각 (30초 throttle)
 let _verLatest = '';     // 서버에서 확인된 최신 버전
 
@@ -5036,6 +5036,7 @@ let _salesBusy = false;
 let _salesAdminQuery = '';         // 검색어 원문
 let _salesAdminMonthOnly = false;  // true = 이번 달(KST YYYY-MM)
 let _salesAdminList = [];          // 마지막으로 받아 둔 영업건 목록
+let _salesRankMonth = '';          // 🏆 영업왕 순위에서 보고 있는 달('YYYY-MM') — '' = 이번 달
 
 async function openSalesListModal(){
   if(CU?.role!=='admin'){ showToast('관리자 전용 메뉴입니다'); return; }
@@ -5206,15 +5207,55 @@ function renderSalesAdminCards(){
   </div>`;
 }
 
+// ── 🏆 영업왕 순위 월 이동 — 이미 받아 둔 _salesAdminList 안에서만 계산(추가 DB 읽기·쓰기 0건) ──
+function salesRankMonthShift(mk, delta){          // 'YYYY-MM' 에 delta개월(-1/+1) 더한 'YYYY-MM'
+  const m = /^(\d{4})-(\d{2})$/.exec(String(mk||''));
+  if(!m) return salesThisMonthKey();
+  const base = (+m[1]) * 12 + (+m[2]) - 1 + (Number(delta) || 0);
+  const y = Math.floor(base / 12), mm = base - y * 12 + 1;
+  return `${y}-${String(mm).padStart(2,'0')}`;
+}
+function salesRankMinMonth(list){                 // createdAt 기준 가장 오래된 영업건의 달(없으면 이번 달)
+  const cur = salesThisMonthKey();
+  let min = '';
+  (list||[]).forEach(x=>{
+    const t = Number(x && x.createdAt) || 0;
+    if(t <= 0) return;
+    const mk = salesMonthKeyOf(t);
+    if(mk && (!min || mk < min)) min = mk;
+  });
+  return (min && min < cur) ? min : cur;
+}
+function shiftSalesRankMonth(delta){              // ‹(-1) / ›(+1) — [가장 오래된 달, 이번 달] 범위로만 이동, 카드만 다시 그림
+  const cur = salesThisMonthKey();
+  const minMk = salesRankMinMonth(_salesAdminList);
+  const shownMk = (_salesRankMonth && _salesRankMonth <= cur) ? _salesRankMonth : cur;
+  let next = salesRankMonthShift(shownMk, delta);
+  if(next < minMk) next = minMk;
+  if(next > cur) next = cur;
+  const norm = (next === cur) ? '' : next;
+  if(norm === (_salesRankMonth || '')) return;
+  _salesRankMonth = norm;
+  renderSalesAdminRankCard();
+}
+
 function renderSalesAdminRankCard(){
   const box = document.getElementById('salesAdminRankWrap'); if(!box) return;
-  // 🏆 이번 달 영업왕 1·2·3위 — 완료 건 기준(dense rank), 취소·대기 제외
-  const rk = salesMonthRanking(_salesAdminList);
-  const rkMonth = +String(salesThisMonthKey()).slice(5,7) || 0;
+  // 🏆 영업왕 1·2·3위 — 완료 건 기준(dense rank), 취소·대기 제외 · ‹ › 로 지난 달 순위도 넘겨 본다
+  const thisMk = salesThisMonthKey();
+  const mk = (_salesRankMonth && _salesRankMonth <= thisMk) ? _salesRankMonth : thisMk;
+  const minMk = salesRankMinMonth(_salesAdminList);
+  const rk = salesMonthRanking(_salesAdminList, mk);
+  const rkMonth = +String(mk).slice(5,7) || 0;
+  const rkYear = String(mk).slice(0,4);
+  const rkLabel = (rkYear !== String(thisMk).slice(0,4)) ? `${rkYear}년 ${rkMonth}월` : `${rkMonth}월`;
+  const prevOff = (mk <= minMk);
+  const nextOff = (mk >= thisMk);
+  const navBtn = (dir, off, label, ch)=>`<button onclick="shiftSalesRankMonth(${dir})" aria-label="${label}"${off?' disabled':''} style="flex-shrink:0;width:26px;height:26px;min-width:26px;padding:0;border-radius:999px;background:${off?'#FAF3EC':'#FFF7EE'};border:1px solid ${off?'#F3E8DC':'#F2E1D2'};color:${off?'#D9C9BC':'#3A2620'};font-size:15px;font-weight:900;line-height:1;display:inline-flex;align-items:center;justify-content:center;font-family:inherit;cursor:${off?'default':'pointer'};opacity:${off?'.6':'1'};-webkit-appearance:none;appearance:none">${ch}</button>`;
   const RK_MEDAL = { 1:'🥇', 2:'🥈', 3:'🥉' };
   let rankRows = '';
   if(!rk.length){
-    rankRows = `<div style="padding:9px 2px 2px;font-size:12px;font-weight:700;color:#B99A88;line-height:1.6">이번 달 완료된 영업건이 아직 없어요</div>`;
+    rankRows = `<div style="padding:9px 2px 2px;font-size:12px;font-weight:700;color:#B99A88;line-height:1.6">${(mk === thisMk) ? '이번 달 완료된 영업건이 아직 없어요' : `${rkMonth}월에 완료된 영업건이 없어요`}</div>`;
   } else {
     rk.forEach(t=>{
       const tie = t.names.length > 1;
@@ -5228,9 +5269,13 @@ function renderSalesAdminRankCard(){
     });
   }
   box.innerHTML = `<div id="salesRankCard" style="background:#fff;border:1px solid #F2E1D2;border-radius:16px;padding:12px 13px 11px;margin-bottom:14px;box-shadow:0 2px 10px rgba(180,115,85,0.05)">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 1px 1px">
-      <div style="font-size:13.5px;font-weight:900;color:#3A2620;letter-spacing:-0.3px">🏆 ${rkMonth}월 영업왕 순위</div>
-      <div style="flex-shrink:0;font-size:10.5px;font-weight:700;color:#B99A88">지급·누적 완료 기준</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 1px 1px">
+      <div style="display:flex;align-items:center;gap:5px;min-width:0">
+        ${navBtn(-1, prevOff, '이전 달 영업왕 순위', '‹')}
+        <div id="salesRankTitle" style="font-size:clamp(11.5px,3.46vw,13.5px);font-weight:900;color:#3A2620;letter-spacing:-0.3px;white-space:nowrap;line-height:1.3">🏆 ${rkLabel} 영업왕 순위</div>
+        ${navBtn(1, nextOff, '다음 달 영업왕 순위', '›')}
+      </div>
+      <div style="flex-shrink:0;font-size:clamp(9.5px,2.7vw,10.5px);font-weight:700;color:#B99A88;white-space:nowrap">지급·누적 완료 기준</div>
     </div>
     ${rankRows}
   </div>`;
